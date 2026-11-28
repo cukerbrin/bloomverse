@@ -1,0 +1,2 @@
+-- Intentionally empty. Seeding disabled in config.toml.
+-- Stage 0 illustrations live in the browser demo, never in production tables.

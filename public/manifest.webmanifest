@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "BLOOMVERSE • Botanical prototype",
+  "short_name": "BLOOMVERSE",
+  "description": "A local botanical game prototype. No account or photo uploads.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F3E8",
+  "theme_color": "#284D3B",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
