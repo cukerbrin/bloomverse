@@ -1,6 +1,7 @@
 import { Bell, ChevronRight, Droplet, Sprout } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GreenhouseIcon } from '../greenhouse/GreenhouseIcon';
+import { CareStreak } from './CareStreak';
 import type { OnlineLanguage } from './copy';
 import type { GameSnapshot } from './gameApi';
 import type { GameCopy } from './gameCopy';
@@ -122,6 +123,7 @@ export function PlantVitals({ snapshot, language, game, careUrl, photosUrl }: {
           </dd>
         </div>
       </dl>
+      <CareStreak care={snapshot.care} activated={!!snapshot.plant.activatedAt} language={language} careUrl={careUrl} />
       <Link className="bv-vitals-reminders" to="/online/settings#care-notifications"><Bell size={16} aria-hidden="true" />{words.reminders}<ChevronRight size={14} aria-hidden="true" /></Link>
     </section>
   );

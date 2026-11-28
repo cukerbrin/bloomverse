@@ -38,7 +38,7 @@ test('growth journal belongs to its plant and survives navigation without awardi
   await page.getByRole('button', { name: 'Новая запись', exact: true }).click();
   await page.getByLabel('Заметка', { exact: true }).fill('У окна развернулся новый лист.');
   await page.getByRole('button', { name: 'Сохранить запись', exact: true }).click();
-  await expect(page.getByText('У окна развернулся новый лист.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'История роста', exact: true }).getByText('У окна развернулся новый лист.', { exact: true })).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Игровой опыт: Фред', exact: true })).toHaveAttribute('value', '740');
   await page.getByRole('link', { name: 'Сад', exact: true }).click();
   await page.getByRole('link', { name: 'Комната растения Белла', exact: true }).click();

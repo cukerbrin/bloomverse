@@ -89,7 +89,7 @@ for (const sample of [
     await page.getByLabel('Заметка', { exact: true }).fill('Временная запись без перезаписи старых данных.');
     await page.getByRole('button', { name: 'Сохранить запись', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByText('Временная запись без перезаписи старых данных.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'История роста', exact: true }).getByText('Временная запись без перезаписи старых данных.', { exact: true })).toBeVisible();
     expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(sample.raw);
     expect(errors).toEqual([]);
   });
@@ -105,9 +105,10 @@ test('failed browser storage does not claim that a note is saved', async ({ page
   await page.getByRole('button', { name: 'Сохранить запись', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText('Браузер не сохранил изменения.');
-  await expect(page.getByText('Заметка при недоступном хранилище.', { exact: true })).toBeVisible();
+  const history = page.getByRole('region', { name: 'История роста', exact: true });
+  await expect(history.getByText('Заметка при недоступном хранилище.', { exact: true })).toBeVisible();
   await expect(page.getByText('Сохранено на этом устройстве', { exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: 'Сад', exact: true }).click();
   await page.getByRole('link', { name: 'Профиль', exact: true }).click();
-  await expect(page.getByText('Заметка при недоступном хранилище.', { exact: true })).toBeVisible();
+  await expect(history.getByText('Заметка при недоступном хранилище.', { exact: true })).toBeVisible();
 });
