@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 export const species = ['Фикус', 'Орхидея', 'Кактус', 'Монстера', 'Другое'] as const;
 
 export type GreenhousePlant = {
@@ -22,3 +24,9 @@ export type GreenhouseDecor = (typeof greenhouseDecor)[number]['icon'];
 
 export const plantRoom = (plant: GreenhousePlant) => `/greenhouse/plant/${plant.id}`;
 export const plantSprite = (plant: GreenhousePlant) => `/greenhouse/${plant.sprite}.png`;
+
+type PlantEnvironmentStyle = CSSProperties & { '--gh-environment': string };
+
+export function plantEnvironment(sprite: GreenhousePlant['sprite']): PlantEnvironmentStyle {
+  return { '--gh-environment': `url('/greenhouse/room-${sprite}.png')` };
+}

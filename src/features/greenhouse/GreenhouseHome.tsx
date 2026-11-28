@@ -7,7 +7,7 @@ import '@fontsource/nunito/latin-900.css';
 import '@fontsource/nunito/cyrillic-900.css';
 import { GreenhouseIcon, type GreenhouseIconName } from './GreenhouseIcon';
 import { GreenhouseGarden, GreenhouseRanking } from './GreenhouseScreens';
-import { greenhouseDecor, greenhousePlants, plantRoom, plantSprite, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
+import { greenhouseDecor, greenhousePlants, plantEnvironment, plantRoom, plantSprite, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
 import { GreenhouseFeed } from './FeedPage';
 import './greenhouse.css';
 
@@ -130,6 +130,8 @@ function GreenhouseDialog({ game, panel, plant }: { game: Greenhouse; panel: Pan
 function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: GreenhousePlant; linked: boolean }) {
   const unread = mail.length - game.read.length;
   const isFred = plant.id === 'fred';
+  const replyIndex = game.greetings % replies.length;
+  const reply = replyIndex === 0 && plant.sprite === 'bella' ? 'Сегодня ты выглядишь счастливой!' : replies[replyIndex];
 
   return <>
       <header className="gh-hud">
@@ -143,7 +145,7 @@ function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: Gree
 
       <section className="gh-scene" aria-label={isFred ? 'Комната Фреда' : `Комната растения ${plant.name}`}>
         {linked && <Link to="/greenhouse/garden" state={{ plantId: plant.id }} className="gh-room-back" aria-label="В сад"><ChevronLeft size={23} strokeWidth={2.2} aria-hidden="true" /></Link>}
-        <div className="gh-speech"><h1 title={plant.name}>Привет, {plant.name}!</h1><p aria-live="polite">{replies[game.greetings % replies.length]} <span aria-hidden="true">☀️</span></p></div>
+        <div className="gh-speech"><h1 title={plant.name}>Привет, {plant.name}!</h1><p aria-live="polite">{reply} <span aria-hidden="true">☀️</span></p></div>
         <button type="button" className="gh-bell" aria-label="Уведомления" onClick={() => game.setPanel('mail')}><Bell size={24} strokeWidth={1.7} aria-hidden="true" /></button>
         <button type="button" className="gh-fred" aria-label={isFred ? 'Поздороваться с Фредом' : `Поздороваться: ${plant.name}`} onClick={game.greet}>
           <img key={`${plant.id}:${game.greetings}`} className={game.greetings ? 'gh-fred-bounce' : undefined} src={plantSprite(plant)} alt="" fetchPriority="high" />
@@ -195,7 +197,7 @@ export default function GreenhouseHome() {
   if (!validPage || (roomId && !plants.some(({ id }) => id === roomId))) return <Navigate to="/greenhouse/garden" replace />;
 
   return <main id="main-content" className="gh-root" tabIndex={-1}>
-    <div className={`gh-phone${isRoom ? '' : ' gh-phone-pages'}`}>
+    <div className={`gh-phone${isRoom ? '' : ' gh-phone-pages'}`} style={isRoom ? plantEnvironment(plant.sprite) : undefined}>
       {isRoom && <GreenhouseRoom game={game} plant={plant} linked={Boolean(roomId)} />}
       {page === 'garden' && <div className="gh-screen gh-screen-garden">
         <GreenhouseGarden plants={plants} favorites={favorites} plant={plant} giftOpened={game.giftOpened} badge={game.badge} setBadge={game.setBadge}

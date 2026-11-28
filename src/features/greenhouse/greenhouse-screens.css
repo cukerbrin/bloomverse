@@ -14,7 +14,7 @@
 .gh-root .gh-plant-link { display: block; color: var(--gh-ink); text-decoration: none; border-radius: inherit; }
 .gh-root .gh-plant-link:focus-visible { outline-offset: -3px; }
 .gh-root .gh-plant-art { position: relative; display: grid; justify-items: center; align-items: end; aspect-ratio: 1.27; overflow: hidden; background: radial-gradient(ellipse at 58% 45%, var(--gh-plant-light, #faffae) 7%, var(--gh-plant-mid, #c8af53) 80%, #876035); }
-.gh-root .gh-plant-art::before { content: ''; position: absolute; inset: 0; background: url('/greenhouse/room.png') center 56% / 140% auto; opacity: .42; }
+.gh-root .gh-plant-art::before { content: ''; position: absolute; inset: 0; background: var(--gh-environment) center 58% / cover no-repeat; opacity: .85; }
 .gh-root .gh-plant-card-bella { --gh-plant-light: #ffe5a8; --gh-plant-mid: #eeaa91; }
 .gh-root .gh-plant-card-spike { --gh-plant-light: #fff4ca; --gh-plant-mid: #d8b069; }
 .gh-root .gh-plant-card-monti { --gh-plant-light: #e1ed9f; --gh-plant-mid: #8aaa56; }

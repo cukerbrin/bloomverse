@@ -43,7 +43,7 @@
   z-index: -2;
   height: 84%;
   content: '';
-  background: url('/greenhouse/room.png') center 30% / cover no-repeat;
+  background: var(--gh-environment, url('/greenhouse/room.png')) center 30% / cover no-repeat;
   pointer-events: none;
 }
 

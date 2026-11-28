@@ -7,15 +7,20 @@ test('garden, feed and ranking fit mobile and desktop with complete artwork', as
   for (const width of [360, 390, 430, 1440]) {
     await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const screen of [{ path: 'garden', title: 'Мой сад' }, { path: 'feed', title: 'Лента' }, { path: 'ranking', title: 'Рейтинг' }]) {
+    const screens = [{ path: 'garden', title: 'Мой сад' }, { path: 'feed', title: 'Лента' }, { path: 'ranking', title: 'Рейтинг' }];
+    if (width === 390) screens.push(...[
+      { path: 'plant/fred', title: 'Привет, Фред!' }, { path: 'plant/bella', title: 'Привет, Белла!' },
+      { path: 'plant/spike', title: 'Привет, Спайк!' }, { path: 'plant/monti', title: 'Привет, Монти!' },
+    ]);
+    for (const screen of screens) {
       await page.goto(`/greenhouse/${screen.path}`);
       await expect(page.getByRole('heading', { name: screen.title, exact: true })).toBeVisible();
-      await expect.poll(() => page.locator('.gh-screen:not([hidden]) img').evaluateAll(images => images.length > 0 && images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
+      await expect.poll(() => page.locator('.gh-phone img:visible').evaluateAll(images => images.length > 0 && images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page.getByRole('navigation', { name: 'Меню игры' })).toBeInViewport();
       if (process.env.BLOOM_WORLD_SCREENSHOTS_DIR && [390, 1440].includes(width)) await page.screenshot({
-        path: join(process.env.BLOOM_WORLD_SCREENSHOTS_DIR, `${screen.path}-${width === 390 ? 'mobile' : 'desktop'}.png`), fullPage: false, animations: 'disabled',
+        path: join(process.env.BLOOM_WORLD_SCREENSHOTS_DIR, `${screen.path.replace('/', '-')}-${width === 390 ? 'mobile' : 'desktop'}.png`), fullPage: false, animations: 'disabled',
       });
     }
   }

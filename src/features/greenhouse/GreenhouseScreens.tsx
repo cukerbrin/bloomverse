@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Clock3, Crown, Plus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GreenhouseIcon } from './GreenhouseIcon';
-import { greenhouseDecor, greenhousePlants, plantRoom, plantSprite, species, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
+import { greenhouseDecor, greenhousePlants, plantEnvironment, plantRoom, plantSprite, species, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
 import './greenhouse-screens.css';
 
 type NewPlant = Pick<GreenhousePlant, 'name' | 'species' | 'sprite'>;
@@ -57,7 +57,7 @@ export function GreenhouseGarden({ plants, favorites, plant, giftOpened, badge, 
     {tab === 'plants' ? <ul className="gh-plant-list">
       {plants.map((item) => <li key={item.id} className={`gh-plant-card gh-plant-card-${item.sprite}`}>
         <Link to={plantRoom(item)} className="gh-plant-link" aria-label={`Комната растения ${item.name}`}>
-          <div className="gh-plant-art"><img src={plantSprite(item)} alt="" /></div>
+          <div className="gh-plant-art" style={plantEnvironment(item.sprite)}><img src={plantSprite(item)} alt="" /></div>
           <div className="gh-plant-meta"><strong>{item.name}</strong><small>{item.species}</small><span>Ур. {item.level}</span></div>
         </Link>
         <button type="button" className="gh-plant-favorite" aria-label={`Избранное: ${item.name}`} aria-pressed={favorites.includes(item.id)} onClick={() => favorite(item.id)}><GreenhouseIcon name="heart" /></button>

@@ -13,3 +13,7 @@
 и `bella-post.png` (иллюстрация публикации). Созданы тем же встроенным imagegen по
 пользовательскому артборду; для публикации использован новый спрайт Беллы.
 Промпты: `docs/GREENHOUSE_WORLD_ART_PROMPTS.md`.
+
+Персональные окружения: `room-fred.png`, `room-bella.png`, `room-spike.png`,
+`room-monti.png`. Созданы встроенным imagegen по стилю исходного `room.png`.
+Промпты: `docs/PLANT_ENVIRONMENT_PROMPTS.md`. Все персонажи остаются отдельными слоями.

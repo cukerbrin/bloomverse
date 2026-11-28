@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Heart, MessageCircle, X } from 'lucide-react'
+import { plantEnvironment } from './greenhousePlants'
 import './feed.css'
 
 type FeedFilter = 'Все' | 'Друзья' | 'Избранное'
@@ -58,7 +59,7 @@ export function GreenhouseFeed({ author, active }: { author: string; active: boo
               <div><strong>{post.name} <span aria-hidden="true">{post.id === 'bella' ? '🌸' : '🌿'}</span></strong><small>{post.time}</small></div>
             </div>
             <p className="gh-feed-copy">{post.text}</p>
-            <div className={`gh-feed-picture gh-feed-picture-${post.id}`}>
+            <div className={`gh-feed-picture gh-feed-picture-${post.id}`} style={post.id === 'monti' ? plantEnvironment(post.id) : undefined}>
               {post.id === 'bella' ? <img src="/greenhouse/bella-post.png" alt="Белла на новой полке" /> : <img src="/greenhouse/monti.png" alt="Монти исследует комнату" />}
             </div>
             <div className="gh-feed-actions">
