@@ -2,8 +2,8 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { type GreenhousePlant } from './greenhousePlants'
-import { photoLimits, prepareGreenhousePhoto, type GreenhousePhoto, type PhotoDraft } from './greenhousePhotos'
-import { saveGreenhousePhoto, useGreenhouseStorage } from './useGreenhouseStorage'
+import { photoLimits, prepareGreenhousePhoto, type GreenhousePhoto, type PhotoDraft, type PhotoUndoToken } from './greenhousePhotos'
+import { saveGreenhousePhoto, updateGreenhousePhotoMetadata, deleteGreenhousePhoto, undoGreenhousePhotoDeletion, useGreenhouseStorage } from './useGreenhouseStorage'
 import './photo-history.css'
 
 function localToday() {
@@ -11,7 +11,9 @@ function localToday() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 const photoErrors = { 'too-large': 'Файл слишком большой.', 'wrong-format': 'Выберите изображение JPEG, PNG или WebP.', 'decode-failed': 'Не удалось прочитать изображение.', 'invalid-date': 'Проверьте дату снимка.', 'invalid-caption': 'Проверьте подпись.', 'compression-failed': 'Не удалось подготовить изображение для сохранения.' } as const
-const saveErrors = { limit: 'Достигнут предел: 12 фотографий в саду.', invalid: 'Проверьте дату и подпись фотографии.', unavailable: 'Браузер не сохранил фотографию. Черновик остался на экране.', conflict: 'Сад изменился в другой вкладке. Проверьте данные и попробуйте снова.', 'missing-plant': 'Растение больше не найдено в саду.' } as const
+const saveErrors = { limit: 'Достигнут предел: 12 фотографий в саду.', invalid: 'Проверьте дату и подпись фотографии.', unavailable: 'Браузер не сохранил изменения. Попробуйте снова.', conflict: 'Сад изменился в другой вкладке. Проверьте данные и попробуйте снова.', 'missing-plant': 'Растение больше не найдено в саду.', 'missing-photo': 'Этот снимок больше не найден. Закройте окно и обновите просмотр.' } as const
+
+let latestPhotoUndo: PhotoUndoToken | null = null
 
 export function PhotoHistoryPage({ plant }: { plant: GreenhousePlant }) {
   const { data } = useGreenhouseStorage()
@@ -25,9 +27,16 @@ export function PhotoHistoryPage({ plant }: { plant: GreenhousePlant }) {
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [viewed, setViewed] = useState<GreenhousePhoto | null>(null)
+  const [editMode, setEditMode] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [editDate, setEditDate] = useState('')
+  const [editCaption, setEditCaption] = useState('')
+  const [dialogError, setDialogError] = useState('')
+  const [undo, setUndo] = useState<PhotoUndoToken | null>(latestPhotoUndo)
+  const [undoError, setUndoError] = useState('')
   const sequence = useRef(0)
   const dialog = useRef<HTMLDialogElement>(null)
-  const ordered = [...photos].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id, undefined, { numeric: true }))
+  const ordered = [...photos].sort((a, b) => a.date.localeCompare(b.date))
   const compared = ordered.filter((photo) => selected.includes(photo.id))
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -53,7 +62,31 @@ export function PhotoHistoryPage({ plant }: { plant: GreenhousePlant }) {
     if (result === 'saved') { setDraft(null); setCaption(''); setError(''); setFormOpen(false) }
     else setError(saveErrors[result])
   }
-  function show(photo: GreenhousePhoto) { setViewed(photo); dialog.current?.showModal() }
+  function show(photo: GreenhousePhoto) {
+    setViewed(photo); setEditMode(false); setConfirmDelete(false); setDialogError('')
+    setEditDate(photo.date); setEditCaption(photo.caption); dialog.current?.showModal()
+  }
+  function editPhoto(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!viewed) return
+    const metadata = { date: editDate, caption: editCaption.trim() }
+    const result = updateGreenhousePhotoMetadata(plant.id, viewed, metadata)
+    if (result === 'saved') { setViewed({ ...viewed, ...metadata }); setEditMode(false); setDialogError('') }
+    else setDialogError(saveErrors[result])
+  }
+  function removePhoto() {
+    if (!viewed) return
+    const result = deleteGreenhousePhoto(plant.id, viewed)
+    if (result.status === 'deleted') {
+      latestPhotoUndo = result.undo; setUndo(result.undo); setUndoError(''); setSelected((current) => current.filter((id) => id !== viewed.id)); dialog.current?.close()
+    } else setDialogError(saveErrors[result.status])
+  }
+  function undoRemoval() {
+    if (!undo) return
+    const result = undoGreenhousePhotoDeletion(undo)
+    if (result === 'saved') { latestPhotoUndo = null; setUndo(null); setUndoError('') }
+    else setUndoError(saveErrors[result])
+  }
   function toggle(id: string) { setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 2 ? [...current, id] : current) }
 
   return <div className="gh-photo">
@@ -75,12 +108,24 @@ export function PhotoHistoryPage({ plant }: { plant: GreenhousePlant }) {
         <button className="gh-photo-button" type="submit" disabled={!draft || busy || !date || total >= photoLimits.total}>Сохранить фото</button>
       </form>
     </section>
+    {undo && <div className="gh-photo-undo" role="status"><span>Фото удалено. Можно отменить последнее удаление в саду.</span><button type="button" onClick={undoRemoval}>Отменить удаление</button>{undoError && <p role="alert">{undoError}</p>}</div>}
     <section className="gh-photo-card" aria-labelledby="gh-photo-history-title">
       <h2 id="gh-photo-history-title">История снимков</h2>
       {photos.length === 0 ? <p>Здесь пока нет фотографий. Добавьте первый снимок.</p> : <><p>{photos.length === 1 ? 'Добавьте ещё один снимок, чтобы сравнить два момента.' : 'Выберите два снимка для сравнения.'}</p><div className="gh-photo-grid">{ordered.map((photo) => <article className="gh-photo-item" key={photo.id}><button type="button" className="gh-photo-open" onClick={() => show(photo)} aria-label={`Открыть фото от ${photo.date}`}><img src={photo.jpeg} alt="" /><span>{photo.date}</span></button><label><input type="checkbox" checked={selected.includes(photo.id)} disabled={!selected.includes(photo.id) && selected.length >= 2} onChange={() => toggle(photo.id)} /> Сравнить</label></article>)}</div></>}
     </section>
     {compared.length === 2 && <section className="gh-photo-card" aria-labelledby="gh-photo-compare-title"><h2 id="gh-photo-compare-title">Было — стало</h2><p>Сравнение снимков вручную, без автоматической оценки роста.</p><div className="gh-photo-comparison">{compared.map((photo, index) => <div key={photo.id}><strong>{index === 0 ? 'Было' : 'Стало'}</strong><img src={photo.jpeg} alt={`${index === 0 ? 'Было' : 'Стало'}: фото от ${photo.date}`} /><time dateTime={photo.date}>{photo.date}</time>{photo.caption && <p>{photo.caption}</p>}</div>)}</div></section>}
     <Link className="gh-photo-back" to={`/greenhouse/profile/${plant.id}`}>Вернуться в профиль</Link>
-    <dialog ref={dialog} className="gh-photo-dialog" aria-labelledby="gh-photo-view-title"><div className="gh-photo-dialog-head"><h2 id="gh-photo-view-title">Фото от {viewed?.date}</h2><button type="button" aria-label="Закрыть фото" onClick={() => dialog.current?.close()}><X size={22} /></button></div>{viewed && <><img src={viewed.jpeg} alt={`Фото растения ${plant.name} от ${viewed.date}`} />{viewed.caption && <p>{viewed.caption}</p>}</>}</dialog>
+    <dialog ref={dialog} className="gh-photo-dialog" aria-labelledby="gh-photo-view-title">
+      <div className="gh-photo-dialog-head"><h2 id="gh-photo-view-title">Фото от {viewed?.date}</h2><button type="button" aria-label="Закрыть фото" onClick={() => dialog.current?.close()}><X size={22} /></button></div>
+      {viewed && <><img src={viewed.jpeg} alt={`Фото растения ${plant.name} от ${viewed.date}`} />{viewed.caption && <p>{viewed.caption}</p>}
+        {dialogError && <p className="gh-photo-error" role="alert">{dialogError}</p>}
+        {editMode ? <form className="gh-photo-form" onSubmit={editPhoto}>
+          <label>Дата снимка<input type="date" required value={editDate} onChange={(event) => setEditDate(event.currentTarget.value)} /></label>
+          <label>Подпись (необязательно)<input value={editCaption} maxLength={photoLimits.captionLength} onChange={(event) => setEditCaption(event.currentTarget.value)} /></label>
+          <button className="gh-photo-button" type="submit" disabled={!editDate}>Сохранить изменения</button>
+          <button className="gh-photo-secondary" type="button" onClick={() => { setEditMode(false); setDialogError('') }}>Отмена</button>
+        </form> : confirmDelete ? <div className="gh-photo-confirm"><p>Удалить снимок от {viewed.date}? Можно будет отменить последнее удаление в этом сеансе.</p><button className="gh-photo-button" type="button" onClick={removePhoto}>Удалить снимок</button><button className="gh-photo-secondary" type="button" onClick={() => { setConfirmDelete(false); setDialogError('') }}>Отмена</button></div> : <div className="gh-photo-dialog-actions"><button className="gh-photo-secondary" type="button" onClick={() => { setEditDate(viewed.date); setEditCaption(viewed.caption); setEditMode(true); setDialogError('') }}>Редактировать</button><button className="gh-photo-secondary" type="button" onClick={() => { setConfirmDelete(true); setDialogError('') }}>Удалить фото</button></div>}
+      </>}
+    </dialog>
   </div>
 }

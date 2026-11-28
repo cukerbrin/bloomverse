@@ -10,6 +10,9 @@ window.addEventListener('storage', (event) => {
 
 export const updateGreenhouseStorage = store.update;
 export const saveGreenhousePhoto = store.savePhoto;
+export const updateGreenhousePhotoMetadata = store.updatePhotoMetadata;
+export const deleteGreenhousePhoto = store.deletePhoto;
+export const undoGreenhousePhotoDeletion = store.undoPhotoDeletion;
 
 export type GreenhouseRestorePreview = { readonly backup: GreenhouseBackup; readonly checkpoint: RestoreCheckpoint };
 

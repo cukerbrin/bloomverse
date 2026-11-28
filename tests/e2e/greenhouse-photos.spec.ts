@@ -93,7 +93,7 @@ test('unsupported images and failed saving retain the previous album and the usa
   const original = await page.evaluate(key => localStorage.getItem(key), storageKey);
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Test full', 'QuotaExceededError'); }; });
   await page.getByRole('button', { name: 'Сохранить фото', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Браузер не сохранил фотографию.');
+  await expect(page.getByRole('alert')).toContainText('Браузер не сохранил изменения.');
   await expect(page.getByRole('img', { name: 'Предварительный просмотр фотографии', exact: true })).toBeVisible();
   await expect(page.locator('.gh-photo-item')).toHaveCount(0);
   expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(original);

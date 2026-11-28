@@ -34,7 +34,8 @@ describe('greenhouse photo history', () => {
     expect(store.savePhoto('fred', draft)).toBe('saved');
     expect(store.savePhoto('bella', { ...draft, date: '2028-03-01', caption: '' })).toBe('saved');
     const reloaded = createGreenhouseStore(() => storage).getSnapshot().data;
-    expect(reloaded.photos).toEqual({ fred: [{ ...draft, id: 'photo-1' }], bella: [{ ...draft, date: '2028-03-01', caption: '', id: 'photo-2' }] });
+    expect(reloaded.photos).toEqual(store.getSnapshot().data.photos);
+    expect(reloaded.photos).toEqual({ fred: [{ ...draft, id: expect.stringMatching(/^photo-[0-9a-f]{32}$/) }], bella: [{ ...draft, date: '2028-03-01', caption: '', id: expect.stringMatching(/^photo-[0-9a-f]{32}$/) }] });
     const file = makeGreenhouseBackup(reloaded);
     if (!file.ok) throw new Error(file.error);
     const parsed = parseGreenhouseBackup(file.text);
@@ -70,5 +71,103 @@ describe('greenhouse photo history', () => {
     expect(store.savePhoto('bella', draft)).toBe('limit');
     expect(store.getSnapshot().data.photos.fred).toHaveLength(photoLimits.total);
     expect(storage.setItem).toHaveBeenCalledTimes(photoLimits.total);
+  });
+
+  it('edits only the caption and date, validates them and keeps legacy photo IDs', () => {
+    const storage = memoryStorage();
+    const store = createGreenhouseStore(() => storage);
+    const older = { ...draft, id: 'photo-7' };
+    const other = { ...draft, id: 'photo-12' };
+    const initial = { ...store.getSnapshot().data, readMail: [0], photos: { fred: [older], bella: [other] } };
+    expect(store.restore(initial, store.captureRestoreCheckpoint())).toBe('restored');
+
+    expect(store.updatePhotoMetadata('fred', older, { date: '2028-02-30', caption: 'Новая подпись' })).toBe('invalid');
+    expect(store.updatePhotoMetadata('fred', older, { date: '2028-03-01', caption: 'я'.repeat(photoLimits.captionLength + 1) })).toBe('invalid');
+    expect(store.updatePhotoMetadata('fred', older, { date: older.date, caption: older.caption })).toBe('saved');
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+
+    const revised = { date: '2028-03-01', caption: '' };
+    expect(store.updatePhotoMetadata('fred', older, revised)).toBe('saved');
+    expect(createGreenhouseStore(() => storage).getSnapshot().data).toEqual({ ...initial, photos: { fred: [{ ...older, ...revised }], bella: [other] } });
+  });
+
+  it('preserves another tab’s edit if an outdated photo is saved or deleted', () => {
+    const storage = memoryStorage();
+    const first = createGreenhouseStore(() => storage);
+    expect(first.savePhoto('fred', draft)).toBe('saved');
+    const before = first.getSnapshot().data.photos.fred![0];
+    const second = createGreenhouseStore(() => storage);
+
+    expect(second.updatePhotoMetadata('fred', before, { date: before.date, caption: 'Правка в другой вкладке' })).toBe('saved');
+    expect(first.updatePhotoMetadata('fred', before, { date: before.date, caption: 'Устаревшая правка' })).toBe('conflict');
+    expect(first.deletePhoto('fred', before)).toEqual({ status: 'conflict' });
+    expect(first.getSnapshot().data.photos.fred?.[0]?.caption).toBe('Правка в другой вкладке');
+    expect(storage.setItem).toHaveBeenCalledTimes(2);
+  });
+
+  it('undo reinserts just the deleted photo without reverting later edits or attachments', () => {
+    const storage = memoryStorage();
+    const store = createGreenhouseStore(() => storage);
+    store.savePhoto('fred', { ...draft, caption: 'Первый' });
+    store.savePhoto('fred', { ...draft, caption: 'Второй' });
+    store.savePhoto('fred', { ...draft, caption: 'Третий' });
+    const [first, second, third] = store.getSnapshot().data.photos.fred!;
+    const deleted = store.deletePhoto('fred', second);
+    if (deleted.status !== 'deleted') throw new Error(deleted.status);
+    const parallel = createGreenhouseStore(() => storage);
+    expect(parallel.getSnapshot().data.photos.fred).toEqual([first, third]);
+    expect(parallel.undoPhotoDeletion(deleted.undo)).toBe('conflict');
+    expect(parallel.updatePhotoMetadata('fred', third, { date: third.date, caption: 'Новая подпись третьего' })).toBe('saved');
+    expect(parallel.savePhoto('fred', { ...draft, caption: 'Четвёртый' })).toBe('saved');
+    parallel.update((current) => ({ ...current, giftOpened: true }));
+    const fourth = parallel.getSnapshot().data.photos.fred![2];
+    expect(fourth.id).not.toBe(second.id);
+
+    expect(store.undoPhotoDeletion(deleted.undo)).toBe('saved');
+    expect(store.undoPhotoDeletion(deleted.undo)).toBe('conflict');
+    expect(createGreenhouseStore(() => storage).getSnapshot().data).toMatchObject({ giftOpened: true, photos: { fred: [first, second, { ...third, caption: 'Новая подпись третьего' }, fourth] } });
+  });
+
+  it('leaves photo edits, deletions and undo retryable after write failure', () => {
+    const storage = memoryStorage();
+    const store = createGreenhouseStore(() => storage);
+    store.savePhoto('fred', draft);
+    const photo = store.getSnapshot().data.photos.fred![0];
+    const saved = store.getSnapshot();
+    const savedRaw = storage.getItem();
+    const failWrite = () => storage.setItem.mockImplementationOnce(() => { throw new DOMException('Full', 'QuotaExceededError'); });
+    failWrite();
+    expect(store.updatePhotoMetadata('fred', photo, { date: draft.date, caption: 'Новое описание' })).toBe('unavailable');
+    failWrite();
+    expect(store.deletePhoto('fred', photo)).toEqual({ status: 'unavailable' });
+    expect(store.getSnapshot()).toBe(saved);
+    expect(storage.getItem()).toBe(savedRaw);
+
+    const deleted = store.deletePhoto('fred', photo);
+    if (deleted.status !== 'deleted') throw new Error(deleted.status);
+    const removed = store.getSnapshot();
+    failWrite();
+    expect(store.undoPhotoDeletion(deleted.undo)).toBe('unavailable');
+    expect(store.getSnapshot()).toBe(removed);
+    expect(store.undoPhotoDeletion(deleted.undo)).toBe('saved');
+    expect(store.getSnapshot().data.photos.fred).toEqual([photo]);
+  });
+
+  it('undo respects the shared photo cap and never replaces a newer photo', () => {
+    const storage = memoryStorage();
+    const store = createGreenhouseStore(() => storage);
+    for (let index = 0; index < photoLimits.total; index++) expect(store.savePhoto('fred', draft)).toBe('saved');
+    const photo = store.getSnapshot().data.photos.fred![0];
+    const deleted = store.deletePhoto('fred', photo);
+    if (deleted.status !== 'deleted') throw new Error(deleted.status);
+    expect(store.savePhoto('bella', draft)).toBe('saved');
+    const full = store.getSnapshot();
+    expect(store.undoPhotoDeletion(deleted.undo)).toBe('limit');
+    expect(store.getSnapshot()).toBe(full);
+
+    const replacement = full.data.photos.bella![0];
+    expect(store.deletePhoto('bella', replacement).status).toBe('deleted');
+    expect(store.undoPhotoDeletion(deleted.undo)).toBe('saved');
+    expect(store.getSnapshot().data.photos.fred?.[0]).toEqual(photo);
   });
 });

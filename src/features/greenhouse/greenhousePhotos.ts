@@ -1,11 +1,23 @@
 import { photoLimits } from './greenhousePhotoLimits';
 import { processGreenhousePhoto } from './greenhousePhotoProcessing';
+import type { GreenhousePlant } from './greenhousePlants';
 
 export { photoLimits } from './greenhousePhotoLimits';
 
 export type GreenhousePhoto = { id: string; date: string; caption: string; jpeg: string; width: number; height: number };
+export type PhotoMetadata = Pick<GreenhousePhoto, 'date' | 'caption'>;
 export type PhotoDraft = Omit<GreenhousePhoto, 'id'>;
 export type PhotoSaveResult = 'saved' | 'limit' | 'invalid' | 'unavailable' | 'conflict' | 'missing-plant';
+export type PhotoEditResult = PhotoSaveResult | 'missing-photo';
+export type PhotoUndoToken = {
+  readonly plantId: string;
+  readonly plantIdentity: Pick<GreenhousePlant, 'name' | 'species' | 'sprite'>;
+  readonly photo: GreenhousePhoto;
+  readonly index: number;
+  readonly previousId: string | undefined;
+  readonly nextId: string | undefined;
+};
+export type PhotoRemovalResult = { status: 'deleted'; undo: PhotoUndoToken } | { status: Exclude<PhotoEditResult, 'saved'> };
 
 const jpegPrefix = 'data:image/jpeg;base64,';
 
@@ -51,8 +63,16 @@ function photoFields(value: unknown, fields: readonly string[]): value is Record
     && fields.every((field) => Object.hasOwn(value, field));
 }
 
+function validPhotoCaption(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= photoLimits.captionLength && value.trim() === value;
+}
+
+export function validPhotoMetadata(value: unknown): value is PhotoMetadata {
+  return photoFields(value, ['date', 'caption']) && photoDate(value.date) && validPhotoCaption(value.caption);
+}
+
 function validPhotoData(value: Record<string, unknown>) {
-  if (!photoDate(value.date) || typeof value.caption !== 'string' || value.caption.length > photoLimits.captionLength || value.caption.trim() !== value.caption
+  if (!photoDate(value.date) || !validPhotoCaption(value.caption)
     || typeof value.width !== 'number' || !Number.isInteger(value.width) || value.width < 1 || value.width > photoLimits.maxDimension
     || typeof value.height !== 'number' || !Number.isInteger(value.height) || value.height < 1 || value.height > photoLimits.maxDimension) return false;
   const dimensions = jpegFrame(value.jpeg);
@@ -66,6 +86,15 @@ export function validPhotoDraft(value: unknown): value is PhotoDraft {
   return photoFields(value, draftFields) && validPhotoData(value);
 }
 
+function validPhotoId(value: unknown): value is string {
+  return typeof value === 'string' && /^photo-(?:[1-9]|1[0-2]|[0-9a-f]{32})$/.test(value);
+}
+
+export function sameGreenhousePhoto(photo: GreenhousePhoto, expected: GreenhousePhoto) {
+  return photo.id === expected.id && photo.date === expected.date && photo.caption === expected.caption
+    && photo.jpeg === expected.jpeg && photo.width === expected.width && photo.height === expected.height;
+}
+
 export function photoCount(photos: Partial<Record<string, readonly GreenhousePhoto[]>>) {
   return Object.values(photos).reduce((total, entries) => total + (entries?.length ?? 0), 0);
 }
@@ -73,14 +102,13 @@ export function photoCount(photos: Partial<Record<string, readonly GreenhousePho
 export function validPhotoCollection(value: unknown, plantIds: ReadonlySet<string>) {
   if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).length > plantIds.size) return false;
   const ids = new Set<string>();
-  const validEntries = Object.entries(value).every(([id, entries]) => plantIds.has(id) && Array.isArray(entries) && entries.length <= photoLimits.total
+  return Object.entries(value).every(([id, entries]) => plantIds.has(id) && Array.isArray(entries) && entries.length <= photoLimits.total
     && Array.from(entries).every((photo) => {
-      if (!photoFields(photo, photoFieldsWithId) || typeof photo.id !== 'string' || !/^photo-\d{1,2}$/.test(photo.id)
+      if (!photoFields(photo, photoFieldsWithId) || !validPhotoId(photo.id)
         || ids.has(photo.id) || ids.size >= photoLimits.total || !validPhotoData(photo)) return false;
       ids.add(photo.id);
       return true;
     }));
-  return validEntries && Array.from({ length: ids.size }, (_, index) => ids.has(`photo-${index + 1}`)).every(Boolean);
 }
 
 export async function prepareGreenhousePhoto(file: File, date: string, caption: string) {

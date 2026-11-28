@@ -1,5 +1,5 @@
 import { greenhouseDecor, greenhousePlants, species, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
-import { photoCount, photoLimits, validPhotoCollection, validPhotoDraft, type GreenhousePhoto, type PhotoDraft, type PhotoSaveResult } from './greenhousePhotos';
+import { photoCount, photoLimits, sameGreenhousePhoto, validPhotoCollection, validPhotoDraft, validPhotoMetadata, type GreenhousePhoto, type PhotoDraft, type PhotoEditResult, type PhotoMetadata, type PhotoRemovalResult, type PhotoSaveResult, type PhotoUndoToken } from './greenhousePhotos';
 
 export const GREENHOUSE_STORAGE_KEY = 'bloomverse.greenhouse.v1';
 export const greenhouseLimits = { addedPlants: 24, notesPerPlant: 50, commentsPerPost: 50 } as const;
@@ -44,6 +44,7 @@ type StorageAccess = Pick<Storage, 'getItem' | 'setItem'>;
 type DecodedSnapshot = { status: 'ready' | 'saved'; data: GreenhouseSnapshot } | { status: 'invalid' | 'unsupported' };
 export type RestoreCheckpoint = { readonly view: StorageView; readonly raw: string | null | undefined };
 export type RestoreResult = 'restored' | 'conflict' | 'unavailable' | 'invalid';
+type PhotoAlbumTransaction = { data: GreenhouseSnapshot; plant: AddedPlant; album: readonly GreenhousePhoto[]; raw: string | null };
 
 function initialSnapshot(): GreenhouseSnapshot {
   return {
@@ -84,6 +85,22 @@ export function addedPlantId(index: number) {
 
 export function hasGreenhousePlant(snapshot: GreenhouseSnapshot, id: string) {
   return fixtureIds.includes(id) || snapshot.addedPlants.some((plant) => plant.id === id);
+}
+
+function newPhotoId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return `photo-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function hasPhotoId(snapshot: GreenhouseSnapshot, photoId: string) {
+  return Object.values(snapshot.photos).some((album) => album?.some((photo) => photo.id === photoId));
+}
+
+function findExpectedPhoto(album: readonly GreenhousePhoto[], expected: GreenhousePhoto): { index: number; photo: GreenhousePhoto } | { error: 'missing-photo' | 'conflict' } {
+  const index = album.findIndex((photo) => photo.id === expected.id);
+  if (index < 0) return { error: 'missing-photo' };
+  const photo = album[index];
+  return sameGreenhousePhoto(photo, expected) ? { index, photo } : { error: 'conflict' };
 }
 
 function validGrowthNotes(value: unknown) {
@@ -160,6 +177,7 @@ function decodeSnapshot(raw: string | null): DecodedSnapshot {
 
 export function createGreenhouseStore(getStorage: () => StorageAccess) {
   const listeners = new Set<() => void>();
+  const pendingPhotoUndos = new WeakSet<PhotoUndoToken>();
   let view: StorageView = { data: initialSnapshot(), status: 'ready' };
   let lastRaw: string | null = null;
 
@@ -205,6 +223,21 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
     return 'restored';
   }
 
+  function beginPhotoChange(plantId: string): PhotoAlbumTransaction | { error: 'unavailable' | 'missing-plant' } {
+    if (synchronize()) publish();
+    if (!writable()) return { error: 'unavailable' };
+    const { data } = view;
+    const plant = greenhousePlants.find((item) => item.id === plantId) ?? data.addedPlants.find((item) => item.id === plantId);
+    if (!plant) return { error: 'missing-plant' };
+    return { data, plant, album: data.photos[plantId] ?? [], raw: lastRaw };
+  }
+
+  function commitPhotoAlbum(transaction: PhotoAlbumTransaction, album: readonly GreenhousePhoto[]) {
+    const { data, plant, raw } = transaction;
+    const result = commitReplacement({ ...data, photos: { ...data.photos, [plant.id]: album } }, raw);
+    return result === 'restored' ? 'saved' : result;
+  }
+
   synchronize();
 
   return {
@@ -232,16 +265,52 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
     },
     savePhoto(plantId: string, draft: PhotoDraft): PhotoSaveResult {
       if (!validPhotoDraft(draft)) return 'invalid';
-      if (synchronize()) publish();
-      const { data } = view;
-      if (!writable()) return 'unavailable';
-      if (!hasGreenhousePlant(data, plantId)) return 'missing-plant';
-      const count = photoCount(data.photos);
-      if (count >= photoLimits.total) return 'limit';
-      const photo: GreenhousePhoto = { ...draft, id: `photo-${count + 1}` };
-      const saved = commitReplacement({ ...data, photos: { ...data.photos, [plantId]: [...(data.photos[plantId] ?? []), photo] } }, lastRaw);
-      if (saved === 'restored') return 'saved';
+      const transaction = beginPhotoChange(plantId);
+      if ('error' in transaction) return transaction.error;
+      if (photoCount(transaction.data.photos) >= photoLimits.total) return 'limit';
+      const id = newPhotoId();
+      if (hasPhotoId(transaction.data, id)) return 'conflict';
+      const saved = commitPhotoAlbum(transaction, [...transaction.album, { ...draft, id }]);
       return saved === 'invalid' ? 'limit' : saved;
+    },
+    updatePhotoMetadata(plantId: string, expected: GreenhousePhoto, metadata: PhotoMetadata): PhotoEditResult {
+      if (!validPhotoMetadata(metadata)) return 'invalid';
+      const transaction = beginPhotoChange(plantId);
+      if ('error' in transaction) return transaction.error;
+      const found = findExpectedPhoto(transaction.album, expected);
+      if ('error' in found) return found.error;
+      if (found.photo.date === metadata.date && found.photo.caption === metadata.caption) return 'saved';
+      return commitPhotoAlbum(transaction, transaction.album.map((photo, index) => index === found.index ? { ...photo, ...metadata } : photo));
+    },
+    deletePhoto(plantId: string, expected: GreenhousePhoto): PhotoRemovalResult {
+      const transaction = beginPhotoChange(plantId);
+      if ('error' in transaction) return { status: transaction.error };
+      const found = findExpectedPhoto(transaction.album, expected);
+      if ('error' in found) return { status: found.error };
+      const status = commitPhotoAlbum(transaction, transaction.album.filter((_, index) => index !== found.index));
+      if (status !== 'saved') return { status };
+      const { name, species, sprite } = transaction.plant;
+      const undo: PhotoUndoToken = {
+        plantId, plantIdentity: { name, species, sprite }, photo: found.photo, index: found.index,
+        previousId: transaction.album[found.index - 1]?.id, nextId: transaction.album[found.index + 1]?.id,
+      };
+      pendingPhotoUndos.add(undo);
+      return { status: 'deleted', undo };
+    },
+    undoPhotoDeletion(token: PhotoUndoToken): PhotoEditResult {
+      if (!pendingPhotoUndos.has(token)) return 'conflict';
+      const transaction = beginPhotoChange(token.plantId);
+      if ('error' in transaction) return transaction.error;
+      const { plant, album, data } = transaction;
+      const identity = token.plantIdentity;
+      if (plant.name !== identity.name || plant.species !== identity.species || plant.sprite !== identity.sprite || hasPhotoId(data, token.photo.id)) return 'conflict';
+      if (photoCount(data.photos) >= photoLimits.total) return 'limit';
+      const next = album.findIndex((photo) => photo.id === token.nextId);
+      const previous = album.findIndex((photo) => photo.id === token.previousId);
+      const index = next >= 0 ? next : previous >= 0 ? previous + 1 : Math.min(token.index, album.length);
+      const status = commitPhotoAlbum(transaction, [...album.slice(0, index), token.photo, ...album.slice(index)]);
+      if (status === 'saved') pendingPhotoUndos.delete(token);
+      return status === 'invalid' ? 'limit' : status;
     },
     update(change: (current: GreenhouseSnapshot) => GreenhouseSnapshot) {
       const refreshed = synchronize();

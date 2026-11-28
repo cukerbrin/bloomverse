@@ -35,3 +35,10 @@
 .gh-root .gh-photo-dialog > img { display: block; width: 100%; max-height: 65dvh; object-fit: contain; border-radius: 10px; }
 .gh-root .gh-photo-dialog p { overflow-wrap: anywhere; }
 
+.gh-root .gh-photo-secondary, .gh-root .gh-photo-undo button { min-height: 44px; padding: 8px 12px; border: 1px solid #96b080; border-radius: 11px; background: #e6f0d4; color: #31583a; font: 900 14px Nunito, sans-serif; cursor: pointer; }
+.gh-root .gh-photo-dialog-actions { display: flex; gap: 8px; margin-top: 12px; }
+.gh-root .gh-photo-dialog-actions button { flex: 1; }
+.gh-root .gh-photo-confirm { display: grid; gap: 8px; }
+.gh-root .gh-photo-confirm p { margin-bottom: 2px; }
+.gh-root .gh-photo-undo { display: grid; gap: 8px; margin-bottom: 14px; padding: 14px; border-radius: 14px; background: #e6f0d4; color: #31583a; font-size: 14px; font-weight: 800; }
+.gh-root .gh-photo-undo p { margin: 0; color: #813623; }
