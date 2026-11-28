@@ -7,7 +7,7 @@ import './greenhouse-screens.css';
 
 type NewPlant = Pick<GreenhousePlant, 'name' | 'species' | 'sprite'>;
 
-function AddPlantDialog({ addPlant, close }: { addPlant: (plant: NewPlant) => void; close: () => void }) {
+function AddPlantDialog({ addPlant, close, storageError }: { addPlant: (plant: NewPlant) => void; close: () => void; storageError?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [name, setName] = useState('');
@@ -27,7 +27,7 @@ function AddPlantDialog({ addPlant, close }: { addPlant: (plant: NewPlant) => vo
       <label>Имя растения<input type="text" value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={28} required autoFocus /></label>
       <label>Вид растения<select value={kind} onChange={(event) => { const value = species.find((item) => item === event.currentTarget.value); if (value) setKind(value); }}>{species.map((item) => <option key={item}>{item}</option>)}</select></label>
       <fieldset><legend>Образ персонажа</legend><div className="gh-form-avatars">{greenhousePlants.map((item) => <label key={item.id}><input type="radio" name="avatar" value={item.sprite} checked={sprite === item.sprite} onChange={() => setSprite(item.sprite)} /><img src={plantSprite(item)} alt={item.name} /></label>)}</div></fieldset>
-      <p className="gh-dialog-note">Новая карточка доступна в этой сессии прототипа.</p>
+      {storageError ? <p className="gh-storage-alert" role="alert">{storageError}</p> : <p className="gh-dialog-note">Новая карточка сохраняется в этом браузере.</p>}
       <button type="submit" className="gh-dialog-button" disabled={!name.trim()}>Добавить в сад</button>
     </form>
   </dialog>;
@@ -42,9 +42,11 @@ type GardenProps = {
   setBadge: (badge: GreenhouseDecor | null) => void;
   favorite: (id: string) => void;
   addPlant: (plant: NewPlant) => void;
+  canAddPlant: boolean;
+  storageError?: string;
 };
 
-export function GreenhouseGarden({ plants, favorites, plant, giftOpened, badge, setBadge, favorite, addPlant }: GardenProps) {
+export function GreenhouseGarden({ plants, favorites, plant, giftOpened, badge, setBadge, favorite, addPlant, canAddPlant, storageError }: GardenProps) {
   const [tab, setTab] = useState<'plants' | 'decor'>('plants');
   const [adding, setAdding] = useState(false);
 
@@ -62,7 +64,7 @@ export function GreenhouseGarden({ plants, favorites, plant, giftOpened, badge, 
         </Link>
         <button type="button" className="gh-plant-favorite" aria-label={`Избранное: ${item.name}`} aria-pressed={favorites.includes(item.id)} onClick={() => favorite(item.id)}><GreenhouseIcon name="heart" /></button>
       </li>)}
-      <li><button type="button" className="gh-add-plant gh-press" onClick={() => setAdding(true)}><Plus size={31} strokeWidth={2.3} aria-hidden="true" /><span>Добавить<br />растение</span></button></li>
+      <li>{canAddPlant ? <button type="button" className="gh-add-plant gh-press" onClick={() => setAdding(true)}><Plus size={31} strokeWidth={2.3} aria-hidden="true" /><span>Добавить<br />растение</span></button> : <p className="gh-add-plant">Достигнут предел хранения растений</p>}</li>
     </ul> : <section className="gh-collection-view" aria-label="Украшения">
       <p>Украшения для растения {plant.name}</p>
       <ul className="gh-plant-list">{greenhouseDecor.filter((item) => item.icon !== 'moon' || giftOpened).map((item) => <li key={item.icon}>
@@ -70,7 +72,7 @@ export function GreenhouseGarden({ plants, favorites, plant, giftOpened, badge, 
       </li>)}</ul>
       {!giftOpened && <p className="gh-collection-note">Лунный значок ждёт в почте.</p>}
     </section>}
-    {adding && <AddPlantDialog addPlant={addPlant} close={() => setAdding(false)} />}
+    {adding && <AddPlantDialog addPlant={addPlant} close={() => setAdding(false)} storageError={storageError} />}
   </>;
 }
 

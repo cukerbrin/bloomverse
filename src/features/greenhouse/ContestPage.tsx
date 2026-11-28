@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Check, ChevronRight } from 'lucide-react'
 import { GreenhouseIcon } from './GreenhouseIcon'
 import { plantEnvironment, plantSprite, type GreenhousePlant } from './greenhousePlants'
+import type { ContestState, ContestTopic } from './greenhouseStorage'
 import './contests.css'
 
 const topics = [
@@ -11,14 +12,14 @@ const topics = [
   { id: 'studio', title: 'Солнечная мастерская', votes: 23 },
 ] as const
 
-type Topic = (typeof topics)[number]['id']
+type ContestProps = { plant: GreenhousePlant; plants: readonly GreenhousePlant[]; contest: ContestState; join: (caption: string) => void; voteFor: (topic: ContestTopic) => void }
 
-export function GreenhouseContests({ plant }: { plant: GreenhousePlant; active: boolean }) {
+export function GreenhouseContests({ plant, plants, contest, join, voteFor }: ContestProps) {
   const [tab, setTab] = useState<'contest' | 'vote'>('contest')
-  const [entry, setEntry] = useState<{ plantId: string; name: string; caption: string; sprite: GreenhousePlant['sprite'] } | null>(null)
   const [caption, setCaption] = useState('Мой уютный уголок')
-  const [selected, setSelected] = useState<Topic | null>(null)
-  const [vote, setVote] = useState<Topic | null>(null)
+  const [selected, setSelected] = useState<ContestTopic | null>(null)
+  const { entry, vote } = contest
+  const entryPlant = plants.find((item) => item.id === entry?.plantId) ?? plant
   const participating = entry !== null
   const totalVotes = topics.reduce((total, topic) => total + topic.votes, 0) + Number(vote !== null)
 
@@ -32,16 +33,16 @@ export function GreenhouseContests({ plant }: { plant: GreenhousePlant; active: 
       <p className="gh-contests-eyebrow">КОНКУРС СЕЗОНА</p>
       <h2 id="gh-contests-season">Самый уютный уголок</h2>
       <p>Покажите, как уютно вашему растению!</p>
-      <div className="gh-contests-art" style={plantEnvironment(entry?.sprite ?? plant.sprite)}>
-        <img src={plantSprite(entry ? { ...plant, sprite: entry.sprite } : plant)} alt="" />
+      <div className="gh-contests-art" style={plantEnvironment(entryPlant.sprite)}>
+        <img src={plantSprite(entryPlant)} alt="" />
         <GreenhouseIcon name="trophy" className="gh-contests-trophy" />
         <span>Демо-иллюстрация</span>
       </div>
       <div className="gh-contests-entry" aria-live="polite">
-        <div><small>{entry ? 'Ваша заявка' : 'Ваш участник'}</small><strong>{entry ? entry.name : `${plant.name} · ${plant.species}`}</strong>{entry && <small>{entry.caption}</small>}</div>
+        <div><small>{entry ? 'Ваша заявка' : 'Ваш участник'}</small><strong>{entry ? entryPlant.name : `${plant.name} · ${plant.species}`}</strong>{entry && <small>{entry.caption}</small>}</div>
         {participating && <span className="gh-contests-joined"><Check size={16} /> Участвует</span>}
       </div>
-      <form onSubmit={(event) => { event.preventDefault(); if (!participating && caption.trim()) setEntry({ plantId: plant.id, name: plant.name, caption: caption.trim(), sprite: plant.sprite }) }}>
+      <form onSubmit={(event) => { event.preventDefault(); if (!participating && caption.trim()) join(caption.trim()) }}>
       {!participating && <label className="gh-contests-caption">Подпись к заявке<input value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={100} /></label>}
       <button className="gh-contests-primary" type="submit" disabled={participating || !caption.trim()}>{participating ? 'Заявка добавлена' : 'Подтвердить участие'}</button>
       </form>
@@ -62,7 +63,7 @@ export function GreenhouseContests({ plant }: { plant: GreenhousePlant; active: 
         const percent = Math.round(count / totalVotes * 100)
         return <div key={topic.id} className="gh-contests-result"><div><strong>{topic.title}{vote === topic.id ? ' ✓' : ''}</strong><span>{percent}% · {count}</span></div><div className="gh-contests-bar" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div></div>
       })}<small>Демо-голоса: {totalVotes}</small></div>}
-      {!vote && <button className="gh-contests-primary" type="button" disabled={!selected} onClick={() => setVote(selected)}>Отдать голос</button>}
+      {!vote && <button className="gh-contests-primary" type="button" disabled={!selected} onClick={() => { if (selected) voteFor(selected) }}>Отдать голос</button>}
       <p className="gh-contests-note">Один голос в локальной демонстрации.</p>
     </section>
     </div>

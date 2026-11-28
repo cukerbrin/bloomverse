@@ -3,14 +3,12 @@ import { ChevronRight, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GreenhouseIcon, type GreenhouseIconName } from './GreenhouseIcon';
 import { plantEnvironment, plantRoom, plantSprite, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
+import { greenhouseLimits, type GrowthNote, type GrowthNoteDraft, type growthKinds } from './greenhouseStorage';
 import './profile.css';
 
 const noteKinds = { note: 'Заметка', leaf: 'Новый лист', bloom: 'Цветение' } as const;
-type NoteKind = keyof typeof noteKinds;
+type NoteKind = (typeof growthKinds)[number];
 const personalities: Record<GreenhousePlant['sprite'], string> = { fred: 'Философ', bella: 'Звезда', spike: 'Бунтарь', monti: 'Путешественник' };
-
-export type GrowthNote = { id: number; kind: NoteKind; text: string; createdAt: number };
-export type GrowthNoteDraft = Pick<GrowthNote, 'kind' | 'text'>;
 
 type Milestone = { title: string; text: string; when: string; icon: GreenhouseIconName };
 
@@ -65,8 +63,9 @@ function Medal({ kind }: { kind: Achievement['id'] }) {
   </svg>;
 }
 
-function NewNoteForm({ save }: { save: (draft: GrowthNoteDraft) => void }) {
+function NewNoteForm({ save, storageError }: { save: (draft: GrowthNoteDraft) => void; storageError?: string }) {
   const kindId = useId();
+  const textId = useId();
   const [kind, setKind] = useState<NoteKind>('note');
   const [text, setText] = useState('');
 
@@ -83,13 +82,13 @@ function NewNoteForm({ save }: { save: (draft: GrowthNoteDraft) => void }) {
     }}>
       {Object.entries(noteKinds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
     </select></div>
-    <label>Заметка<textarea autoFocus rows={4} maxLength={240} value={text} onChange={(event) => setText(event.currentTarget.value)} required /></label>
-    <p className="gh-dialog-note">Запись сохранится в этой сессии.</p>
+    <div className="gh-profile-field"><label htmlFor={textId}>Заметка</label><textarea id={textId} autoFocus rows={4} maxLength={240} value={text} onChange={(event) => setText(event.currentTarget.value)} required /></div>
+    {storageError ? <p className="gh-storage-alert" role="alert">{storageError}</p> : <p className="gh-dialog-note">Запись сохраняется в этом браузере.</p>}
     <button type="submit" className="gh-dialog-button" disabled={!text.trim()}>Сохранить запись</button>
   </form>;
 }
 
-function ProfileDialogContent({ panel, unlocked, close, addNote }: { panel: ProfileDialog; unlocked: boolean; close: () => void; addNote: (draft: GrowthNoteDraft) => void }) {
+function ProfileDialogContent({ panel, unlocked, close, addNote, storageError }: { panel: ProfileDialog; unlocked: boolean; close: () => void; addNote: (draft: GrowthNoteDraft) => void; storageError?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
   const achievement = achievements.find((item) => item.id === panel);
@@ -109,7 +108,7 @@ function ProfileDialogContent({ panel, unlocked, close, addNote }: { panel: Prof
       <Medal kind={achievement.id} />
       <p className="gh-profile-medal-status">{unlocked ? 'Получено' : 'Ещё не получено'}</p>
       <div className="gh-dialog-card"><h3>Условие</h3><p>{achievement.condition}</p></div>
-    </div> : <NewNoteForm save={(draft) => { addNote(draft); ref.current?.close(); }} />}
+    </div> : <NewNoteForm storageError={storageError} save={(draft) => { addNote(draft); ref.current?.close(); }} />}
   </dialog>;
 }
 
@@ -118,12 +117,14 @@ type ProfileProps = {
   badge: GreenhouseDecor | null;
   notes: readonly GrowthNote[];
   addNote: (draft: GrowthNoteDraft) => void;
+  storageError?: string;
 };
 
-export function PlantProfile({ plant, badge, notes, addNote }: ProfileProps) {
+export function PlantProfile({ plant, badge, notes, addNote, storageError }: ProfileProps) {
   const [panel, setPanel] = useState<ProfileDialog | null>(null);
   const milestones = history[plant.id] ?? [];
   const visibleAchievement = achievements.find((item) => item.id === panel);
+  const canAddNote = notes.length < greenhouseLimits.notesPerPlant;
 
   return <div className="gh-profile-view">
     <h1 className="gh-page-heading">Профиль</h1>
@@ -150,12 +151,13 @@ export function PlantProfile({ plant, badge, notes, addNote }: ProfileProps) {
     </section>
 
     <section className="gh-profile-section" aria-label="История роста">
-      <div className="gh-profile-section-heading"><h2>История роста</h2><button type="button" className="gh-profile-note-button" onClick={() => setPanel('new-note')}>Новая запись</button></div>
+      <div className="gh-profile-section-heading"><h2>История роста</h2><button type="button" className="gh-profile-note-button" disabled={!canAddNote} onClick={() => setPanel('new-note')}>Новая запись</button></div>
+      {!canAddNote && <p className="gh-profile-empty">В дневнике растения сохранено {greenhouseLimits.notesPerPlant} записей. Достигнут предел хранения.</p>}
       {notes.length || milestones.length ? <ol className="gh-profile-timeline">
         {[...notes].reverse().map((note) => <li key={note.id}><span className="gh-profile-event-icon"><GreenhouseIcon name={note.kind === 'bloom' ? 'star' : 'brand'} /></span><div><strong>{noteKinds[note.kind]}</strong><time dateTime={new Date(note.createdAt).toISOString()}>{shortDate.format(note.createdAt)}</time><p>{note.text}</p></div></li>)}
         {milestones.map((item) => <li key={item.title}><span className="gh-profile-event-icon"><GreenhouseIcon name={item.icon} /></span><div><strong>{item.title}</strong><small>{item.when}</small><p>{item.text}</p></div></li>)}
       </ol> : <p className="gh-profile-empty">В истории роста пока нет записей.</p>}
     </section>
-    {panel && <ProfileDialogContent panel={panel} unlocked={Boolean(visibleAchievement && earned(visibleAchievement, plant, notes))} close={() => setPanel(null)} addNote={addNote} />}
+    {panel && <ProfileDialogContent panel={panel} unlocked={Boolean(visibleAchievement && earned(visibleAchievement, plant, notes))} close={() => setPanel(null)} addNote={addNote} storageError={storageError} />}
   </div>;
 }

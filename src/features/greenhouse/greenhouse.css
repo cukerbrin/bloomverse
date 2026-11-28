@@ -219,6 +219,8 @@
 .gh-root .gh-nav :is(button:hover, a:hover, a[aria-current='page'], .gh-nav-selected) { border-color: #9ebe6d4d; background: linear-gradient(#527744, #2c533d); color: #ffd878; }
 .gh-root .gh-nav :is(a[aria-current='page'], .gh-nav-selected) svg { fill: #efaf48; stroke: #ffe19a; }
 .gh-root .gh-footnote { color: #e5e7ce; font-size: 13px; text-align: center; }
+.gh-root .gh-storage-caption { display: block; margin-top: 3px; color: #f2dfaf; }
+.gh-root .gh-storage-alert { width: min(100%, 440px); padding: 9px 12px; border: 1px solid #d79b62; border-radius: 12px; background: #fff0cf; color: #6c321f; font-size: 13px; font-weight: 900; }
 
 .gh-root .gh-dialog { position: fixed; inset: 0; width: min(calc(100% - 24px), 405px); max-height: min(650px, calc(100dvh - 28px)); margin: auto; padding: 0; overflow: auto; border: 1px solid #ffe6b0; border-radius: 25px; background: #fff2d7; box-shadow: 0 8px 0 #92663b, 0 21px 55px #111e19a0; color: var(--gh-ink); }
 .gh-root .gh-dialog::backdrop { background: #06271dc7; backdrop-filter: blur(4px); }

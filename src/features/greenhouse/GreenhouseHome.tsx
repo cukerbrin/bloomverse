@@ -10,7 +10,9 @@ import { GreenhouseGarden, GreenhouseRanking } from './GreenhouseScreens';
 import { greenhouseDecor, greenhousePlants, plantEnvironment, plantRoom, plantSprite, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
 import { GreenhouseFeed } from './FeedPage';
 import { GreenhouseContests } from './ContestPage';
-import { PlantProfile, type GrowthNote } from './PlantProfile';
+import { PlantProfile } from './PlantProfile';
+import { addedPlantId, greenhouseLimits, hasGreenhousePlant, type GreenhouseSnapshot, type SoilResult, type StorageStatus } from './greenhouseStorage';
+import { updateGreenhouseStorage, useGreenhouseStorage } from './useGreenhouseStorage';
 import './greenhouse.css';
 
 const mail = [
@@ -30,28 +32,34 @@ const replies = ['Сегодня ты выглядишь счастливым!',
 const soilResults = { damp: 'Почва ещё влажная', dry: 'Почва сухая' } as const;
 
 type Panel = keyof typeof panels;
-type Soil = keyof typeof soilResults;
 
-function useGreenhouse(plantId: string) {
+const storageMessages: Record<Exclude<StorageStatus, 'ready' | 'saved'>, string> = {
+  invalid: 'Локальные данные повреждены. Изменения доступны только до закрытия или обновления страницы.',
+  unsupported: 'Версия локальных данных не поддерживается. Изменения доступны только до закрытия или обновления страницы.',
+  unavailable: 'Браузер не сохранил изменения. Они доступны только до закрытия или обновления страницы.',
+};
+
+function updatePlant(plantId: string, change: (current: GreenhouseSnapshot) => GreenhouseSnapshot) {
+  updateGreenhouseStorage((current) => hasGreenhousePlant(current, plantId) ? change(current) : current);
+}
+
+function useGreenhouse(plantId: string, data: GreenhouseSnapshot) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [greetings, setGreetings] = useState<Partial<Record<string, number>>>({});
-  const [read, setRead] = useState<number[]>([]);
-  const [giftOpened, setGiftOpened] = useState(false);
-  const [badges, setBadges] = useState<Partial<Record<string, GreenhouseDecor | null>>>({});
-  const [soil, setSoil] = useState<Partial<Record<string, Soil>>>({});
-
-  function markRead(index: number) {
-    setRead((current) => current.includes(index) ? current : [...current, index]);
-  }
 
   return {
-    panel, setPanel, read, markRead, giftOpened, setGiftOpened,
+    panel, setPanel,
+    read: data.readMail,
+    markRead: (index: number) => updateGreenhouseStorage((current) => current.readMail.includes(index) ? current : { ...current, readMail: [...current.readMail, index] }),
+    giftOpened: data.giftOpened,
+    openGift: () => updateGreenhouseStorage((current) => current.giftOpened ? current : { ...current, giftOpened: true }),
     greetings: greetings[plantId] ?? 0,
     greet: () => setGreetings((current) => ({ ...current, [plantId]: (current[plantId] ?? 0) + 1 })),
-    badge: badges[plantId] ?? null,
-    setBadge: (badge: GreenhouseDecor | null) => setBadges((current) => ({ ...current, [plantId]: badge })),
-    soil: soil[plantId],
-    setSoil: (result: Soil) => setSoil((current) => ({ ...current, [plantId]: result })),
+    badge: data.badges[plantId] ?? null,
+    setBadge: (badge: GreenhouseDecor | null) => updatePlant(plantId, (current) => (badge === 'moon' && !current.giftOpened) || (current.badges[plantId] ?? null) === badge
+      ? current : { ...current, badges: { ...current.badges, [plantId]: badge } }),
+    soil: data.soil[plantId],
+    setSoil: (result: SoilResult) => updatePlant(plantId, (current) => current.soil[plantId] ? current : { ...current, soil: { ...current.soil, [plantId]: result } }),
   };
 }
 
@@ -72,7 +80,7 @@ const navigation = [
   { label: 'Профиль', icon: UserRound, section: 'profile' },
 ] as const;
 
-function GreenhouseDialog({ game, panel, plant }: { game: Greenhouse; panel: Panel; plant: GreenhousePlant }) {
+function GreenhouseDialog({ game, panel, plant, storageError }: { game: Greenhouse; panel: Panel; plant: GreenhousePlant; storageError?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
   const details = panels[panel];
@@ -90,6 +98,7 @@ function GreenhouseDialog({ game, panel, plant }: { game: Greenhouse; panel: Pan
       <button type="button" className="gh-dialog-close" aria-label="Закрыть" autoFocus onClick={() => ref.current?.close()}><X size={22} aria-hidden="true" /></button>
     </header>
     <div className="gh-dialog-content">
+      {storageError && <p className="gh-storage-alert" role="alert">{storageError}</p>}
       {panel === 'care' && <>
         <span className="gh-care-eyebrow">Реальный уход</span>
         <h3>Проверка почвы</h3>
@@ -111,7 +120,7 @@ function GreenhouseDialog({ game, panel, plant }: { game: Greenhouse; panel: Pan
           <GreenhouseIcon name={game.giftOpened ? 'moon' : 'gift'} />
           <div><h3>{game.giftOpened ? 'Лунный значок' : 'Подарок от Беллы'}</h3><p>{game.giftOpened ? 'Украшение добавлено в коллекцию.' : 'Белла прислала маленький сюрприз.'}</p></div>
           {game.giftOpened ? <button type="button" className="gh-dialog-button" disabled={game.badge === 'moon'} onClick={() => game.setBadge('moon')}>{game.badge === 'moon' ? 'Значок надет' : 'Примерить'}</button>
-            : <button type="button" className="gh-dialog-button" onClick={() => game.setGiftOpened(true)}>Распаковать</button>}
+            : <button type="button" className="gh-dialog-button" onClick={game.openGift}>Распаковать</button>}
         </section>
       </>}
       {panel === 'friends' && <ul className="gh-preview-list">{greenhousePlants.filter((friend) => friend.id !== plant.id).map((friend) => <li key={friend.id} className="gh-dialog-card"><Link className="gh-friend-link" to={plantRoom(friend)} onClick={() => game.setPanel(null)}><span className={`gh-ranking-avatar gh-plant-card-${friend.sprite}`}><img src={plantSprite(friend)} alt="" /></span><strong>{friend.name}</strong></Link></li>)}</ul>}
@@ -183,37 +192,44 @@ export default function GreenhouseHome() {
   const roomId = useMatch('/greenhouse/plant/:plantId')?.params.plantId;
   const profileId = useMatch('/greenhouse/profile/:plantId')?.params.plantId;
   const baseRoute = useMatch('/greenhouse');
-  const [plants, setPlants] = useState<readonly GreenhousePlant[]>(greenhousePlants);
-  const [favorites, setFavorites] = useState(() => greenhousePlants.map(({ id }) => id));
-  const [growthNotes, setGrowthNotes] = useState<Partial<Record<string, readonly GrowthNote[]>>>({});
+  const { data, status } = useGreenhouseStorage();
+  const plants: readonly GreenhousePlant[] = [...greenhousePlants, ...data.addedPlants.map((item) => ({ ...item, level: 1, experience: 0, happiness: 50 }))];
   const isRoom = Boolean(baseRoute || roomId);
   const page = isRoom ? 'room' : profileId ? 'profile' : section;
   const locationPlant: unknown = location.state?.plantId;
   const routePlantId = roomId ?? profileId;
   const activeId = baseRoute ? 'fred' : routePlantId ?? (typeof locationPlant === 'string' ? locationPlant : 'fred');
   const plant = plants.find(({ id }) => id === activeId) ?? greenhousePlants[0];
-  const game = useGreenhouse(plant.id);
+  const game = useGreenhouse(plant.id, data);
+  const storageError = status === 'ready' || status === 'saved' ? undefined : storageMessages[status];
   const validPage = page === 'garden' || page === 'feed' || page === 'ranking' || page === 'contests' || page === 'room' || Boolean(profileId);
 
   if (!validPage || (routePlantId && !plants.some(({ id }) => id === routePlantId))) return <Navigate to="/greenhouse/garden" replace />;
 
   return <main id="main-content" className="gh-root" tabIndex={-1}>
+    {storageError && !(isRoom && game.panel) && <p className="gh-storage-alert" role="alert">{storageError}</p>}
     <div className={`gh-phone${isRoom ? '' : ' gh-phone-pages'}`} style={isRoom ? plantEnvironment(plant.sprite) : undefined}>
       {isRoom && <GreenhouseRoom game={game} plant={plant} linked={Boolean(roomId)} />}
       {page === 'garden' && <div className="gh-screen gh-screen-garden">
-        <GreenhouseGarden plants={plants} favorites={favorites} plant={plant} giftOpened={game.giftOpened} badge={game.badge} setBadge={game.setBadge}
-          favorite={(id) => setFavorites((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])}
-          addPlant={(item) => setPlants((current) => [...current, { ...item, id: `plant-${current.length + 1}`, level: 1, experience: 0, happiness: 50 }])} />
+        <GreenhouseGarden plants={plants} favorites={data.favorites} plant={plant} giftOpened={game.giftOpened} badge={game.badge} setBadge={game.setBadge}
+          canAddPlant={data.addedPlants.length < greenhouseLimits.addedPlants} storageError={storageError}
+          favorite={(id) => updatePlant(id, (current) => ({ ...current, favorites: current.favorites.includes(id) ? current.favorites.filter((item) => item !== id) : [...current.favorites, id] }))}
+          addPlant={(item) => updateGreenhouseStorage((current) => current.addedPlants.length >= greenhouseLimits.addedPlants ? current
+            : { ...current, addedPlants: [...current.addedPlants, { ...item, id: addedPlantId(current.addedPlants.length) }] })} />
       </div>}
-      <div className="gh-screen gh-screen-feed" hidden={page !== 'feed'}><GreenhouseFeed author={plant.name} active={page === 'feed'} /></div>
-      <div className="gh-screen gh-screen-contests" hidden={page !== 'contests'}><GreenhouseContests plant={plant} active={page === 'contests'} /></div>
+      <div className="gh-screen gh-screen-feed" hidden={page !== 'feed'}><GreenhouseFeed author={plant.name} active={page === 'feed'} feed={data.feed} storageError={storageError}
+        update={(change) => updateGreenhouseStorage((current) => { const feed = change(current.feed); return feed === current.feed ? current : { ...current, feed }; })} /></div>
+      <div className="gh-screen gh-screen-contests" hidden={page !== 'contests'}><GreenhouseContests plant={plant} plants={plants} contest={data.contest}
+        join={(caption) => updatePlant(plant.id, (current) => current.contest.entry ? current : { ...current, contest: { ...current.contest, entry: { plantId: plant.id, caption } } })}
+        voteFor={(vote) => updateGreenhouseStorage((current) => current.contest.vote ? current : { ...current, contest: { ...current.contest, vote } })} /></div>
       {page === 'ranking' && <div className="gh-screen gh-screen-ranking"><GreenhouseRanking /></div>}
       {page === 'profile' && <div key={plant.id} className="gh-screen gh-screen-profile">
-        <PlantProfile plant={plant} badge={game.badge} notes={growthNotes[plant.id] ?? []} addNote={(draft) => {
+        <PlantProfile plant={plant} badge={game.badge} notes={data.growthNotes[plant.id] ?? []} storageError={storageError} addNote={(draft) => {
           const createdAt = Date.now();
-          setGrowthNotes((current) => {
-            const notes = current[plant.id] ?? [];
-            return { ...current, [plant.id]: [...notes, { ...draft, id: notes.length + 1, createdAt }] };
+          updatePlant(plant.id, (current) => {
+            const notes = current.growthNotes[plant.id] ?? [];
+            return notes.length >= greenhouseLimits.notesPerPlant ? current
+              : { ...current, growthNotes: { ...current.growthNotes, [plant.id]: [...notes, { ...draft, id: notes.length + 1, createdAt }] } };
           });
         }} />
       </div>}
@@ -223,7 +239,7 @@ export default function GreenhouseHome() {
         <Icon size={24} strokeWidth={1.65} aria-hidden="true" /><span>{label}</span>
       </Link>)}</nav>
     </div>
-    <footer className="gh-footnote">Локальный прототип · демонстрационные данные</footer>
-    {isRoom && game.panel && <GreenhouseDialog game={game} panel={game.panel} plant={plant} />}
+    <footer className="gh-footnote">Локальный прототип · демонстрационные данные{!storageError && <span className="gh-storage-caption">{status === 'saved' ? 'Сохранено на этом устройстве' : 'Сохранение на этом устройстве'}</span>}</footer>
+    {isRoom && game.panel && <GreenhouseDialog game={game} panel={game.panel} plant={plant} storageError={storageError} />}
   </main>;
 }
