@@ -15,6 +15,7 @@ import { GardenPage } from '../features/demo/GardenPage';
 import { SettingsPage } from '../features/demo/SettingsPage';
 
 const ConceptRoute = lazy(() => import('../features/concepts/ConceptRoute'));
+const GreenhouseHome = lazy(() => import('../features/greenhouse/GreenhouseHome'));
 
 const navItems = [
   { to: 'garden', label: 'garden', icon: Home },
@@ -160,10 +161,10 @@ export function App() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const previousPath = useRef(location.pathname);
-  const isConcept = location.pathname.startsWith('/concepts/') || location.pathname === '/concepts';
+  const isRussianPreview = /^\/(concepts(?:\/|$)|greenhouse\/?$)/.test(location.pathname);
   const [state, dispatch] = useReducer(demoReducer, INITIAL_DEMO_STATE);
 
-  useEffect(() => { document.documentElement.lang = isConcept ? 'ru' : i18n.language; }, [i18n.language, isConcept]);
+  useEffect(() => { document.documentElement.lang = isRussianPreview ? 'ru' : i18n.language; }, [i18n.language, isRussianPreview]);
 
   useEffect(() => {
     if (location.hash) {
@@ -179,11 +180,12 @@ export function App() {
 
   return (
     <DemoContext.Provider value={{ state, dispatch }}>
-      <a href="#main-content" className="skip-link">{isConcept ? 'К основному содержанию' : t('skip')}</a>
+      <a href="#main-content" className="skip-link">{isRussianPreview ? 'К основному содержанию' : t('skip')}</a>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/auth" element={<LaterPage page="auth" />} />
         <Route path="/concepts/*" element={<Suspense fallback={<main id="main-content">Загружается концепт…</main>}><ConceptRoute /></Suspense>} />
+        <Route path="/greenhouse" element={<Suspense fallback={<main id="main-content">Загружается комната Фреда…</main>}><GreenhouseHome /></Suspense>} />
         <Route path="/demo" element={<DemoShell />}>
           <Route index element={<Navigate to="garden" replace />} />
           <Route path="garden" element={<GardenPage />} />
