@@ -44,6 +44,13 @@ $arguments = 'http http://127.0.0.1:8787 --inspect=false --config "' + $config +
 $tunnel = Start-Process -FilePath $ngrok -ArgumentList $arguments -WorkingDirectory $runtime -WindowStyle Hidden -RedirectStandardOutput (Join-Path $runtime 'ngrok.log') -RedirectStandardError (Join-Path $runtime 'ngrok-error.log') -PassThru
 $tunnel.Id | Set-Content -LiteralPath (Join-Path $runtime 'ngrok.pid')
 for ($attempt = 0; $attempt -lt 30; $attempt++) {
+  $tunnel.Refresh()
+  if ($tunnel.HasExited) {
+    $failureLog = [string](Get-Content -Raw -LiteralPath (Join-Path $runtime 'ngrok-error.log') -ErrorAction SilentlyContinue)
+    $failureCode = [regex]::Match($failureLog, 'ERR_NGROK_[0-9]+').Value
+    if ($failureCode -eq 'ERR_NGROK_15013') { throw 'Create the free dev domain at https://dashboard.ngrok.com/domains, then start again.' }
+    throw ('ngrok stopped before connecting. Error code: ' + $failureCode)
+  }
   try {
     $tunnels = Invoke-RestMethod -Uri 'http://127.0.0.1:4040/api/tunnels' -TimeoutSec 2
     $endpoint = $tunnels.tunnels | Where-Object { $_.public_url -like 'https://*' -and $_.config.addr -eq 'http://127.0.0.1:8787' } | Select-Object -First 1
