@@ -89,7 +89,7 @@ for (const sample of [
     await page.getByLabel('Заметка', { exact: true }).fill('Временная запись без перезаписи старых данных.');
     await page.getByRole('button', { name: 'Сохранить запись', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByText('Временная запись без перезаписи старых данных.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'История роста', exact: true }).getByText('Временная запись без перезаписи старых данных.', { exact: true })).toBeVisible();
     expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(sample.raw);
     expect(errors).toEqual([]);
   });
