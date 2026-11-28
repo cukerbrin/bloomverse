@@ -11,6 +11,7 @@ import { greenhouseDecor, greenhousePlants, plantEnvironment, plantRoom, plantSp
 import { GreenhouseFeed } from './FeedPage';
 import { GreenhouseContests } from './ContestPage';
 import { PlantProfile } from './PlantProfile';
+import { BackupPage } from './BackupPage';
 import { addedPlantId, greenhouseLimits, hasGreenhousePlant, type GreenhouseSnapshot, type SoilResult, type StorageStatus } from './greenhouseStorage';
 import { updateGreenhouseStorage, useGreenhouseStorage } from './useGreenhouseStorage';
 import './greenhouse.css';
@@ -202,7 +203,7 @@ export default function GreenhouseHome() {
   const plant = plants.find(({ id }) => id === activeId) ?? greenhousePlants[0];
   const game = useGreenhouse(plant.id, data);
   const storageError = status === 'ready' || status === 'saved' ? undefined : storageMessages[status];
-  const validPage = page === 'garden' || page === 'feed' || page === 'ranking' || page === 'contests' || page === 'room' || Boolean(profileId);
+  const validPage = page === 'garden' || page === 'feed' || page === 'ranking' || page === 'contests' || page === 'backup' || page === 'room' || Boolean(profileId);
 
   if (!validPage || (routePlantId && !plants.some(({ id }) => id === routePlantId))) return <Navigate to="/greenhouse/garden" replace />;
 
@@ -222,6 +223,7 @@ export default function GreenhouseHome() {
       <div className="gh-screen gh-screen-contests" hidden={page !== 'contests'}><GreenhouseContests plant={plant} plants={plants} contest={data.contest}
         join={(caption) => updatePlant(plant.id, (current) => current.contest.entry ? current : { ...current, contest: { ...current.contest, entry: { plantId: plant.id, caption } } })}
         voteFor={(vote) => updateGreenhouseStorage((current) => current.contest.vote ? current : { ...current, contest: { ...current.contest, vote } })} /></div>
+      {page === 'backup' && <div className="gh-screen gh-screen-backup"><BackupPage /></div>}
       {page === 'ranking' && <div className="gh-screen gh-screen-ranking"><GreenhouseRanking /></div>}
       {page === 'profile' && <div key={plant.id} className="gh-screen gh-screen-profile">
         <PlantProfile plant={plant} badge={game.badge} notes={data.growthNotes[plant.id] ?? []} storageError={storageError} addNote={(draft) => {

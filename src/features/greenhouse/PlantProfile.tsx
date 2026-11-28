@@ -158,6 +158,7 @@ export function PlantProfile({ plant, badge, notes, addNote, storageError }: Pro
         {milestones.map((item) => <li key={item.title}><span className="gh-profile-event-icon"><GreenhouseIcon name={item.icon} /></span><div><strong>{item.title}</strong><small>{item.when}</small><p>{item.text}</p></div></li>)}
       </ol> : <p className="gh-profile-empty">В истории роста пока нет записей.</p>}
     </section>
+    <Link to="/greenhouse/backup" state={{ plantId: plant.id }} className="gh-backup-profile-link"><span>Резервная копия</span><ChevronRight size={20} aria-hidden="true" /></Link>
     {panel && <ProfileDialogContent panel={panel} unlocked={Boolean(visibleAchievement && earned(visibleAchievement, plant, notes))} close={() => setPanel(null)} addNote={addNote} storageError={storageError} />}
   </div>;
 }

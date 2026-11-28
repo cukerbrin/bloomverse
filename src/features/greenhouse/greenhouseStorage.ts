@@ -39,6 +39,8 @@ export type StorageStatus = 'ready' | 'saved' | 'invalid' | 'unsupported' | 'una
 type StorageView = { data: GreenhouseSnapshot; status: StorageStatus };
 type StorageAccess = Pick<Storage, 'getItem' | 'setItem'>;
 type DecodedSnapshot = { status: 'ready' | 'saved'; data: GreenhouseSnapshot } | { status: 'invalid' | 'unsupported' };
+export type RestoreCheckpoint = { readonly view: StorageView; readonly raw: string | null | undefined };
+export type RestoreResult = 'restored' | 'conflict' | 'unavailable' | 'invalid';
 
 function initialSnapshot(): GreenhouseSnapshot {
   return {
@@ -66,7 +68,7 @@ function oneOf<T>(value: unknown, options: readonly T[]): value is T {
 }
 
 function uniqueSelection(value: unknown, allowed: readonly (number | string)[]) {
-  return Array.isArray(value) && value.length <= allowed.length && new Set(value).size === value.length && value.every((item) => oneOf(item, allowed));
+  return Array.isArray(value) && value.length <= allowed.length && new Set(value).size === value.length && Array.from(value).every((item) => oneOf(item, allowed));
 }
 
 function keyedByPlant(value: unknown, ids: ReadonlySet<string>, validValue: (item: unknown) => boolean) {
@@ -82,21 +84,21 @@ export function hasGreenhousePlant(snapshot: GreenhouseSnapshot, id: string) {
 }
 
 function validGrowthNotes(value: unknown) {
-  return Array.isArray(value) && value.length <= greenhouseLimits.notesPerPlant && value.every((note, index) =>
+  return Array.isArray(value) && value.length <= greenhouseLimits.notesPerPlant && Array.from(value).every((note, index) =>
     shaped(note, ['id', 'kind', 'text', 'createdAt']) && note.id === index + 1 && oneOf(note.kind, growthKinds)
     && textWithin(note.text, 240) && typeof note.createdAt === 'number' && Number.isSafeInteger(note.createdAt)
     && note.createdAt >= 0 && note.createdAt <= 8.64e15);
 }
 
 function validFeedComments(value: unknown) {
-  return Array.isArray(value) && value.length <= greenhouseLimits.commentsPerPost && value.every((comment) =>
+  return Array.isArray(value) && value.length <= greenhouseLimits.commentsPerPost && Array.from(value).every((comment) =>
     shaped(comment, ['author', 'text']) && textWithin(comment.author, 28) && textWithin(comment.text, 300));
 }
 
-function validSnapshot(value: Record<string, unknown>): value is Record<string, unknown> & GreenhouseSnapshot {
+export function validGreenhouseSnapshot(value: unknown): value is GreenhouseSnapshot {
   if (!shaped(value, ['version', 'addedPlants', 'favorites', 'growthNotes', 'readMail', 'giftOpened', 'badges', 'soil', 'feed', 'contest'])
-    || !Array.isArray(value.addedPlants) || value.addedPlants.length > greenhouseLimits.addedPlants
-    || !value.addedPlants.every((plant, index) => shaped(plant, ['id', 'name', 'species', 'sprite'])
+    || value.version !== 1 || !Array.isArray(value.addedPlants) || value.addedPlants.length > greenhouseLimits.addedPlants
+    || !Array.from(value.addedPlants).every((plant, index) => shaped(plant, ['id', 'name', 'species', 'sprite'])
       && plant.id === addedPlantId(index) && textWithin(plant.name, 28) && oneOf(plant.species, species) && oneOf(plant.sprite, sprites))) return false;
 
   const allIds = [...fixtureIds, ...value.addedPlants.map((plant) => plant.id as string)];
@@ -114,6 +116,16 @@ function validSnapshot(value: Record<string, unknown>): value is Record<string, 
       && plantIds.has(contest.entry.plantId) && textWithin(contest.entry.caption, 100)));
 }
 
+export function serializeGreenhouseSnapshot(value: unknown): string | null {
+  try {
+    if (!validGreenhouseSnapshot(value)) return null;
+    const raw = JSON.stringify(value);
+    return raw.length <= maxStoredLength ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 function decodeSnapshot(raw: string | null): DecodedSnapshot {
   if (raw === null) return { data: initialSnapshot(), status: 'ready' };
   if (raw.length > maxStoredLength) return { status: 'invalid' };
@@ -121,7 +133,7 @@ function decodeSnapshot(raw: string | null): DecodedSnapshot {
     const value: unknown = JSON.parse(raw);
     if (!isObject(value)) return { status: 'invalid' };
     if (Number.isInteger(value.version) && value.version !== 1) return { status: 'unsupported' };
-    if (value.version !== 1 || !validSnapshot(value)) return { status: 'invalid' };
+    if (!validGreenhouseSnapshot(value)) return { status: 'invalid' };
     return { data: value, status: 'saved' };
   } catch {
     return { status: 'invalid' };
@@ -137,18 +149,22 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
     return view.status === 'ready' || view.status === 'saved';
   }
 
+  function observeRaw(raw: string | null) {
+    if (raw === lastRaw) return false;
+    const decoded = decodeSnapshot(raw);
+    view = 'data' in decoded ? decoded : { ...view, status: decoded.status };
+    lastRaw = raw;
+    return true;
+  }
+
   function synchronize() {
     if (!writable()) return false;
     try {
-      const raw = getStorage().getItem(GREENHOUSE_STORAGE_KEY);
-      if (raw === lastRaw) return false;
-      const decoded = decodeSnapshot(raw);
-      view = 'data' in decoded ? decoded : { ...view, status: decoded.status };
-      lastRaw = raw;
+      return observeRaw(getStorage().getItem(GREENHOUSE_STORAGE_KEY));
     } catch {
       view = { ...view, status: 'unavailable' };
+      return true;
     }
-    return true;
   }
 
   function publish() {
@@ -166,6 +182,34 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
     refresh() {
       if (synchronize()) publish();
     },
+    captureRestoreCheckpoint(): RestoreCheckpoint {
+      let raw: string | null | undefined;
+      try {
+        raw = getStorage().getItem(GREENHOUSE_STORAGE_KEY);
+      } catch {
+        return { view, raw: undefined };
+      }
+      if (writable() && observeRaw(raw)) publish();
+      return { view, raw };
+    },
+    restore(data: GreenhouseSnapshot, checkpoint: RestoreCheckpoint): RestoreResult {
+      if (checkpoint.view !== view) return 'conflict';
+      const saved = serializeGreenhouseSnapshot(data);
+      if (saved === null) return 'invalid';
+
+      try {
+        const storage = getStorage();
+        if (storage.getItem(GREENHOUSE_STORAGE_KEY) !== checkpoint.raw) return 'conflict';
+        storage.setItem(GREENHOUSE_STORAGE_KEY, saved);
+      } catch {
+        return 'unavailable';
+      }
+
+      lastRaw = saved;
+      view = { data, status: 'saved' };
+      publish();
+      return 'restored';
+    },
     update(change: (current: GreenhouseSnapshot) => GreenhouseSnapshot) {
       const refreshed = synchronize();
       const data = change(view.data);
@@ -177,9 +221,8 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
       let status = view.status;
       if (writable()) {
         try {
-          if (data.version !== 1 || !validSnapshot(data)) throw new Error('Invalid greenhouse snapshot');
-          const saved = JSON.stringify(data);
-          if (saved.length > maxStoredLength) throw new Error('Storage limit');
+          const saved = serializeGreenhouseSnapshot(data);
+          if (saved === null) throw new Error('Invalid greenhouse snapshot');
           getStorage().setItem(GREENHOUSE_STORAGE_KEY, saved);
           lastRaw = saved;
           status = 'saved';
