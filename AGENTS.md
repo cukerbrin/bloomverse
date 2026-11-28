@@ -5,7 +5,7 @@ Build BLOOMVERSE, a mobile-first social game about real ornamental houseplants. 
 
 ## Workflow
 - Read both specs, the [roadmap](docs/ROADMAP.md) and the [V1.1 audit](docs/V1_1_AUDIT.md). Verify current behavior in its owning source before changing it. Use [CODEX_UPDATE_PROMPT.md](CODEX_UPDATE_PROMPT.md) for the update workflow.
-- Complete verification of Web Push changes, then implement Care Streaks as the next MVP slice. Begin Social World after the MVP gates. Preserve working online and local features.
+- Web Push and Care Streaks are implemented. Verify their documented limits before extending them. Next, close the remaining MVP operational gates; begin Social World after those gates. Preserve working online and local features.
 - Work in small vertical slices following the baseline spec and roadmap. Update `docs/PROGRESS.md` and decisions after every slice. Report test results only for tests actually executed.
 - Write TypeScript strict, maintainable React, SQL migrations, unit/integration and end-to-end tests. Use existing package manager/lockfile; for a new repo choose npm. Prefer stable dependencies. Never commit `.env`, credentials, real user data or private photo URLs.
 - Do not create a paid account, buy a domain, enable billing, deploy to production, or publish real personal data without explicit approval. Local implementation must work even without external credentials. Clearly mark demo content and keep it out of production.

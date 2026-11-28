@@ -27,7 +27,8 @@ export type Progress = {
 };
 
 export type CareWindow = { id: string; startsAt: string; dueAt: string; endsAt: string; nextDueAt: string | null; status: 'pending' | 'completed' | 'expired' | 'vacation' };
-export type CareOptions = { careDays: number; vacationUntil: string | null; window: CareWindow | null };
+export type CareStreakState = { current: number; best: number; paused: boolean; nextMilestone: number | null; earnedMilestones: number[] };
+export type CareOptions = { careDays: number; vacationUntil: string | null; window: CareWindow | null; streak?: CareStreakState | null };
 export type JournalEntry = { id: string; kind: string; body: string; outcome: string | null; createdAt: string; xp: number };
 export type CosmeticSlot = 'pot' | 'room' | 'postcard' | 'badge';
 export type Cosmetic = { id: string; slot: CosmeticSlot; title: string; price: number; packageOnly: boolean; giftable: boolean };

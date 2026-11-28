@@ -63,7 +63,7 @@ const en = {
   items: { badge_star: 'Gold star', badge_moon: 'Crescent moon', badge_friendship: 'Friendship badge', pot_clay: 'Terracotta pot', pot_sage: 'Sage green pot', pot_sun: 'Sunshine pot', room_sun: 'Soft sunlight', room_rose: 'Rose glow', room_jungle: 'Forest greens', card_thanks: 'Thank you', card_leaf: 'New leaf!', card_bloom: 'Happy bloom!' },
   moods: { resting: 'Resting', curious: 'Curious', happy: 'Happy', calm: 'Calm' },
   personalities: { philosopher: 'Philosopher', restless: 'Adventurer', sleepy: 'Sleepyhead', grumpy: 'Grump', artist: 'Artist' },
-  badges: { first_check: 'First check-in', first_leaf: 'First leaf', first_bloom: 'First bloom', level_2: 'Level 2', level_5: 'Level 5', level_10: 'Level 10', level_20: 'Level 20', first_photo: 'First photo', plant_of_week: 'Plant of the week' },
+  badges: { first_check: 'First check-in', first_leaf: 'First leaf', first_bloom: 'First bloom', level_2: 'Level 2', level_5: 'Level 5', level_10: 'Level 10', level_20: 'Level 20', first_photo: 'First photo', plant_of_week: 'Plant of the week', care_streak_3: 'Steady Sprout', care_streak_7: 'Rooted Routine', care_streak_14: 'Flourishing Care' },
 };
 
 type Localize<T> = { [P in keyof T]: T[P] extends string ? string : Localize<T[P]> };
@@ -132,7 +132,7 @@ const ru: Localize<typeof en> = {
   items: { badge_star: 'Золотая звезда', badge_moon: 'Лунный значок', badge_friendship: 'Значок дружбы', pot_clay: 'Терракотовый горшок', pot_sage: 'Шалфейный горшок', pot_sun: 'Солнечный горшок', room_sun: 'Мягкое солнце', room_rose: 'Розовый свет', room_jungle: 'Лесная зелень', card_thanks: 'Спасибо', card_leaf: 'Новый лист!', card_bloom: 'С цветением!' },
   moods: { resting: 'Отдыхает', curious: 'Любопытное', happy: 'Радуется', calm: 'Спокойное' },
   personalities: { philosopher: 'Философ', restless: 'Непоседа', sleepy: 'Соня', grumpy: 'Ворчун', artist: 'Артист' },
-  badges: { first_check: 'Первая проверка', first_leaf: 'Первый лист', first_bloom: 'Первое цветение', level_2: 'Уровень 2', level_5: 'Уровень 5', level_10: 'Уровень 10', level_20: 'Уровень 20', first_photo: 'Первое фото', plant_of_week: 'Растение недели' },
+  badges: { first_check: 'Первая проверка', first_leaf: 'Первый лист', first_bloom: 'Первое цветение', level_2: 'Уровень 2', level_5: 'Уровень 5', level_10: 'Уровень 10', level_20: 'Уровень 20', first_photo: 'Первое фото', plant_of_week: 'Растение недели', care_streak_3: 'Крепкий росток', care_streak_7: 'Забота с корнями', care_streak_14: 'Пышное цветение' },
 };
 
 export type GameCopy = Localize<typeof en>;

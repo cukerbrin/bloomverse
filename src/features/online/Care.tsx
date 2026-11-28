@@ -1,8 +1,9 @@
 import { Camera, Leaf, Moon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { CareStreak, StreakCelebration } from './CareStreak';
 import type { CommunityProps } from './contracts';
-import { journalKinds, personalities, useGameAction, useGameSnapshot, type GameSnapshot, type JournalKind, type Personality } from './gameApi';
+import { journalKinds, personalities, useGameAction, useGameSnapshot, type CareStreakState, type GameSnapshot, type JournalKind, type Personality } from './gameApi';
 import { gameCopy, type GameCopy } from './gameCopy';
 import { LoadState, Problem, RefreshButton, ScreenHeading, Time } from './parts';
 
@@ -13,15 +14,19 @@ const statusLabels = {
 } as const;
 
 type CareOutcome = 'no_action' | 'watered' | 'checked';
+type SavedCheck = { xp?: number; before?: { windowId: string; streak: CareStreakState } };
 
 function SoilCheck({ client, copy, language, snapshot, changed, refreshing }: CareProps) {
   const game = gameCopy[language];
   const action = useGameAction(client, snapshot.plant.id);
   const [outcome, setOutcome] = useState<CareOutcome>('no_action');
   const [note, setNote] = useState('');
-  const [message, setMessage] = useState<string>();
-  const window = snapshot.care.window;
+  const [message, setMessage] = useState<SavedCheck>();
+  const { window, streak } = snapshot.care;
   const date = window?.status === 'pending' ? window.endsAt : window?.nextDueAt;
+  const before = message?.before;
+  const credited = before && streak && window?.status === 'completed' && window.id === before.windowId && streak.current > before.streak.current;
+  const newMedals = credited ? streak.earnedMilestones.filter((medal) => !before.streak.earnedMilestones.includes(medal)) : [];
 
   return (
     <section className="bv-card">
@@ -31,10 +36,11 @@ function SoilCheck({ client, copy, language, snapshot, changed, refreshing }: Ca
         <form className="bv-form" onSubmit={async (event) => {
           event.preventDefault();
           if (refreshing) return;
+          setMessage(undefined);
           const result = await action.submit('care', { outcome, note: note.trim() });
           if (result) {
             setNote('');
-            setMessage(game.taskDone + (result.xp ? ' +' + result.xp + ' XP' : ''));
+            setMessage({ xp: result.xp, before: window?.status === 'pending' && streak ? { windowId: window.id, streak } : undefined });
             changed();
           }
         }}>
@@ -49,7 +55,10 @@ function SoilCheck({ client, copy, language, snapshot, changed, refreshing }: Ca
         </form>
       )}
       {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
-      {message && <p className="bv-success" role="status">{message}</p>}
+      {message && <div className="bv-streak-result" role="status">
+        <p className="bv-success">{game.taskDone}{message.xp ? ' +' + message.xp + ' XP' : ''}</p>
+        {credited && <StreakCelebration language={language} medals={newMedals} />}
+      </div>}
     </section>
   );
 }
@@ -182,6 +191,7 @@ export function Care(props: CommunityProps & { selectPlant: (id: string) => void
       {plant && <LoadState state={query} copy={props.copy} />}
       {care && plant && <div className="bv-stack" key={plant.id}>
         <SoilCheck {...care} />
+        <CareStreak care={care.snapshot.care} activated={!!care.snapshot.plant.activatedAt} language={props.language} />
         <Link className="bv-feature-link" to="/online/photos" onClick={() => props.selectPlant(plant.id)}><Camera size={22} aria-hidden="true" /><strong>{game.weeklyPhoto}</strong><span>{game.photos}</span></Link>
         <Diary {...care} />
         <PlantOptions {...care} />
