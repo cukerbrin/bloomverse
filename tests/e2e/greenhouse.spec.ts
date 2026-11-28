@@ -50,7 +50,7 @@ test('reference greenhouse fits phones and preserves local game interactions', a
   await page.getByRole('button', { name: 'Уход', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Почва влажная', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Конкурсы', exact: true }).click();
+  await page.getByRole('link', { name: 'Конкурсы', exact: true }).click();
   await page.getByRole('link', { name: 'Посмотреть рейтинг', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Рейтинг', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');

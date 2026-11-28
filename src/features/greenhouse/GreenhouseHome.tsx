@@ -9,6 +9,8 @@ import { GreenhouseIcon, type GreenhouseIconName } from './GreenhouseIcon';
 import { GreenhouseGarden, GreenhouseRanking } from './GreenhouseScreens';
 import { greenhouseDecor, greenhousePlants, plantEnvironment, plantRoom, plantSprite, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
 import { GreenhouseFeed } from './FeedPage';
+import { GreenhouseContests } from './ContestPage';
+import { PlantProfile, type GrowthNote } from './PlantProfile';
 import './greenhouse.css';
 
 const mail = [
@@ -21,8 +23,6 @@ const panels = {
   mail: { title: 'Почта', icon: 'mail' },
   friends: { title: 'Друзья', icon: 'friends' },
   collection: { title: 'Коллекция', icon: 'collection' },
-  season: { title: 'Чемпионат недели', icon: 'trophy' },
-  profile: { title: 'Профиль Фреда', icon: 'brand' },
   balances: { title: 'Монеты и сердечки', icon: 'coin' },
 } as const;
 
@@ -65,18 +65,18 @@ const actions = [
 ] as const satisfies ReadonlyArray<{ panel: Panel; label: string; icon: GreenhouseIconName }>;
 
 const navigation = [
-  { label: 'Сад', icon: House, route: '/greenhouse/garden' },
-  { label: 'Лента', icon: Newspaper, route: '/greenhouse/feed' },
-  { label: 'Конкурсы', icon: Trophy, panel: 'season' },
-  { label: 'Рейтинг', icon: Crown, route: '/greenhouse/ranking' },
-  { label: 'Профиль', icon: UserRound, panel: 'profile' },
+  { label: 'Сад', icon: House, section: 'garden' },
+  { label: 'Лента', icon: Newspaper, section: 'feed' },
+  { label: 'Конкурсы', icon: Trophy, section: 'contests' },
+  { label: 'Рейтинг', icon: Crown, section: 'ranking' },
+  { label: 'Профиль', icon: UserRound, section: 'profile' },
 ] as const;
 
 function GreenhouseDialog({ game, panel, plant }: { game: Greenhouse; panel: Panel; plant: GreenhousePlant }) {
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
   const details = panels[panel];
-  const label = (panel === 'care' || panel === 'profile') && plant.id !== 'fred' ? `${panel === 'care' ? 'Уход · ' : 'Профиль · '}${plant.name}` : details.title;
+  const label = panel === 'care' && plant.id !== 'fred' ? `Уход · ${plant.name}` : details.title;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -120,8 +120,6 @@ function GreenhouseDialog({ game, panel, plant }: { game: Greenhouse; panel: Pan
         <div className="gh-dialog-buttons">{greenhouseDecor.map((item) => <button key={item.icon} type="button" className="gh-dialog-button gh-decor-button" aria-pressed={game.badge === item.icon} disabled={item.icon === 'moon' && !game.giftOpened} onClick={() => game.setBadge(game.badge === item.icon ? null : item.icon)}><GreenhouseIcon name={item.icon} />{item.title}</button>)}</div>
         {!game.giftOpened && <p className="gh-dialog-note">Лунный значок ждёт в почте.</p>}
       </>}
-      {panel === 'season' && <div className="gh-season-preview gh-dialog-card"><GreenhouseIcon name="trophy" /><h3>Самый счастливый фикус</h3><p>До конца чемпионата 2 дня.</p><Link to="/greenhouse/ranking" state={{ plantId: plant.id }} className="gh-dialog-button" onClick={() => game.setPanel(null)}>Посмотреть рейтинг</Link></div>}
-      {panel === 'profile' && <dl className="gh-profile gh-dialog-card"><div><dt>Растение</dt><dd>{plant.species}</dd></div><div><dt>Уровень</dt><dd>{plant.level}</dd></div><div><dt>Опыт</dt><dd>{plant.experience} / 1000 XP</dd></div><div><dt>Счастье в игре</dt><dd>{plant.happiness}%</dd></div></dl>}
       {panel === 'balances' && <dl className="gh-profile gh-dialog-card"><div><dt>Монеты</dt><dd>1 250</dd></div><div><dt>Доступные сердечки</dt><dd>5</dd></div></dl>}
     </div>
   </dialog>;
@@ -169,11 +167,11 @@ function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: Gree
             <span>{label}</span>
           </button>)}
         </div>
-        <button type="button" className="gh-championship gh-press" onClick={() => game.setPanel('season')}>
+        <Link to="/greenhouse/contests" state={{ plantId: plant.id }} className="gh-championship gh-press">
           <span className="gh-championship-art"><span aria-hidden="true">✦</span><GreenhouseIcon name="trophy" /><span aria-hidden="true">✦</span></span>
           <span><strong>Чемпионат недели</strong><small>Самый счастливый фикус</small></span>
           <ChevronRight className="gh-championship-arrow" strokeWidth={3} aria-hidden="true" />
-        </button>
+        </Link>
       </section>
 
   </>;
@@ -183,18 +181,21 @@ export default function GreenhouseHome() {
   const location = useLocation();
   const section = useMatch('/greenhouse/:section')?.params.section;
   const roomId = useMatch('/greenhouse/plant/:plantId')?.params.plantId;
+  const profileId = useMatch('/greenhouse/profile/:plantId')?.params.plantId;
   const baseRoute = useMatch('/greenhouse');
   const [plants, setPlants] = useState<readonly GreenhousePlant[]>(greenhousePlants);
   const [favorites, setFavorites] = useState(() => greenhousePlants.map(({ id }) => id));
+  const [growthNotes, setGrowthNotes] = useState<Partial<Record<string, readonly GrowthNote[]>>>({});
   const isRoom = Boolean(baseRoute || roomId);
-  const page = isRoom ? 'room' : section;
+  const page = isRoom ? 'room' : profileId ? 'profile' : section;
   const locationPlant: unknown = location.state?.plantId;
-  const activeId = baseRoute ? 'fred' : roomId ?? (typeof locationPlant === 'string' ? locationPlant : 'fred');
+  const routePlantId = roomId ?? profileId;
+  const activeId = baseRoute ? 'fred' : routePlantId ?? (typeof locationPlant === 'string' ? locationPlant : 'fred');
   const plant = plants.find(({ id }) => id === activeId) ?? greenhousePlants[0];
   const game = useGreenhouse(plant.id);
-  const validPage = page === 'garden' || page === 'feed' || page === 'ranking' || page === 'room';
+  const validPage = page === 'garden' || page === 'feed' || page === 'ranking' || page === 'contests' || page === 'room' || Boolean(profileId);
 
-  if (!validPage || (roomId && !plants.some(({ id }) => id === roomId))) return <Navigate to="/greenhouse/garden" replace />;
+  if (!validPage || (routePlantId && !plants.some(({ id }) => id === routePlantId))) return <Navigate to="/greenhouse/garden" replace />;
 
   return <main id="main-content" className="gh-root" tabIndex={-1}>
     <div className={`gh-phone${isRoom ? '' : ' gh-phone-pages'}`} style={isRoom ? plantEnvironment(plant.sprite) : undefined}>
@@ -205,16 +206,24 @@ export default function GreenhouseHome() {
           addPlant={(item) => setPlants((current) => [...current, { ...item, id: `plant-${current.length + 1}`, level: 1, experience: 0, happiness: 50 }])} />
       </div>}
       <div className="gh-screen gh-screen-feed" hidden={page !== 'feed'}><GreenhouseFeed author={plant.name} active={page === 'feed'} /></div>
+      <div className="gh-screen gh-screen-contests" hidden={page !== 'contests'}><GreenhouseContests plant={plant} active={page === 'contests'} /></div>
       {page === 'ranking' && <div className="gh-screen gh-screen-ranking"><GreenhouseRanking /></div>}
-      <nav className="gh-nav" aria-label="Меню игры">{navigation.map((item) => {
-        const { label, icon: Icon } = item;
-        const content = <><Icon size={24} strokeWidth={1.65} aria-hidden="true" /><span>{label}</span></>;
-        return 'route' in item
-          ? <Link key={label} to={item.route} state={{ plantId: plant.id }} aria-current={item.route.endsWith(`/${page}`) ? 'page' : undefined} className={isRoom && label === 'Сад' ? 'gh-nav-selected' : undefined}>{content}</Link>
-          : <button key={label} type="button" onClick={() => game.setPanel(item.panel)}>{content}</button>;
-      })}</nav>
+      {page === 'profile' && <div key={plant.id} className="gh-screen gh-screen-profile">
+        <PlantProfile plant={plant} badge={game.badge} notes={growthNotes[plant.id] ?? []} addNote={(draft) => {
+          const createdAt = Date.now();
+          setGrowthNotes((current) => {
+            const notes = current[plant.id] ?? [];
+            return { ...current, [plant.id]: [...notes, { ...draft, id: notes.length + 1, createdAt }] };
+          });
+        }} />
+      </div>}
+      <nav className="gh-nav" aria-label="Меню игры">{navigation.map(({ label, icon: Icon, section }) => <Link key={section}
+        to={section === 'profile' ? `/greenhouse/profile/${plant.id}` : `/greenhouse/${section}`} state={{ plantId: plant.id }}
+        aria-current={page === section ? 'page' : undefined} className={isRoom && section === 'garden' ? 'gh-nav-selected' : undefined}>
+        <Icon size={24} strokeWidth={1.65} aria-hidden="true" /><span>{label}</span>
+      </Link>)}</nav>
     </div>
     <footer className="gh-footnote">Локальный прототип · демонстрационные данные</footer>
-    {game.panel && <GreenhouseDialog game={game} panel={game.panel} plant={plant} />}
+    {isRoom && game.panel && <GreenhouseDialog game={game} panel={game.panel} plant={plant} />}
   </main>;
 }

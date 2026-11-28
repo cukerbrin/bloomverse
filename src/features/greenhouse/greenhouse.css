@@ -203,6 +203,7 @@
 .gh-root .gh-championship-art { display: flex; align-items: center; gap: 1px; color: #e5a139; font-size: 12px; text-shadow: 0 1px #fff3ae; }
 .gh-root .gh-championship-art svg { width: clamp(36px, 12vw, 53px); }
 .gh-root .gh-championship strong, .gh-root .gh-championship small { display: block; }
+.gh-root a.gh-championship { color: var(--gh-ink); text-decoration: none; }
 .gh-root .gh-championship strong { font-size: clamp(14px, 4.35vw, 19px); font-weight: 900; line-height: 1.13; }
 .gh-root .gh-championship small { margin-top: 3px; font-size: clamp(11px, 3.4vw, 14px); font-weight: 700; }
 .gh-root .gh-championship-arrow { width: 21px; color: #a45b20; }
@@ -253,8 +254,6 @@
 .gh-root .gh-gift button { grid-column: 2; justify-self: start; }
 .gh-root .gh-preview-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .gh-root .gh-preview-list li { display: flex; gap: 8px; align-items: center; min-height: 55px; }
-.gh-root .gh-season-preview { display: grid; gap: 7px; justify-items: center; text-align: center; }
-.gh-root .gh-season-preview svg { width: 64px; }
 .gh-root .gh-profile { display: grid; gap: 8px; margin: 0; }
 .gh-root .gh-profile div { display: flex; justify-content: space-between; gap: 12px; }
 .gh-root .gh-profile dd { margin: 0; font-weight: 900; }
