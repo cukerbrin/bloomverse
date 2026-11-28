@@ -6,6 +6,8 @@ const ownerKey = 'bloomverse-care-push-owner';
 const deviceLock = 'bloomverse-care-push-device';
 
 export type CarePushSupport = 'supported' | 'install' | 'unsupported';
+const legacyPreferences = { care: true, photo: false, gifts: false, messages: false, comments: false };
+export type CarePushPreferences = typeof legacyPreferences;
 export type CarePushState = {
   ownerId: string;
   registration?: ServiceWorkerRegistration;
@@ -13,6 +15,7 @@ export type CarePushState = {
   hasSubscription: boolean;
   enabled: boolean;
   available: boolean;
+  preferences: CarePushPreferences;
 };
 
 export class CarePushError extends Error {
@@ -57,9 +60,15 @@ async function findWorker() {
 
 function waitUntilActive(registration: ServiceWorkerRegistration) {
   const desired = absolute(script);
-  if (registration.active?.scriptURL === desired && registration.active.state === 'activated') return Promise.resolve(registration);
+  function isCurrent() {
+    const active = registration.active;
+    return active?.scriptURL === desired && active.state === 'activated'
+      && ![registration.installing, registration.waiting].some(worker => worker && worker !== active && worker.state !== 'redundant');
+  }
+  if (isCurrent()) return Promise.resolve(registration);
   return new Promise<ServiceWorkerRegistration>((resolve, reject) => {
     const watched = new Set<ServiceWorker>();
+    let update = registration.installing ?? registration.waiting;
     const timer = window.setTimeout(() => { dispose(); reject(new CarePushError('worker-unavailable')); }, 8000);
     function dispose() {
       window.clearTimeout(timer);
@@ -67,7 +76,13 @@ function waitUntilActive(registration: ServiceWorkerRegistration) {
       watched.forEach(worker => worker.removeEventListener('statechange', check));
     }
     function check() {
-      if (registration.active?.scriptURL === desired && registration.active.state === 'activated') {
+      update ??= registration.installing ?? registration.waiting;
+      if (update?.state === 'redundant' && update !== registration.active) {
+        dispose();
+        reject(new CarePushError('worker-unavailable'));
+        return;
+      }
+      if (isCurrent()) {
         dispose();
         resolve(registration);
         return;
@@ -85,7 +100,8 @@ function waitUntilActive(registration: ServiceWorkerRegistration) {
 }
 
 async function ensureWorker() {
-  const registration = await findWorker() ?? await navigator.serviceWorker.register(script, { scope, updateViaCache: 'none' });
+  const existing = await findWorker();
+  const registration = existing ? await existing.update() : await navigator.serviceWorker.register(script, { scope, updateViaCache: 'none' });
   return waitUntilActive(registration);
 }
 
@@ -191,6 +207,18 @@ function sameKey(subscription: PushSubscription, key: Uint8Array<ArrayBuffer>) {
   return actual.length === key.length && actual.every((byte, index) => byte === key[index]);
 }
 
+function parsePreferences(value: unknown): CarePushPreferences {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { ...legacyPreferences };
+  const current = value as Partial<Record<keyof CarePushPreferences, unknown>>;
+  return {
+    care: typeof current.care === 'boolean' ? current.care : legacyPreferences.care,
+    photo: current.photo === true,
+    gifts: current.gifts === true,
+    messages: current.messages === true,
+    comments: current.comments === true,
+  };
+}
+
 export async function loadCarePush(client: SupabaseClient): Promise<CarePushState> {
   const session = await currentSession(client);
   const ownerId = session.user.id;
@@ -208,10 +236,13 @@ export async function loadCarePush(client: SupabaseClient): Promise<CarePushStat
         await detach(registration, ownerId, session.access_token);
         subscription = null;
       }
-      const status = subscription ? await requestPush(session.access_token, { action: 'status', endpoint: subscription.endpoint }) : { enabled: false };
-      return { ownerId, registration, publicKey, hasSubscription: !!subscription, enabled: status.enabled === true, available: true };
+      const status = subscription ? await requestPush(session.access_token, { action: 'status', endpoint: subscription.endpoint }) : undefined;
+      return {
+        ownerId, registration, publicKey, hasSubscription: !!subscription, enabled: status?.enabled === true,
+        available: true, preferences: parsePreferences(status?.preferences),
+      };
     } catch {
-      return { ownerId, registration, hasSubscription: !!subscription, enabled: false, available: false };
+      return { ownerId, registration, hasSubscription: !!subscription, enabled: false, available: false, preferences: { ...legacyPreferences } };
     }
   });
 }
@@ -260,5 +291,20 @@ export function testCarePush(client: SupabaseClient, state: CarePushState) {
     const subscription = await state.registration?.pushManager.getSubscription();
     if (!subscription) throw new CarePushError('push-device-unavailable');
     await submitPush(session.access_token, { action: 'test', endpoint: subscription.endpoint });
+  });
+}
+
+export function updateCarePushPreferences(client: SupabaseClient, state: CarePushState, preferences: CarePushPreferences) {
+  return withDeviceLock(async () => {
+    const session = await currentSession(client);
+    if (session.user.id !== state.ownerId || readOwner() !== state.ownerId) throw new CarePushError('sign-in-required');
+    if (!state.enabled) throw new CarePushError('push-device-unavailable');
+    const registration = await ensureWorker();
+    const subscription = await registration.pushManager.getSubscription();
+    if (!subscription) throw new CarePushError('push-device-unavailable');
+    const latest = await currentSession(client);
+    if (latest.user.id !== state.ownerId || readOwner() !== state.ownerId) throw new CarePushError('sign-in-required');
+    await submitPush(latest.access_token, { action: 'preferences', endpoint: subscription.endpoint, preferences });
+    if ((await currentSession(client)).user.id !== state.ownerId) throw new CarePushError('sign-in-required');
   });
 }

@@ -10,6 +10,9 @@ import { serviceHttp } from './registration.mjs';
 const defaultPrivateDir = fileURLToPath(new URL('../../server-runtime/', import.meta.url));
 const defaultSubject = 'https://exuberant-getting-tubeless.ngrok-free.dev';
 const route = '/api/beta/push';
+const preferenceKeys = ['care', 'photo', 'gifts', 'messages', 'comments'];
+const defaultPreferences = { care: true, photo: false, gifts: false, messages: false, comments: false };
+const notificationRoutes = { care: '/online/care', photo: '/online/photos', gift: '/online/mail', message: '/online/messages', comment: '/online/feed', test: '/online/settings#care-notifications' };
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const errors = {
   invalid: { status: 400, body: { error: 'push-invalid-request' } },
@@ -25,6 +28,10 @@ const ok = body => ({ status: 200, body });
 function exact(value, keys) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
+}
+
+function validPreferences(value) {
+  return exact(value, preferenceKeys) && preferenceKeys.every(key => typeof value[key] === 'boolean');
 }
 
 export function validPushEndpoint(value) {
@@ -113,6 +120,10 @@ function parseRequest(method, path, query, body) {
   if (path !== route || query) return null;
   if (method === 'GET' && body === undefined) return { action: 'list' };
   if (method !== 'POST') return null;
+  if (exact(body, ['action', 'endpoint', 'preferences']) && body.action === 'preferences'
+    && validPushEndpoint(body.endpoint) && validPreferences(body.preferences)) {
+    return { action: 'preferences', endpoint: body.endpoint, preferences: body.preferences };
+  }
   if (exact(body, ['action', 'endpoint']) && ['status', 'unsubscribe', 'test'].includes(body.action) && validPushEndpoint(body.endpoint)) {
     return { action: body.action, endpoint: body.endpoint };
   }
@@ -149,10 +160,25 @@ function rpcFailure(result) {
 }
 
 function reminder(language, kind) {
-  const body = kind === 'test'
-    ? (language === 'ru' ? 'Тестовое напоминание об уходе.' : 'This is a test care reminder.')
-    : (language === 'ru' ? 'Пора проверить почву. Поливайте только при необходимости.' : 'Time to check the soil. Water only if needed.');
-  return { title: 'BLOOMVERSE', language, kind, body, url: '/online/care', tag: 'bloomverse-' + kind };
+  const text = {
+    ru: {
+      care: 'Пора проверить почву. Поливайте только при необходимости.',
+      photo: 'Как подрос ваш зелёный друг? Добавьте новое фото в историю растения.',
+      gift: 'В почте вашего растения ждёт подарок от друга!',
+      message: 'Друг написал вашему растению. Загляните в сообщения.',
+      comment: 'Друг оставил комментарий к публикации вашего растения.',
+      test: 'Этот браузер получил тестовое уведомление BLOOMVERSE.',
+    },
+    en: {
+      care: 'Time to check the soil. Water only if needed.',
+      photo: 'How has your green friend grown? Add a new photo to its story.',
+      gift: 'A gift from a friend is waiting in your plant’s mailbox!',
+      message: 'A friend has written to your plant. Open your messages.',
+      comment: 'A friend commented on your plant’s post.',
+      test: 'This browser received a BLOOMVERSE test notification.',
+    },
+  };
+  return { title: 'BLOOMVERSE', language, kind, body: text[language][kind], url: notificationRoutes[kind], tag: 'bloomverse-' + kind };
 }
 
 function validStoredDevice(device) {
@@ -201,6 +227,12 @@ export async function createOnlinePush({
     const user = await verifySession({ authorization, publishableKey, upstreamPort, fetchImpl });
     if (user === undefined) return errors.unavailable;
     if (!user) return errors.unauthorized;
+    if (input.action === 'preferences') {
+      const saved = await rpc('bv_push_preferences', { p_user_id: user, p_endpoint: input.endpoint, p_preferences: input.preferences });
+      if (!saved?.ok) return rpcFailure(saved);
+      if (saved.data === null) return errors.missing;
+      return saved.data?.ok === true ? ok({ ok: true }) : errors.unavailable;
+    }
     const result = await rpc('bv_push_device', {
       p_user_id: user, p_action: input.action, p_endpoint: input.endpoint ?? null, p_p256dh: input.p256dh ?? null,
       p_auth_key: input.auth ?? null, p_timezone: input.timezone ?? null, p_language: input.language ?? null,
@@ -211,7 +243,9 @@ export async function createOnlinePush({
       return Number.isInteger(devices) && devices >= 0 && devices <= 5 ? ok({ publicKey: vapidKeys.publicKey, devices }) : errors.unavailable;
     }
     if (input.action === 'status') {
-      return typeof result.data?.enabled === 'boolean' ? ok({ enabled: result.data.enabled }) : errors.unavailable;
+      const preferences = result.data?.preferences ?? defaultPreferences;
+      return typeof result.data?.enabled === 'boolean' && validPreferences(preferences)
+        ? ok({ enabled: result.data.enabled, preferences }) : errors.unavailable;
     }
     if (input.action === 'test') {
       if (result.data === null) return errors.missing;
@@ -233,14 +267,17 @@ export async function createOnlinePush({
       if (!batch?.ok || !Array.isArray(batch.data) || batch.data.length > 8) return;
       await Promise.all(batch.data.map(async job => {
         if (!job || !uuid.test(job.claimId) || !Array.isArray(job.deviceIds) || job.deviceIds.length > 5) return;
+        const kind = job.kind ?? 'care';
+        if (!Object.hasOwn(notificationRoutes, kind) || kind === 'test') return;
         for (const id of job.deviceIds) {
           if (generation !== active || !uuid.test(id)) return;
           const result = await rpc('bv_push_due_device', { p_device_id: id, p_claim_id: job.claimId });
           if (generation !== active || !result?.ok) return;
           if (result.data === null) continue;
+          if ((result.data.kind ?? 'care') !== kind) return;
           const seconds = Math.min(900, Math.floor((Date.parse(result.data?.expiresAt) - now()) / 1000));
           if (!(seconds > 0)) return;
-          const status = await send(result.data, 'care', seconds);
+          const status = await send(result.data, kind, seconds);
           // Only a definitive expiry permits trying another device. A network timeout is ambiguous.
           if (status !== 'expired' && status !== 'invalid') return;
         }

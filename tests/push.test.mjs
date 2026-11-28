@@ -21,6 +21,7 @@ const auth = randomBytes(16).toString('base64url');
 const updatedAt = '2026-11-27T16:00:00Z';
 const device = { endpoint, id, p256dh: publicKey, auth, language: 'ru', updatedAt };
 const req = (method, body) => ({ method, path: '/api/beta/push', query: '', authorization: 'Bearer header.payload.signature', body });
+const defaultPreferences = { care: true, photo: false, gifts: false, messages: false, comments: false };
 const reply = (body, status = 200) => globalThis.Response.json(body, { status });
 
 async function temporaryKeys(t) {
@@ -114,7 +115,54 @@ test('validate browser keys, consent payload shape, bearer and account transfer 
   }
   assert.equal(calls, 0);
   assert.deepEqual(await worker.handle(req('POST', form)), { status: 409, body: { error: 'push-device-conflict' } });
-  assert.deepEqual(await worker.handle(req('POST', { action: 'status', endpoint })), { status: 200, body: { enabled: false } });
+  assert.deepEqual(await worker.handle(req('POST', { action: 'status', endpoint })), { status: 200, body: { enabled: false, preferences: defaultPreferences } });
+});
+
+test('notification preferences validate every boolean and bind updates to the verified session', async (t) => {
+  const privateDir = await temporaryKeys(t);
+  let calls = 0;
+  let missing = false;
+  const preferences = { care: false, photo: true, gifts: true, messages: true, comments: false };
+  const worker = await createOnlinePush(fixture(privateDir, (name, args) => {
+    calls++;
+    assert.equal(name, 'bv_push_preferences');
+    assert.deepEqual(args, { p_user_id: user, p_endpoint: endpoint, p_preferences: preferences });
+    return reply(missing ? null : { ok: true, preferences });
+  }));
+  const body = { action: 'preferences', endpoint, preferences };
+  for (const malformed of [{ ...body, ownerId: user }, { ...body, preferences: {} },
+    { ...body, preferences: { ...preferences, messages: 'yes' } },
+    { ...body, preferences: { ...preferences, unknown: true } }, { ...body, endpoint: 'https://localhost/' }]) {
+    assert.equal((await worker.handle(req('POST', malformed))).status, 400);
+  }
+  assert.equal(calls, 0);
+  assert.equal((await worker.handle(req('POST', body))).status, 200);
+  missing = true;
+  assert.equal((await worker.handle(req('POST', body))).status, 404);
+  assert.equal(calls, 2);
+});
+
+test('scheduler sends each approved kind and skips unknown or changed claims before contacting providers', async (t) => {
+  const privateDir = await temporaryKeys(t);
+  const topics = [];
+  let kind = 'photo';
+  let changed = false;
+  const worker = await createOnlinePush({ ...fixture(privateDir, (name) => {
+    if (name === 'bv_push_claim_due') return reply([{ claimId: claim, deviceIds: [id], kind }]);
+    assert.equal(name, 'bv_push_due_device');
+    return reply({ ...device, kind: changed ? 'care' : kind, expiresAt: '2026-11-28T16:30:00Z' });
+  }, (_destination, config) => {
+    topics.push(config.headers.Topic);
+    assert.equal(config.headers.TTL, 900);
+    return new globalThis.Response(null, { status: 201 });
+  }), now: () => Date.parse('2026-11-28T16:00:00Z') });
+  for (kind of ['photo', 'gift', 'message', 'comment']) await worker.runOnce();
+  assert.deepEqual(topics, ['bloomverse-photo', 'bloomverse-gift', 'bloomverse-message', 'bloomverse-comment']);
+  kind = 'not-supported';
+  await worker.runOnce();
+  kind = 'gift'; changed = true;
+  await worker.runOnce();
+  assert.equal(topics.length, 4);
 });
 
 test('encrypt a test message, report actual response and remove only the expired device revision', async (t) => {

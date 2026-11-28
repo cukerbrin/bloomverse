@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 
 type Account = { email: string; password: string };
@@ -13,12 +15,21 @@ const frontend = process.env.BLOOM_ONLINE_FRONTEND_URL;
 const shots = process.env.BLOOM_ONLINE_SCREENSHOTS_DIR;
 const endpoint = 'https://push.example.invalid/test-device';
 const key = Buffer.concat([Buffer.of(4), Buffer.alloc(64, 11)]).toString('base64url');
+const preferenceDefaults = { care: true, photo: false, gifts: false, messages: false, comments: false };
+const preferenceLabels = { care: 'Soil checks', photo: 'Weekly photo', gifts: 'Gifts from friends', messages: 'Private messages', comments: 'Comments from friends' };
+const preferenceKeys = Object.keys(preferenceDefaults) as (keyof typeof preferenceDefaults)[];
 
 test.use({ trace: 'off', video: 'off' });
 
 async function mockBrowserDevice(page: Page) {
   await page.addInitScript((testEndpoint) => {
     const storage = sessionStorage;
+    const updateWorker = ServiceWorkerRegistration.prototype.update;
+    ServiceWorkerRegistration.prototype.update = async function () {
+      const registration = await updateWorker.call(this);
+      storage.setItem('mock-worker-updated', 'yes');
+      return registration;
+    };
     const property = 'permission';
     Object.defineProperty(Notification, property, { configurable: true, get: () => storage.getItem('mock-permission') ?? 'default' });
     Notification.requestPermission = async () => {
@@ -46,7 +57,7 @@ async function mockBrowserDevice(page: Page) {
   }, endpoint);
 }
 
-test('care reminders ask permission on click, show server outcomes, and release the subscription at sign-out', async ({ browser }) => {
+test('notifications require consent, persist confirmed category preferences, and release the subscription at sign-out', async ({ browser }) => {
   test.skip(!frontend, 'Requires the isolated local online server.');
   test.setTimeout(90_000);
   const origin = new URL(frontend!);
@@ -66,8 +77,11 @@ test('care reminders ask permission on click, show server outcomes, and release 
       let enabled = false;
       let failTest = true;
       let failUnsubscribe = true;
+      let failPreferences = true;
+      let preferences = { ...preferenceDefaults };
       const actions: Record<string, unknown>[] = [];
       const beforeLocalRemoval: boolean[] = [];
+      const updatedBeforePreferences: boolean[] = [];
       const unauthorized: boolean[] = [];
       await page.route('**/api/beta/push', async route => {
         const request = route.request();
@@ -75,13 +89,19 @@ test('care reminders ask permission on click, show server outcomes, and release 
         if (request.method() === 'GET') return route.fulfill({ json: { publicKey: key, devices: Number(enabled) } });
         const body = request.postDataJSON() as Record<string, unknown>;
         actions.push(body);
-        if (body.action === 'status') return route.fulfill({ json: { enabled } });
+        if (body.action === 'status') return route.fulfill({ json: { enabled, preferences } });
         if (body.action === 'subscribe') enabled = true;
+        if (body.action === 'preferences') {
+          updatedBeforePreferences.push(await page.evaluate(() => sessionStorage.getItem('mock-worker-updated') === 'yes'));
+          if (failPreferences) return route.fulfill({ status: 503, json: { error: 'push-unavailable' } });
+          preferences = body.preferences as typeof preferenceDefaults;
+        }
         if (body.action === 'test' && failTest) return route.fulfill({ status: 503, json: { error: 'push-unavailable' } });
         if (body.action === 'unsubscribe') {
           beforeLocalRemoval.push(await page.evaluate(() => sessionStorage.getItem('mock-subscription') === 'yes'));
           if (failUnsubscribe) return route.fulfill({ status: 503, json: { error: 'push-unavailable' } });
           enabled = false;
+          preferences = { ...preferenceDefaults };
         }
         await route.fulfill({ json: { ok: true } });
       });
@@ -93,11 +113,14 @@ test('care reminders ask permission on click, show server outcomes, and release 
       catch { throw new Error('Could not enter the disposable password.'); }
       const signIn = page.getByRole('button', { name: 'Sign in', exact: true });
       await signIn.click();
-      const reminders = page.getByRole('region', { name: 'Care reminders' });
+      const reminders = page.getByRole('region', { name: 'Notifications', exact: true });
       const enable = reminders.getByRole('button', { name: 'Enable reminders' });
       const disable = reminders.getByRole('button', { name: 'Turn off reminders' });
       const sendTest = reminders.getByRole('button', { name: 'Send a test notification' });
+      const savePreferences = reminders.getByRole('button', { name: 'Save notification settings' });
+      const preference = (name: keyof typeof preferenceDefaults) => reminders.getByRole('checkbox', { name: preferenceLabels[name], exact: true });
       await expect(enable).toBeEnabled();
+      await expect(savePreferences).toHaveCount(0);
       expect(await page.evaluate(async () => ({
         manifest: document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.getAttribute('href'),
         worker: (await navigator.serviceWorker.getRegistration('/online/settings'))?.active?.scriptURL,
@@ -119,6 +142,38 @@ test('care reminders ask permission on click, show server outcomes, and release 
         language: 'en', timezone: 'America/Winnipeg',
       });
 
+      for (const name of preferenceKeys) await expect(preference(name)).toBeChecked({ checked: preferenceDefaults[name] });
+      await expect(savePreferences).toBeDisabled();
+      await preference('gifts').check();
+      expect(actions.filter(action => action.action === 'preferences')).toEqual([]);
+      await page.evaluate(() => sessionStorage.removeItem('mock-worker-updated'));
+      await savePreferences.click();
+      await expect(reminders.getByRole('alert')).toHaveText('Could not save notification settings. Try again.');
+      await expect(reminders.getByText('Notification settings saved.')).toHaveCount(0);
+      await expect(preference('gifts')).not.toBeChecked();
+      expect(preferences).toEqual(preferenceDefaults);
+
+      await page.evaluate(() => sessionStorage.removeItem('mock-worker-updated'));
+      await page.reload();
+      await expect(sendTest).toBeEnabled();
+      expect(await page.evaluate(() => sessionStorage.getItem('mock-worker-updated'))).toBe('yes');
+      for (const name of preferenceKeys) await expect(preference(name)).toBeChecked({ checked: preferenceDefaults[name] });
+      failPreferences = false;
+      const selected = { care: false, photo: true, gifts: true, messages: true, comments: true };
+      for (const name of preferenceKeys) await preference(name).setChecked(selected[name]);
+      await page.evaluate(() => sessionStorage.removeItem('mock-worker-updated'));
+      await savePreferences.click();
+      await expect(reminders.getByText('Notification settings saved.')).toBeVisible();
+      expect(updatedBeforePreferences).toEqual([true, true]);
+      expect(actions.filter(action => action.action === 'preferences')).toEqual([
+        { action: 'preferences', endpoint, preferences: { ...preferenceDefaults, gifts: true } },
+        { action: 'preferences', endpoint, preferences: selected },
+      ]);
+      await page.reload();
+      await expect(sendTest).toBeEnabled();
+      for (const name of preferenceKeys) await expect(preference(name)).toBeChecked({ checked: selected[name] });
+      await expect(savePreferences).toBeDisabled();
+
       await sendTest.click();
       await expect(reminders.getByRole('alert')).toHaveText('Could not update reminders. Try again.');
       await expect(reminders.getByText('The push service accepted the test notification.')).toHaveCount(0);
@@ -133,9 +188,11 @@ test('care reminders ask permission on click, show server outcomes, and release 
       expect(beforeLocalRemoval).toEqual([true]);
 
       await page.getByRole('button', { name: 'Русский', exact: true }).click();
-      const russian = page.getByRole('region', { name: 'Напоминания об уходе' });
+      const russian = page.getByRole('region', { name: 'Уведомления', exact: true });
       await russian.getByRole('button', { name: 'Включить напоминания' }).click();
       await expect(russian.getByRole('button', { name: 'Отправить пробное уведомление' })).toBeEnabled();
+      await expect(russian.getByRole('checkbox', { name: 'Проверка почвы', exact: true })).not.toBeChecked();
+      await expect(russian.getByRole('checkbox', { name: 'Комментарии друзей', exact: true })).toBeChecked();
       expect(actions.filter(action => action.action === 'subscribe').map(action => action.language)).toEqual(['en', 'ru']);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (shots) {
@@ -158,5 +215,44 @@ test('care reminders ask permission on click, show server outcomes, and release 
     }
   } finally {
     await fixtures.close();
+  }
+});
+
+test('the notification worker replaces an existing registration and takes control of its client', async ({ browser }) => {
+  test.skip(!frontend, 'Requires the isolated local online test environment.');
+  const scriptPath = '/online-push-sw.js';
+  const nextScript = await readFile(new URL('../../public/online-push-sw.js', import.meta.url), 'utf8');
+  let currentScript = "self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));";
+  const server = createServer((request, response) => {
+    const script = request.url === scriptPath;
+    response.writeHead(200, { 'Content-Type': script ? 'text/javascript' : 'text/html', 'Cache-Control': 'no-store' });
+    response.end(script ? currentScript : '<!doctype html><title>Worker upgrade test</title>');
+  });
+  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  try {
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Could not bind the disposable worker origin.');
+    const page = await browser.newPage();
+    try {
+      const origin = `http://127.0.0.1:${address.port}`;
+      await page.goto(origin + '/online/settings');
+      await page.evaluate(async path => { await navigator.serviceWorker.register(path, { scope: '/online/', updateViaCache: 'none' }); }, scriptPath);
+      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+      await page.evaluate(() => {
+        navigator.serviceWorker.addEventListener('controllerchange', () => { document.documentElement.dataset.workerUpdated = 'yes'; });
+      });
+      currentScript = nextScript;
+      await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration('/online/'))?.update(); });
+      await page.waitForFunction(() => document.documentElement.dataset.workerUpdated === 'yes' && navigator.serviceWorker.controller?.state === 'activated');
+      expect(await page.evaluate(async () => ({
+        registrations: (await navigator.serviceWorker.getRegistrations()).length,
+        script: navigator.serviceWorker.controller?.scriptURL,
+        path: window.location.pathname,
+      }))).toEqual({ registrations: 1, script: origin + scriptPath, path: '/online/settings' });
+    } finally {
+      await page.close();
+    }
+  } finally {
+    await new Promise<void>((resolve, reject) => { server.close(failure => { if (failure) reject(failure); else resolve(); }); });
   }
 });

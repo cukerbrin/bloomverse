@@ -17,6 +17,9 @@ const p256dh = keyPair.getPublicKey().toString('base64url');
 const auth = randomBytes(16).toString('base64url');
 const secrets = [endpoint, p256dh, auth];
 const subscription = { action: 'subscribe', subscription: { endpoint, keys: { p256dh, auth } }, timezone: 'America/Toronto', language: 'en' };
+const defaults = { care: true, photo: false, gifts: false, messages: false, comments: false };
+const off = { care: false, photo: false, gifts: false, messages: false, comments: false };
+const all = { care: true, photo: true, gifts: true, messages: true, comments: true };
 
 async function signIn(fixture, label) {
   const client = await fixture.signIn(await fixture.create(label));
@@ -51,6 +54,7 @@ const post = (token, body, status = 200) => request(path, {
   token, method: 'POST', body, status, operation: 'Push POST ' + body.action,
 });
 const deviceStatus = token => post(token, { action: 'status', endpoint });
+const setPreferences = (token, preferences, status = 200) => post(token, { action: 'preferences', endpoint, preferences }, status);
 const exportData = token => request('/api/rest/v1/rpc/bv_export_my_data', {
   token, method: 'POST', body: {}, status: 200, operation: 'Owner data export',
 });
@@ -71,28 +75,50 @@ async function main() {
     assert.equal(Buffer.from(initial.publicKey, 'base64url').length, 65);
     assert.equal(initial.devices, 0);
     assert.deepEqual(await get(visitor), initial);
-    assert.deepEqual(await deviceStatus(owner), { enabled: false });
+    assert.deepEqual(await deviceStatus(owner), { enabled: false, preferences: defaults });
+    assert.deepEqual(await setPreferences(owner, all, 404), { error: 'push-device-unavailable' });
     log('PASS live auth boundary, no-cache and public-key-only discovery');
 
     assert.deepEqual(await post(owner, subscription), { ok: true });
-    assert.deepEqual(await deviceStatus(owner), { enabled: true });
+    assert.deepEqual(await deviceStatus(owner), { enabled: true, preferences: defaults });
     assert.deepEqual(await get(owner), { ...initial, devices: 1 });
-    assert.deepEqual(await deviceStatus(visitor), { enabled: false });
+    assert.deepEqual(await deviceStatus(visitor), { enabled: false, preferences: defaults });
     assert.deepEqual(await post(visitor, { action: 'unsubscribe', endpoint }), { ok: true });
-    assert.deepEqual(await deviceStatus(owner), { enabled: true });
+    assert.deepEqual(await deviceStatus(owner), { enabled: true, preferences: defaults });
     assert.deepEqual(await post(visitor, subscription, 409), { error: 'push-device-conflict' });
     assert.deepEqual(await get(visitor), initial);
+
+    await setPreferences(undefined, all, 401);
+    assert.deepEqual(await setPreferences(visitor, all, 404), { error: 'push-device-unavailable' });
+    const missing = { ...defaults };
+    delete missing.photo;
+    for (const invalid of [missing, { ...defaults, unknown: true }, { ...defaults, photo: 'true' }, { ...defaults, gifts: 1 }, { ...defaults, care: null }, Object.values(defaults)]) {
+      assert.deepEqual(await setPreferences(owner, invalid, 400), { error: 'push-invalid-request' });
+    }
+    assert.deepEqual(await deviceStatus(owner), { enabled: true, preferences: defaults });
+    const selected = { ...all, messages: false };
+    assert.deepEqual(await setPreferences(owner, all), { ok: true });
+    assert.deepEqual(await deviceStatus(owner), { enabled: true, preferences: all });
+    assert.deepEqual(await setPreferences(owner, off), { ok: true });
+    assert.deepEqual(await deviceStatus(owner), { enabled: true, preferences: off });
+    assert.deepEqual(await setPreferences(owner, selected), { ok: true });
+    assert.deepEqual(await deviceStatus(owner), { enabled: true, preferences: selected });
+    assert.deepEqual(await deviceStatus(visitor), { enabled: false, preferences: defaults });
+    assert.deepEqual(await post(owner, subscription), { ok: true });
+    assert.deepEqual(await deviceStatus(owner), { enabled: true, preferences: selected });
+    assert.deepEqual(await get(owner), { ...initial, devices: 1 });
     const records = (await exportData(owner)).push.devices;
     assert.equal(records.length, 1);
-    assert.deepEqual(Object.keys(records[0]).sort(), ['language', 'timezone', 'updatedAt']);
+    assert.deepEqual(Object.keys(records[0]).sort(), ['language', 'preferences', 'timezone', 'updatedAt']);
     assert.equal(records[0].timezone, subscription.timezone);
     assert.equal(records[0].language, subscription.language);
+    assert.deepEqual(records[0].preferences, selected);
     assert.deepEqual((await exportData(visitor)).push.devices, []);
-    log('PASS real subscription, cross-owner denial and export redaction');
+    log('PASS real subscription, strict preference validation, persistence, cross-owner denial and export redaction');
 
     assert.deepEqual(await post(owner, { action: 'unsubscribe', endpoint }), { ok: true });
     assert.deepEqual(await post(owner, { action: 'unsubscribe', endpoint }), { ok: true });
-    assert.deepEqual(await deviceStatus(owner), { enabled: false });
+    assert.deepEqual(await deviceStatus(owner), { enabled: false, preferences: defaults });
     assert.deepEqual(await get(owner), initial);
     assert.deepEqual((await exportData(owner)).push.devices, []);
     log('PASS real opt-out, repeat opt-out and clean post-removal export');
