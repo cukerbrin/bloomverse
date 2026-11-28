@@ -1,0 +1,288 @@
+.gh-root {
+  --gh-ink: #30271c;
+  --gh-forest: #133a2c;
+  --gh-dark: #0b2b22;
+  --gh-cream: #fff0ca;
+  --gh-gold: #ffc75f;
+  --gh-card: linear-gradient(150deg, #fff7df, #ffecc0 68%, #f6dca3);
+  --gh-edge: 0 4px 0 #c28d53, 0 6px 0 #674020, 0 8px 13px #37230980, inset 0 2px 1px #fffdf0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: 100dvh;
+  padding: 24px 20px 14px;
+  background: radial-gradient(ellipse at 50% 40%, #446343 0%, #234b38 32%, #102e27 72%, #0c2720 100%);
+  color: var(--gh-ink);
+  font-family: Nunito, Inter, system-ui, sans-serif;
+  line-height: 1.3;
+}
+
+.gh-root :focus-visible { outline: 3px solid #285d47; outline-offset: 3px; }
+.gh-root button { font-family: inherit; }
+.gh-root svg { display: block; }
+.gh-root h1, .gh-root h2, .gh-root h3 { color: inherit; font-family: inherit; font-weight: 900; letter-spacing: -.025em; }
+
+.gh-root .gh-phone {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(288px, 1fr) auto auto;
+  width: min(100%, 440px);
+  min-height: clamp(735px, calc(100dvh - 64px), 980px);
+  border: 1px solid #f7d58a70;
+  border-radius: 32px;
+  background: #7d4827;
+  box-shadow: 0 25px 76px #051810b5, 0 0 0 5px #091e1855;
+  overflow: clip;
+}
+
+.gh-root .gh-phone::before, .gh-root .gh-phone::after {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -2;
+  height: 84%;
+  content: '';
+  background: var(--gh-environment, url('/greenhouse/room.png')) center 30% / cover no-repeat;
+  pointer-events: none;
+}
+
+.gh-root .gh-phone::after {
+  z-index: -1;
+  height: 100%;
+  background: linear-gradient(180deg, #12332100 57%, #834b1805 65%, #7a4826a1 77%, #57331df2 91%);
+}
+
+.gh-root .gh-hud {
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+  min-height: calc(60px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 14px 2px 15px;
+  background: linear-gradient(180deg, #0b291e 5%, #183b2a 77%, #173a297d);
+  border-bottom: 1px solid #b9964f66;
+  color: #fff7dd;
+}
+
+.gh-root .gh-hud :focus-visible, .gh-root .gh-nav :focus-visible { outline-color: #fff1b4; outline-offset: -2px; }
+.gh-root .gh-brand, .gh-root .gh-wallet, .gh-root .gh-chip { display: flex; align-items: center; }
+.gh-root .gh-brand { gap: 6px; font-size: clamp(13px, 4vw, 17px); font-weight: 900; letter-spacing: -.03em; white-space: nowrap; text-shadow: 0 2px 1px #0b221a; }
+.gh-root .gh-brand svg { width: clamp(23px, 7vw, 32px); }
+.gh-root .gh-wallet { gap: 6px; }
+.gh-root .gh-chip {
+  gap: 3px;
+  min-height: 29px;
+  padding: 0 7px 0 1px;
+  border: 1px solid #fcdaa2;
+  border-radius: 100px;
+  background: linear-gradient(#fff8e3, #ffe9b6);
+  box-shadow: 0 2px 0 #b27437, 0 3px 4px #082218;
+  color: #332417;
+  font-size: clamp(13px, 3.7vw, 16px);
+  line-height: 1;
+  white-space: nowrap;
+}
+.gh-root .gh-chip svg { width: 25px; filter: drop-shadow(0 1px 1px #8d4f236b); }
+.gh-root .gh-hud-plus { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fffadd; }
+.gh-root .gh-hud-plus > span { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid #c9e390; border-radius: 50%; background: linear-gradient(#95c160, #438053); box-shadow: 0 2px 0 #234f35, inset 0 1px #e4f2bc; }
+
+.gh-root .gh-scene { position: relative; isolation: isolate; min-width: 0; }
+.gh-root .gh-speech {
+  position: absolute;
+  z-index: 3;
+  inset: 16px auto auto 50%;
+  width: min(71%, 307px);
+  min-height: 108px;
+  padding: 13px 18px 14px;
+  transform: translateX(-50%);
+  border: 1px solid #ffe5b3;
+  border-radius: 26px;
+  background: linear-gradient(145deg, #fff8e5, #ffedc1);
+  box-shadow: 0 4px 0 #d6a66d, 0 7px 12px #26301980, inset 0 2px #fffdf4;
+}
+.gh-root .gh-speech::after {
+  content: '';
+  position: absolute;
+  right: 23px;
+  bottom: -9px;
+  width: 25px;
+  height: 21px;
+  transform: skewY(-30deg) rotate(-13deg);
+  border-bottom: 3px solid #d6a66d;
+  border-radius: 2px 0 10px 9px;
+  background: #ffedc1;
+}
+.gh-root .gh-speech h1 { overflow: hidden; font-size: clamp(24px, 7.25vw, 33px); line-height: 1.07; text-overflow: ellipsis; white-space: nowrap; }
+.gh-root .gh-speech p { max-width: 28ch; margin: 6px 0 0; font-size: clamp(13px, 3.8vw, 16px); font-weight: 700; line-height: 1.25; }
+.gh-root .gh-speech p span { display: inline-block; vertical-align: -.08em; }
+.gh-root .gh-bell { position: absolute; z-index: 3; top: 13px; right: 4px; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; color: #ffefb8; background: #133a2cbd; box-shadow: inset 0 1px 0 #fcdb9266, 0 3px 6px #1730234f; }
+.gh-root .gh-room-back { position: absolute; z-index: 3; top: 13px; left: 4px; display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 50%; color: #ffefb8; background: #133a2cbd; box-shadow: inset 0 1px 0 #fcdb9266, 0 3px 6px #1730234f; }
+.gh-root .gh-bell:focus-visible, .gh-root .gh-room-back:focus-visible, .gh-root .gh-fred:focus-visible { outline-color: #fff1b4; }
+
+.gh-root .gh-fred {
+  position: absolute;
+  z-index: 2;
+  bottom: -11px;
+  left: 50%;
+  display: block;
+  width: min(100%, 415px);
+  height: min(385px, calc(100% - 79px));
+  padding: 0;
+  transform: translateX(-50%);
+  border: 0;
+  border-radius: 48% 45% 28% 28%;
+  background: transparent;
+}
+.gh-root .gh-fred img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transform-origin: 50% 89%; animation: gh-breathe 5.5s ease-in-out infinite; user-select: none; }
+.gh-root .gh-fred .gh-fred-bounce { animation: gh-greet .68s cubic-bezier(.34,.14,.43,1) both, gh-breathe 5.5s .68s ease-in-out infinite; }
+.gh-root .gh-fred-badge { position: absolute; right: 32%; bottom: 18%; width: 34px; height: 34px; display: grid; place-items: center; transform: rotate(10deg); border: 1px solid #ffe5a1; border-radius: 50%; background: #fff3c1; box-shadow: 0 3px 6px #613818a6; }
+.gh-root .gh-fred-badge svg { width: 25px; }
+.gh-root .gh-scene-light { pointer-events: none; position: absolute; z-index: 1; inset: 0; color: #ffde87; font: 700 19px/1 Georgia, serif; text-shadow: 0 0 9px #ffdd57; }
+.gh-root .gh-scene-light span { position: absolute; animation: gh-glimmer 4s infinite alternate; }
+.gh-root .gh-scene-light span:nth-child(1) { top: 43%; left: 14%; }
+.gh-root .gh-scene-light span:nth-child(2) { top: 54%; right: 13%; animation-delay: -1s; }
+.gh-root .gh-scene-light span:nth-child(3) { top: 66%; left: 8%; font-size: 14px; animation-delay: -2s; }
+
+.gh-root .gh-controls { z-index: 4; display: grid; gap: 13px; padding: 0 13px 14px; }
+.gh-root .gh-stats { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; min-height: 92px; }
+.gh-root .gh-experience, .gh-root .gh-happiness, .gh-root .gh-action, .gh-root .gh-championship {
+  border: 1px solid #ffe6b2;
+  background: var(--gh-card);
+  box-shadow: var(--gh-edge);
+}
+.gh-root .gh-experience { display: grid; gap: 6px; min-height: 91px; padding: 8px 12px 11px; border-radius: 22px; }
+.gh-root .gh-level { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.gh-root .gh-level > strong { min-width: 0; overflow: hidden; font-size: clamp(20px, 6vw, 25px); font-weight: 900; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.gh-root .gh-level > span, .gh-root .gh-experience-value { display: flex; align-items: center; gap: 4px; font-size: clamp(12px, 3.45vw, 14px); font-weight: 700; white-space: nowrap; }
+.gh-root .gh-level svg, .gh-root .gh-experience-value svg { width: 17px; }
+.gh-root .gh-experience-value { font-weight: 900; }
+.gh-root .gh-experience progress { width: 100%; height: 12px; appearance: none; overflow: hidden; border: 1px solid #b5916280; border-radius: 30px; background: #a48360; }
+.gh-root .gh-experience progress::-webkit-progress-bar { background: linear-gradient(#916f4d, #ba9a73); border-radius: 30px; }
+.gh-root .gh-experience progress::-webkit-progress-value { border-radius: 30px; border: 1px solid #e6a33a; background: linear-gradient(#fff4b1, #ffcf63 42%, #efab31); }
+.gh-root .gh-experience progress::-moz-progress-bar { border-radius: 30px; border: 1px solid #e6a33a; background: linear-gradient(#fff4b1, #ffcf63 42%, #efab31); }
+.gh-root .gh-happiness {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: clamp(92px, 28vw, 116px);
+  aspect-ratio: 1;
+  margin-top: -16px;
+  margin-bottom: 3px;
+  border-radius: 50%;
+  line-height: 1.03;
+  background: radial-gradient(circle at 38% 25%, #fff9e5, #ffedc2 69%, #f9d9a5 82%);
+}
+.gh-root .gh-happiness::after { position: absolute; inset: 6px; border: 1px solid #ffeabb; border-bottom-color: #d8ad70; border-radius: 50%; content: ''; pointer-events: none; }
+.gh-root .gh-happiness svg { width: 29px; margin-bottom: 3px; }
+.gh-root .gh-happiness span { font-size: 13px; font-weight: 900; }
+.gh-root .gh-happiness strong { font-size: 23px; font-weight: 900; }
+.gh-root .gh-happiness small { font-size: 10px; font-weight: 700; }
+
+.gh-root .gh-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.gh-root .gh-action { display: grid; place-content: center; justify-items: center; gap: 4px; min-width: 0; min-height: 88px; padding: 6px 2px 8px; border-radius: 21px; font-size: clamp(11px, 3.4vw, 14px); font-weight: 900; }
+.gh-root .gh-action:first-child { background: linear-gradient(150deg, #fff7d8, #ffe4a2 70%, #f5cb80); }
+.gh-root .gh-action-art { position: relative; }
+.gh-root .gh-action-art svg { width: clamp(34px, 11.4vw, 47px); filter: drop-shadow(0 2px 1.6px #76523a36); }
+.gh-root .gh-unread, .gh-root .gh-checked { position: absolute; right: -5px; top: -1px; display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 4px; border: 1.5px solid #fff5cf; border-radius: 99px; background: linear-gradient(#fc8364, #c63835); box-shadow: 0 2px 2px #77403077; color: #fff9e7; font-size: 12px; font-weight: 900; line-height: 1; }
+.gh-root .gh-checked { background: linear-gradient(#83b65b, #3b7249); }
+
+.gh-root .gh-championship {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 70px;
+  padding: 6px 12px 7px 9px;
+  border-radius: 21px;
+  background: linear-gradient(135deg, #fff1c7, #ffe6aa 52%, #ffdc95);
+  text-align: start;
+}
+.gh-root .gh-championship-art { display: flex; align-items: center; gap: 1px; color: #e5a139; font-size: 12px; text-shadow: 0 1px #fff3ae; }
+.gh-root .gh-championship-art svg { width: clamp(36px, 12vw, 53px); }
+.gh-root .gh-championship strong, .gh-root .gh-championship small { display: block; }
+.gh-root a.gh-championship { color: var(--gh-ink); text-decoration: none; }
+.gh-root .gh-championship strong { font-size: clamp(14px, 4.35vw, 19px); font-weight: 900; line-height: 1.13; }
+.gh-root .gh-championship small { margin-top: 3px; font-size: clamp(11px, 3.4vw, 14px); font-weight: 700; }
+.gh-root .gh-championship-arrow { width: 21px; color: #a45b20; }
+
+.gh-root .gh-press { transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease; }
+@media (hover: hover) {
+  .gh-root .gh-press:hover, .gh-root .gh-hud-plus:hover, .gh-root .gh-bell:hover { filter: brightness(1.065); }
+}
+.gh-root .gh-press:active { transform: translateY(3px); box-shadow: 0 1px 0 #c28d53, 0 3px 0 #674020, inset 0 1px 1px #fffdf0; }
+
+.gh-root .gh-nav { z-index: 5; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; min-height: calc(74px + env(safe-area-inset-bottom)); padding: 6px 7px calc(7px + env(safe-area-inset-bottom)); border-top: 1px solid #adc17b; border-radius: 22px 22px 0 0; background: linear-gradient(180deg, #1a4934, #0c2e24 69%); box-shadow: 0 -3px 10px #341f2290, inset 0 2px #cce09a42; }
+.gh-root .gh-nav :is(button, a) { display: grid; place-content: center; justify-items: center; gap: 3px; min-height: 49px; min-width: 0; padding: 4px 1px; border: 1px solid transparent; border-radius: 16px; background: transparent; color: #fff2d0; font-size: clamp(10px, 3.15vw, 13px); font-weight: 700; text-decoration: none; }
+.gh-root .gh-nav :is(button:hover, a:hover, a[aria-current='page'], .gh-nav-selected) { border-color: #9ebe6d4d; background: linear-gradient(#527744, #2c533d); color: #ffd878; }
+.gh-root .gh-nav :is(a[aria-current='page'], .gh-nav-selected) svg { fill: #efaf48; stroke: #ffe19a; }
+.gh-root .gh-footnote { color: #e5e7ce; font-size: 13px; text-align: center; }
+.gh-root .gh-storage-caption { display: block; margin-top: 3px; color: #f2dfaf; }
+.gh-root .gh-storage-alert { width: min(100%, 440px); padding: 9px 12px; border: 1px solid #d79b62; border-radius: 12px; background: #fff0cf; color: #6c321f; font-size: 13px; font-weight: 900; }
+
+.gh-root .gh-dialog { position: fixed; inset: 0; width: min(calc(100% - 24px), 405px); max-height: min(650px, calc(100dvh - 28px)); margin: auto; padding: 0; overflow: auto; border: 1px solid #ffe6b0; border-radius: 25px; background: #fff2d7; box-shadow: 0 8px 0 #92663b, 0 21px 55px #111e19a0; color: var(--gh-ink); }
+.gh-root .gh-dialog::backdrop { background: #06271dc7; backdrop-filter: blur(4px); }
+.gh-root .gh-dialog-header { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; padding: 15px 13px 13px; border-bottom: 1px solid #dfbf82; background: linear-gradient(120deg, #ffedba, #fff5dd); }
+.gh-root .gh-dialog-header > svg { width: 43px; }
+.gh-root .gh-dialog-header small { display: block; margin-bottom: 3px; color: #5d4b2d; font-size: 12px; font-weight: 700; }
+.gh-root .gh-dialog-header h2 { font-size: clamp(22px, 6vw, 28px); line-height: 1.1; text-wrap: wrap; }
+.gh-root .gh-dialog-close { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 1px; border: 1px solid #c79d61; border-radius: 50%; background: #fff0c9; color: var(--gh-forest); }
+.gh-root .gh-dialog-content { display: grid; gap: 12px; padding: 16px; font-size: 15px; font-weight: 700; }
+.gh-root .gh-dialog-content h3 { line-height: 1.16; font-size: 19px; }
+.gh-root .gh-care-eyebrow { color: #3c674d; font-size: 12px; font-weight: 900; letter-spacing: .045em; text-transform: uppercase; }
+.gh-root .gh-dialog-card { padding: 11px; border: 1px solid #e8cd98; border-radius: 14px; background: #fff8e6; }
+.gh-root .gh-dialog-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.gh-root .gh-dialog-button { min-height: 44px; padding: 6px 12px; border: 1px solid #3d694b; border-radius: 12px; background: linear-gradient(#3c7050, #245137); color: #fff9e5; text-align: center; font-weight: 900; font-size: 14px; }
+.gh-root a.gh-dialog-button { display: inline-grid; place-items: center; text-decoration: none; }
+.gh-root .gh-dialog-button:not(:disabled):hover { background: #2a6545; }
+.gh-root .gh-dialog-button:disabled { border-color: #bca579; background: #f0dfb6; color: #50432e; }
+.gh-root .gh-decor-button { display: flex; align-items: center; gap: 8px; }
+.gh-root .gh-decor-button svg { width: 23px; }
+.gh-root .gh-decor-button[aria-pressed='true'] { border-color: #a7713b; background: #ffdf9d; color: #3c2b19; }
+.gh-root .gh-dialog-note { color: #594931; font-size: 13px; }
+.gh-root .gh-message-list { display: grid; gap: 7px; }
+.gh-root .gh-message-list details { padding: 0; }
+.gh-root .gh-message-list summary { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; min-height: 50px; padding: 9px; border-radius: 13px; cursor: pointer; list-style: none; }
+.gh-root .gh-message-list summary::-webkit-details-marker { display: none; }
+.gh-root .gh-message-list summary small { display: block; color: #654e31; font-size: 12px; }
+.gh-root .gh-message-list details p { padding: 2px 12px 12px; }
+.gh-root .gh-avatar { display: grid; place-items: center; width: 37px; height: 37px; border: 1px solid #cfbb8a; border-radius: 50%; background: #f4e4b7; font-size: 21px; }
+.gh-root .gh-message-new { border-radius: 100px; background: #f7e0ac; padding: 4px 6px; color: #63391c; font-size: 11px; font-weight: 900; }
+.gh-root .gh-gift { display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; align-items: center; background: #ffe8b8; }
+.gh-root .gh-gift svg { width: 43px; }
+.gh-root .gh-gift p { font-size: 13px; }
+.gh-root .gh-gift button { grid-column: 2; justify-self: start; }
+.gh-root .gh-preview-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.gh-root .gh-preview-list li { display: flex; gap: 8px; align-items: center; min-height: 55px; }
+.gh-root .gh-profile { display: grid; gap: 8px; margin: 0; }
+.gh-root .gh-profile div { display: flex; justify-content: space-between; gap: 12px; }
+.gh-root .gh-profile dd { margin: 0; font-weight: 900; }
+
+@keyframes gh-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.016, 1.024); } }
+@keyframes gh-greet { 0%, 100% { transform: none; } 25% { transform: scale(1.03, .96); } 58% { transform: translateY(-13px) rotate(-2deg) scale(1, 1.03); } 82% { transform: rotate(1deg); } }
+@keyframes gh-glimmer { from { opacity: .38; } to { opacity: .93; } }
+
+@media (max-width: 560px) {
+  .gh-root { align-content: start; gap: 0; padding: 0; }
+  .gh-root .gh-phone { width: 100%; min-height: max(730px, 100dvh); border: 0; border-radius: 0; box-shadow: none; }
+  .gh-root .gh-footnote { padding: 11px 8px; }
+}
+
+@media (max-width: 355px) {
+  .gh-root .gh-hud { padding-right: 5px; padding-left: 9px; }
+  .gh-root .gh-wallet, .gh-root .gh-brand { gap: 4px; }
+  .gh-root .gh-chip { padding-right: 5px; }
+  .gh-root .gh-chip svg { width: 22px; }
+  .gh-root .gh-speech { width: 72%; padding-inline: 13px; }
+  .gh-root .gh-bell { right: 1px; }
+  .gh-root .gh-controls { padding-inline: 9px; }
+  .gh-root .gh-actions { gap: 6px; }
+  .gh-root .gh-championship { gap: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-root .gh-fred img, .gh-root .gh-fred .gh-fred-bounce, .gh-root .gh-scene-light span { animation: none; }
+  .gh-root .gh-press { transition: none; }
+}

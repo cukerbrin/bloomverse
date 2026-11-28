@@ -1,0 +1,100 @@
+import { expect, test } from '@playwright/test';
+import { join, resolve } from 'node:path';
+import { readFile } from 'node:fs/promises';
+
+const storageKey = 'bloomverse.greenhouse.v1';
+const illustration = resolve('public/greenhouse/fred.png');
+
+test('dated photos are recompressed, compared, persisted and transferred with a backup', async ({ page, browser }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/greenhouse/profile/fred');
+  await page.getByRole('link', { name: 'Фотоистория', exact: true }).click();
+  await page.getByLabel('Дата снимка', { exact: true }).fill('2026-11-28');
+  await page.getByLabel('Подпись (необязательно)', { exact: true }).fill('Тестовая иллюстрация — поздний кадр');
+  await page.getByLabel('Выбрать фото', { exact: true }).setInputFiles(illustration);
+  await expect(page.getByRole('img', { name: 'Предварительный просмотр фотографии', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Сохранить фото', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Открыть фото от 2026-11-28', exact: true })).toBeVisible();
+  const first = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).photos.fred[0], storageKey);
+  expect(first.jpeg).toMatch(/^data:image\/jpeg;base64,/);
+  const jpeg = Buffer.from(first.jpeg.split(',')[1], 'base64');
+  expect(jpeg.length).toBeLessThanOrEqual(120_000);
+  expect(Math.max(first.width, first.height)).toBeLessThanOrEqual(1280);
+
+  // Add a valid JPEG comment marker; the upload must re-encode it away.
+  const marker = Buffer.from('BLOOMVERSE PRIVATE TEST COMMENT');
+  const header = Buffer.alloc(4);
+  header.writeUInt16BE(0xfffe, 0);
+  header.writeUInt16BE(marker.length + 2, 2);
+  const commented = Buffer.concat([jpeg.subarray(0, 2), header, marker, jpeg.subarray(2)]);
+  await page.getByRole('button', { name: 'Добавить фото', exact: true }).click();
+  await page.getByLabel('Дата снимка', { exact: true }).fill('2026-11-01');
+  await page.getByLabel('Подпись (необязательно)', { exact: true }).fill('Тестовая иллюстрация — ранний кадр');
+  await page.getByLabel('Выбрать фото', { exact: true }).setInputFiles({ name: 'older.jpg', mimeType: 'image/jpeg', buffer: commented });
+  await expect(page.getByRole('img', { name: 'Предварительный просмотр фотографии', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Сохранить фото', exact: true }).click();
+  await expect(page.locator('.gh-photo-item')).toHaveCount(2);
+  const raw = await page.evaluate(key => localStorage.getItem(key), storageKey);
+  const photos = JSON.parse(raw!).photos.fred;
+  expect(Buffer.from(photos[1].jpeg.split(',')[1], 'base64').includes(marker)).toBe(false);
+  await page.reload();
+  await expect(page.locator('.gh-photo-open span')).toHaveText(['2026-11-01', '2026-11-28']);
+  await page.getByRole('button', { name: 'Открыть фото от 2026-11-01', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Тестовая иллюстрация — ранний кадр');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await page.getByRole('checkbox', { name: 'Сравнить', exact: true }).nth(1).check();
+  await page.getByRole('checkbox', { name: 'Сравнить', exact: true }).nth(0).check();
+  await expect(page.locator('.gh-photo-comparison time')).toHaveText(['2026-11-01', '2026-11-28']);
+  await expect(page.getByRole('img', { name: 'Было: фото от 2026-11-01', exact: true })).toBeVisible();
+  await page.locator('.gh-photo-comparison').scrollIntoViewIfNeeded();
+  await expect(page.locator('.gh-photo-comparison')).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (process.env.BLOOM_PHOTO_SCREENSHOTS_DIR) await page.screenshot({ path: join(process.env.BLOOM_PHOTO_SCREENSHOTS_DIR, 'comparison-mobile.png'), animations: 'disabled' });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.locator('.gh-photo-comparison').scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (process.env.BLOOM_PHOTO_SCREENSHOTS_DIR) await page.screenshot({ path: join(process.env.BLOOM_PHOTO_SCREENSHOTS_DIR, 'comparison-desktop.png'), animations: 'disabled' });
+  await page.getByRole('link', { name: 'Профиль', exact: true }).click();
+  await expect(page.getByRole('progressbar', { name: 'Игровой опыт: Фред', exact: true })).toHaveAttribute('value', '740');
+  await page.getByRole('link', { name: 'Резервная копия', exact: true }).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  const download = await pending;
+  const file = testInfo.outputPath('garden-with-photos.json');
+  await download.saveAs(file);
+  expect(JSON.parse(await readFile(file, 'utf8')).snapshot.photos.fred).toEqual(photos);
+  const other = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const target = await other.newPage();
+    await target.goto('http://127.0.0.1:4173/greenhouse/backup');
+    await target.getByLabel('Выбрать файл копии', { exact: true }).setInputFiles(file);
+    await target.getByRole('checkbox', { name: 'Заменить текущий сад данными из копии', exact: true }).check();
+    await target.getByRole('button', { name: 'Восстановить сад', exact: true }).click();
+    await expect(target.getByText('Сад восстановлен', { exact: true })).toBeVisible();
+    await target.goto('http://127.0.0.1:4173/greenhouse/photos/fred');
+    await expect(target.locator('.gh-photo-item')).toHaveCount(2);
+    await expect.poll(() => target.locator('.gh-photo-open img').evaluateAll(images => images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
+    expect(await target.evaluate(key => JSON.parse(localStorage.getItem(key)!).photos.fred, storageKey)).toEqual(photos);
+    await target.reload();
+    await expect(target.locator('.gh-photo-item')).toHaveCount(2);
+    await target.goto('http://127.0.0.1:4173/greenhouse/photos/bella');
+    await expect(target.locator('.gh-photo-item')).toHaveCount(0);
+  } finally { await other.close(); }
+});
+
+test('unsupported images and failed saving retain the previous album and the usable draft', async ({ page }) => {
+  await page.goto('/greenhouse/photos/bella');
+  await page.getByLabel('Выбрать фото', { exact: true }).setInputFiles({ name: 'not-a-photo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Сохранить фото', exact: true })).toBeDisabled();
+  await page.getByLabel('Выбрать фото', { exact: true }).setInputFiles(illustration);
+  await expect(page.getByRole('img', { name: 'Предварительный просмотр фотографии', exact: true })).toBeVisible();
+  const original = await page.evaluate(key => localStorage.getItem(key), storageKey);
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Test full', 'QuotaExceededError'); }; });
+  await page.getByRole('button', { name: 'Сохранить фото', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Браузер не сохранил изменения.');
+  await expect(page.getByRole('img', { name: 'Предварительный просмотр фотографии', exact: true })).toBeVisible();
+  await expect(page.locator('.gh-photo-item')).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(original);
+});

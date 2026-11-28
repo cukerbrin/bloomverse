@@ -1,0 +1,44 @@
+.gh-root .gh-photo { padding-bottom: 16px; }
+.gh-root .gh-photo .gh-page-heading { margin: 0; }
+.gh-root .gh-photo-intro { margin: 0 10px 16px; color: #fff1d4; text-align: center; font-size: 14px; }
+.gh-root .gh-photo-card { margin-bottom: 14px; padding: 17px; border: 1px solid #fff4d5; border-radius: 20px; background: linear-gradient(145deg, #fff9e9, #f4dfb9); box-shadow: 0 4px 0 #a47748, 0 7px 14px #102d2080; color: #372e20; }
+.gh-root .gh-photo-card h2 { display: flex; align-items: center; gap: 7px; margin: 0; font: 900 20px Georgia, serif; }
+.gh-root .gh-photo-card p { font-size: 14px; line-height: 1.4; }
+.gh-root .gh-photo-form { display: grid; gap: 10px; margin-top: 12px; }
+.gh-root .gh-photo-form[hidden] { display: none; }
+.gh-root .gh-photo-toggle { min-height: 44px; width: 100%; border: 1px solid #91ad79; border-radius: 12px; background: #e6f0d4; color: #31583a; font: 900 15px Nunito, sans-serif; cursor: pointer; }
+.gh-root .gh-photo-form > label:not(.gh-photo-file) { display: grid; gap: 5px; font-size: 13px; font-weight: 900; }
+.gh-root .gh-photo-form input:not([type=file]) { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px; border: 1px solid #c9b58e; border-radius: 10px; background: #fffdf5; color: #302a20; font: inherit; }
+.gh-root .gh-photo-file, .gh-root .gh-photo-button { display: grid; place-items: center; position: relative; box-sizing: border-box; min-height: 46px; padding: 8px; overflow: hidden; border: 1px solid #af7f38; border-radius: 12px; background: linear-gradient(#ffe29a, #edb957); box-shadow: 0 3px 0 #ae7b3c; color: #493616; font: 900 15px Nunito, sans-serif; cursor: pointer; }
+.gh-root .gh-photo-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.gh-root .gh-photo-file:focus-within { outline: 3px solid #285d47; outline-offset: 3px; }
+.gh-root .gh-photo-button:disabled, .gh-root .gh-photo-file:has(input:disabled) { opacity: .55; cursor: default; }
+.gh-root .gh-photo-draft { display: grid; gap: 7px; font-size: 14px; }
+.gh-root .gh-photo-draft img { width: 100%; max-height: 280px; object-fit: contain; border-radius: 12px; background: #e7dbc1; }
+.gh-root .gh-photo-error { padding: 10px; border-radius: 10px; background: #f9d9c9; color: #813623; font-weight: 800; }
+.gh-root .gh-photo-grid, .gh-root .gh-photo-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gh-root .gh-photo-item { min-width: 0; }
+.gh-root .gh-photo-open { width: 100%; padding: 0 0 5px; overflow: hidden; border: 0; border-radius: 12px; background: #fffaf0; color: #34553a; font: 900 13px Nunito, sans-serif; cursor: pointer; }
+.gh-root .gh-photo-open img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.gh-root .gh-photo-item label { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; font-weight: 800; }
+.gh-root .gh-photo-item input { width: 19px; height: 19px; accent-color: #3f774c; }
+.gh-root .gh-photo-comparison > div { min-width: 0; }
+.gh-root .gh-photo-comparison img { display: block; width: 100%; aspect-ratio: 1; margin-top: 5px; object-fit: contain; border-radius: 10px; background: #ded7c9; }
+.gh-root .gh-photo-comparison time { display: block; font-size: 13px; }
+.gh-root .gh-photo-comparison p { overflow-wrap: anywhere; }
+.gh-root .gh-photo-back { display: inline-flex; align-items: center; min-height: 44px; color: #fff0cf; font-weight: 900; }
+.gh-root .gh-photo-dialog { width: min(90vw, 500px); max-height: 85dvh; padding: 16px; border: 2px solid #e4c88f; border-radius: 20px; background: #fff7e6; color: #342b1f; }
+.gh-root .gh-photo-dialog::backdrop { background: #08261dd9; }
+.gh-root .gh-photo-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gh-root .gh-photo-dialog-head h2 { margin: 0; font-size: 18px; }
+.gh-root .gh-photo-dialog-head button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f2e3c8; color: #31563b; cursor: pointer; }
+.gh-root .gh-photo-dialog > img { display: block; width: 100%; max-height: 65dvh; object-fit: contain; border-radius: 10px; }
+.gh-root .gh-photo-dialog p { overflow-wrap: anywhere; }
+
+.gh-root .gh-photo-secondary, .gh-root .gh-photo-undo button { min-height: 44px; padding: 8px 12px; border: 1px solid #96b080; border-radius: 11px; background: #e6f0d4; color: #31583a; font: 900 14px Nunito, sans-serif; cursor: pointer; }
+.gh-root .gh-photo-dialog-actions { display: flex; gap: 8px; margin-top: 12px; }
+.gh-root .gh-photo-dialog-actions button { flex: 1; }
+.gh-root .gh-photo-confirm { display: grid; gap: 8px; }
+.gh-root .gh-photo-confirm p { margin-bottom: 2px; }
+.gh-root .gh-photo-undo { display: grid; gap: 8px; margin-bottom: 14px; padding: 14px; border-radius: 14px; background: #e6f0d4; color: #31583a; font-size: 14px; font-weight: 800; }
+.gh-root .gh-photo-undo p { margin: 0; color: #813623; }

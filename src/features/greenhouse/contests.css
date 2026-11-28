@@ -1,0 +1,56 @@
+.gh-root .gh-contests { padding-bottom: 8px; }
+.gh-root .gh-contests .gh-page-heading { margin: 0; }
+.gh-root .gh-contests-demo { width: fit-content; margin: -7px auto 14px; padding: 4px 12px; border-radius: 30px; background: #d5e8b4; color: #31513a; font-size: 12px; font-weight: 900; }
+.gh-root .gh-contests-hero, .gh-root .gh-contests-poll { padding: 17px; border: 1px solid #fff6df; border-radius: 22px; background: linear-gradient(145deg, #fff9e9, #f7e1b8); box-shadow: 0 4px 0 #9f734c, 0 6px 12px #102a1b80; color: #34291d; }
+.gh-root .gh-contests-hero { text-align: center; }
+.gh-root .gh-contests h2 { margin: 3px 0 5px; color: #34301f; font-family: Georgia, serif; font-size: 22px; line-height: 1.12; }
+.gh-root .gh-contests-hero > p, .gh-root .gh-contests-poll > p { margin: 5px 0 12px; font-size: 14px; }
+.gh-root .gh-contests .gh-contests-eyebrow { margin: 0; color: #97712c; font-size: 11px; font-weight: 1000; letter-spacing: .13em; }
+.gh-root .gh-contests-sparkle { color: #d6a339; font-size: 18px; line-height: 1; }
+.gh-root .gh-contests-art { position: relative; height: 210px; overflow: hidden; border: 2px solid #f2d492; border-radius: 16px; background: var(--gh-environment) center / cover; }
+.gh-root .gh-contests-art::after { position: absolute; inset: 50% 0 0; content: ''; background: linear-gradient(transparent, #182c1680); pointer-events: none; }
+.gh-root .gh-contests-art img { position: relative; z-index: 1; width: 76%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 5px 5px #1c2b19a0); }
+.gh-root .gh-contests-trophy { position: absolute; z-index: 2; right: 9%; bottom: 14px; width: 76px; filter: drop-shadow(0 3px 3px #55360c90); }
+.gh-root .gh-contests-art span { position: absolute; z-index: 2; top: 8px; left: 8px; padding: 4px 7px; border-radius: 7px; background: #173c2bdb; color: #fff9df; font-size: 10px; font-weight: 800; }
+.gh-root .gh-contests-entry { display: flex; justify-content: space-between; align-items: center; gap: 7px; margin: 12px 0; text-align: left; }
+.gh-root .gh-contests-entry small, .gh-root .gh-contests-entry strong { display: block; }
+.gh-root .gh-contests-entry > div { min-width: 0; overflow-wrap: anywhere; }
+.gh-root .gh-contests-joined { flex-shrink: 0; }
+.gh-root .gh-contests-entry small { color: #806a4e; font-size: 12px; }
+.gh-root .gh-contests-entry strong { font-size: 15px; }
+.gh-root .gh-contests-joined { display: flex; align-items: center; gap: 3px; color: #31623e; font-size: 12px; font-weight: 900; }
+.gh-root .gh-contests-primary { width: 100%; min-height: 46px; padding: 8px 14px; border: 1px solid #b37929; border-radius: 13px; background: linear-gradient(#ffdd82, #eeb54a); box-shadow: inset 0 1px #fff0bd, 0 3px 0 #bd8137; color: #503713; font-size: 15px; font-weight: 1000; cursor: pointer; }
+.gh-root .gh-contests-primary:disabled { opacity: .7; cursor: default; }
+.gh-root .gh-contests .gh-contests-note { margin: 10px 0 0; color: #776a54; font-size: 12px; line-height: 1.3; }
+.gh-root .gh-contests-info, .gh-root .gh-contests-ranking { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 13px; border: 1px solid #ffe6a9; border-radius: 17px; background: linear-gradient(#fff7df, #f8e3b8); box-shadow: 0 3px 0 #a77b4d; color: #352d20; }
+.gh-root .gh-contests-info { align-items: flex-start; }
+.gh-root .gh-contests-info-icon, .gh-root .gh-contests-ranking-icon { width: 42px; flex: none; }
+.gh-root .gh-contests-info h2 { margin: 0 0 5px; font: 900 16px Nunito, sans-serif; }
+.gh-root .gh-contests-info p { margin: 0; font-size: 13px; line-height: 1.35; }
+.gh-root .gh-contests-ranking { min-height: 62px; text-decoration: none; }
+.gh-root .gh-contests-ranking span { flex: 1; }
+.gh-root .gh-contests-ranking strong, .gh-root .gh-contests-ranking small { display: block; }
+.gh-root .gh-contests-ranking small { color: #7c6c50; }
+.gh-root .gh-contests-poll { margin-top: 14px; }
+.gh-root .gh-contests-poll h2 { font-size: 21px; }
+.gh-root .gh-contests-options { display: grid; gap: 7px; margin: 0 0 13px; padding: 0; border: 0; }
+.gh-root .gh-contests-option { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 11px; border: 1px solid #ddc89f; border-radius: 11px; background: #fffaf0; font-size: 14px; font-weight: 800; cursor: pointer; }
+.gh-root .gh-contests-option-selected { border-color: #548350; background: #e7f1d6; }
+.gh-root .gh-contests-option input { width: 18px; height: 18px; accent-color: #437851; }
+.gh-root .gh-contests-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.gh-root .gh-contests-results { display: grid; gap: 11px; margin-top: 14px; }
+.gh-root .gh-contests-result > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.gh-root .gh-contests-bar { height: 9px; margin-top: 4px; overflow: hidden; border-radius: 8px; background: #e7d7b5; }
+.gh-root .gh-contests-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #669850, #a8c66e); }
+.gh-root .gh-contests-results small { color: #776a54; }
+.gh-root .gh-contests-caption { display: grid; gap: 5px; margin: 0 0 12px; text-align: left; font-size: 12px; font-weight: 900; }
+.gh-root .gh-contests-caption input { min-height: 44px; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d5be90; border-radius: 10px; background: #fffdf5; color: #34291d; font: inherit; font-size: 14px; }
+
+.gh-root .gh-contests-info { display: block; }
+.gh-root .gh-contests-info summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.gh-root .gh-contests-info p { margin: 8px 0 0; }
+.gh-root .gh-contests-topic-art { width: 60px; height: 52px; flex: none; border-radius: 8px; background-position: center; background-size: cover; }
+.gh-root .gh-contests-topic-shelf { background-image: url('/greenhouse/room-fred.png'); }
+.gh-root .gh-contests-topic-jungle { background-image: url('/greenhouse/room-monti.png'); }
+.gh-root .gh-contests-topic-studio { background-image: url('/greenhouse/room-spike.png'); }
+

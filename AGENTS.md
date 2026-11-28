@@ -1,14 +1,15 @@
 # AGENTS.md — BLOOMVERSE
 
 ## Mission
-Build BLOOMVERSE: a mobile-first social game about real ornamental houseplants. The source of truth is `PRODUCT_SPEC.md`. P0 is a closed, 18+ beta, zero additional cash budget, no hardware and no paid APIs. Do not implement cannabis or regulated plant communities.
+Build BLOOMVERSE, a mobile-first social game about real ornamental houseplants. Use [PRODUCT_SPEC.md](PRODUCT_SPEC.md) for the baseline and [PRODUCT_SPEC_ADDENDUM_V1.1.md](PRODUCT_SPEC_ADDENDUM_V1.1.md) for the adopted update. The MVP is a closed 18+ beta with zero additional cash budget, no hardware and no paid APIs. Do not implement cannabis or regulated plant communities.
 
 ## Workflow
-- Read the spec and inspect the actual repository before changing code. Preserve existing working features.
-- Work in small vertical slices following section 15. Update `docs/PROGRESS.md` and decisions after every slice. Do not claim tests passed unless actually executed.
+- Read both specs, the [roadmap](docs/ROADMAP.md) and the [V1.1 audit](docs/V1_1_AUDIT.md). Verify current behavior in its owning source before changing it. Use [CODEX_UPDATE_PROMPT.md](CODEX_UPDATE_PROMPT.md) for the update workflow.
+- Complete verification of Web Push changes, then implement Care Streaks as the next MVP slice. Begin Social World after the MVP gates. Preserve working online and local features.
+- Work in small vertical slices following the baseline spec and roadmap. Update `docs/PROGRESS.md` and decisions after every slice. Report test results only for tests actually executed.
 - Write TypeScript strict, maintainable React, SQL migrations, unit/integration and end-to-end tests. Use existing package manager/lockfile; for a new repo choose npm. Prefer stable dependencies. Never commit `.env`, credentials, real user data or private photo URLs.
 - Do not create a paid account, buy a domain, enable billing, deploy to production, or publish real personal data without explicit approval. Local implementation must work even without external credentials. Clearly mark demo content and keep it out of production.
-- Do not overengineer: PWA + Supabase, original SVG characters, no native apps, 3D engine, AI, sensors, marketplace or payment integration in P0. Record assumptions, propose changes rather than silently expanding scope.
+- Retain the React/TypeScript/Vite PWA, self-hosted Supabase/Postgres, Node gateway and approved original character and room art. Keep native apps, a 3D engine, AI, sensors, a marketplace and payment integration out of the MVP. Record assumptions and propose scope changes explicitly.
 
 ## Non-negotiable product rules
 - Each character represents a real plant. Owner controls posts and visibility. Private by default.
@@ -18,7 +19,8 @@ Build BLOOMVERSE: a mobile-first social game about real ornamental houseplants. 
 - Original cozy botanical art; reference design principles only, no copied assets or mascots. English/Russian localization and accessible mobile UI.
 
 ## Security gates
-- All user data protected by RLS, server-side authorization and input validation. Test cross-account direct API access, concurrency, and role escalation. Service-role secrets server-only. Private photo bucket, safe bounded server-side re-encoding and EXIF removal, short-lived access URLs, explicit public consent and manual beta moderation.
+- Protect user data with RLS, server-side authorization and input validation. Apply server authority to all MVP progression and social mutations. Test cross-account direct API access, concurrency and role escalation. Keep service-role secrets server-only.
+- Keep photo storage private with authorized, revocable read access. Validate and bound server-side re-encoding, remove EXIF/GPS, require explicit sharing consent and manual beta moderation. If signed URLs are introduced, keep them short-lived.
 - No real users until critical privacy/security gates pass. Implement report/block/export/delete. Do not cache private photos or signed URLs in service worker. No fake security or unsupported claims.
 
 ## Definition of done
