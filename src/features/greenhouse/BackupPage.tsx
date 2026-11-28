@@ -69,7 +69,7 @@ export function BackupPage() {
     <p className="gh-backup-intro">Сохраните свой сад в файл или восстановите его из копии.</p>
     <section className="gh-backup-card" aria-labelledby="gh-backup-save-title">
       <div className="gh-backup-card-heading"><span><Download size={24} /></span><div><small>ВАШ САД</small><h2 id="gh-backup-save-title">Сохранить копию</h2></div></div>
-      <p>Файл содержит ваши растения, заметки и другие локальные данные. Заметки в файле не зашифрованы; храните его в безопасном месте.</p>
+      <p>Файл содержит ваши растения, заметки, фото и другие локальные данные. Заметки в файле не зашифрованы; храните его в безопасном месте.</p>
       {status !== 'ready' && status !== 'saved' && <p className="gh-backup-warning">В копию войдёт только сад из открытой сессии. Недоступные или повреждённые данные браузера в неё не включены.</p>}
       <button type="button" className="gh-backup-button" onClick={download}>Скачать копию</button>
     </section>
@@ -83,7 +83,7 @@ export function BackupPage() {
         <h3>Проверьте копию</h3>
         <p className="gh-backup-filename">Файл: {candidate.name}</p>
         <p>Дата копии: {new Date(candidate.preview.backup.exportedAt).toLocaleString('ru-RU')}</p>
-        <dl><div><dt>Растений</dt><dd>{counts.plants}</dd></div><div><dt>Заметок</dt><dd>{counts.notes}</dd></div><div><dt>Комментариев</dt><dd>{counts.comments}</dd></div></dl>
+        <dl><div><dt>Растений</dt><dd>{counts.plants}</dd></div><div><dt>Заметок</dt><dd>{counts.notes}</dd></div><div><dt>Комментариев</dt><dd>{counts.comments}</dd></div><div><dt>Фото</dt><dd>{counts.photos}</dd></div></dl>
         <p className="gh-backup-warning">Восстановление заменит текущий сад данными из копии, без объединения. При необходимости сначала скачайте копию текущего сада.</p>
         <label className="gh-backup-confirm"><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.currentTarget.checked)} /> <span>Заменить текущий сад данными из копии</span></label>
         <button type="button" className="gh-backup-button" disabled={!checked} onClick={restore}>Восстановить сад</button>

@@ -1,4 +1,5 @@
 import { greenhouseDecor, greenhousePlants, species, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
+import { photoCount, photoLimits, validPhotoCollection, validPhotoDraft, type GreenhousePhoto, type PhotoDraft, type PhotoSaveResult } from './greenhousePhotos';
 
 export const GREENHOUSE_STORAGE_KEY = 'bloomverse.greenhouse.v1';
 export const greenhouseLimits = { addedPlants: 24, notesPerPlant: 50, commentsPerPost: 50 } as const;
@@ -23,7 +24,7 @@ export type SoilResult = (typeof soilResults)[number];
 export type AddedPlant = Pick<GreenhousePlant, 'id' | 'name' | 'species' | 'sprite'>;
 
 export type GreenhouseSnapshot = {
-  version: 1;
+  version: 2;
   addedPlants: readonly AddedPlant[];
   favorites: readonly string[];
   growthNotes: Partial<Record<string, readonly GrowthNote[]>>;
@@ -33,7 +34,9 @@ export type GreenhouseSnapshot = {
   soil: Partial<Record<string, SoilResult>>;
   feed: FeedState;
   contest: ContestState;
+  photos: Partial<Record<string, readonly GreenhousePhoto[]>>;
 };
+type LegacySnapshot = Omit<GreenhouseSnapshot, 'version' | 'photos'> & { version: 1 };
 
 export type StorageStatus = 'ready' | 'saved' | 'invalid' | 'unsupported' | 'unavailable';
 type StorageView = { data: GreenhouseSnapshot; status: StorageStatus };
@@ -44,10 +47,10 @@ export type RestoreResult = 'restored' | 'conflict' | 'unavailable' | 'invalid';
 
 function initialSnapshot(): GreenhouseSnapshot {
   return {
-    version: 1,
+    version: 2,
     addedPlants: [], favorites: [...fixtureIds], growthNotes: {}, readMail: [], giftOpened: false, badges: {}, soil: {},
     feed: { liked: [], favorites: [], comments: { bella: [], monti: [] } },
-    contest: { entry: null, vote: null },
+    contest: { entry: null, vote: null }, photos: {},
   };
 }
 
@@ -95,9 +98,12 @@ function validFeedComments(value: unknown) {
     shaped(comment, ['author', 'text']) && textWithin(comment.author, 28) && textWithin(comment.text, 300));
 }
 
-export function validGreenhouseSnapshot(value: unknown): value is GreenhouseSnapshot {
-  if (!shaped(value, ['version', 'addedPlants', 'favorites', 'growthNotes', 'readMail', 'giftOpened', 'badges', 'soil', 'feed', 'contest'])
-    || value.version !== 1 || !Array.isArray(value.addedPlants) || value.addedPlants.length > greenhouseLimits.addedPlants
+const legacyFields = ['version', 'addedPlants', 'favorites', 'growthNotes', 'readMail', 'giftOpened', 'badges', 'soil', 'feed', 'contest'];
+const fieldsWithPhotos = [...legacyFields, 'photos'];
+
+function validSnapshotStructure(value: unknown, version: 1 | 2) {
+  if (!shaped(value, version === 1 ? legacyFields : fieldsWithPhotos)
+    || value.version !== version || !Array.isArray(value.addedPlants) || value.addedPlants.length > greenhouseLimits.addedPlants
     || !Array.from(value.addedPlants).every((plant, index) => shaped(plant, ['id', 'name', 'species', 'sprite'])
       && plant.id === addedPlantId(index) && textWithin(plant.name, 28) && oneOf(plant.species, species) && oneOf(plant.sprite, sprites))) return false;
 
@@ -106,7 +112,8 @@ export function validGreenhouseSnapshot(value: unknown): value is GreenhouseSnap
   if (!uniqueSelection(value.favorites, allIds) || !uniqueSelection(value.readMail, [0, 1]) || typeof value.giftOpened !== 'boolean'
     || !keyedByPlant(value.growthNotes, plantIds, validGrowthNotes)
     || !keyedByPlant(value.badges, plantIds, (badge) => badge === null || (oneOf(badge, decorations) && (badge !== 'moon' || value.giftOpened === true)))
-    || !keyedByPlant(value.soil, plantIds, (result) => oneOf(result, soilResults))) return false;
+    || !keyedByPlant(value.soil, plantIds, (result) => oneOf(result, soilResults))
+    || (version === 2 && !validPhotoCollection(value.photos, plantIds))) return false;
 
   const { feed, contest } = value;
   return shaped(feed, ['liked', 'favorites', 'comments']) && uniqueSelection(feed.liked, feedPostIds) && uniqueSelection(feed.favorites, feedPostIds)
@@ -114,6 +121,16 @@ export function validGreenhouseSnapshot(value: unknown): value is GreenhouseSnap
     && shaped(contest, ['entry', 'vote']) && (contest.vote === null || oneOf(contest.vote, contestTopics))
     && (contest.entry === null || (shaped(contest.entry, ['plantId', 'caption']) && typeof contest.entry.plantId === 'string'
       && plantIds.has(contest.entry.plantId) && textWithin(contest.entry.caption, 100)));
+}
+
+export function validGreenhouseSnapshot(value: unknown): value is GreenhouseSnapshot {
+  return validSnapshotStructure(value, 2);
+}
+
+export function normalizeGreenhouseSnapshot(value: unknown, version: 1 | 2): GreenhouseSnapshot | null {
+  if (version === 2) return validGreenhouseSnapshot(value) ? value : null;
+  if (!validSnapshotStructure(value, 1)) return null;
+  return { ...(value as LegacySnapshot), version: 2, photos: {} };
 }
 
 export function serializeGreenhouseSnapshot(value: unknown): string | null {
@@ -132,9 +149,10 @@ function decodeSnapshot(raw: string | null): DecodedSnapshot {
   try {
     const value: unknown = JSON.parse(raw);
     if (!isObject(value)) return { status: 'invalid' };
-    if (Number.isInteger(value.version) && value.version !== 1) return { status: 'unsupported' };
-    if (!validGreenhouseSnapshot(value)) return { status: 'invalid' };
-    return { data: value, status: 'saved' };
+    const { version } = value;
+    if (version !== 1 && version !== 2) return { status: Number.isInteger(version) ? 'unsupported' : 'invalid' };
+    const data = normalizeGreenhouseSnapshot(value, version);
+    return data ? { data, status: 'saved' } : { status: 'invalid' };
   } catch {
     return { status: 'invalid' };
   }
@@ -171,6 +189,22 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
     listeners.forEach((listener) => listener());
   }
 
+  function commitReplacement(data: GreenhouseSnapshot, expectedRaw: string | null | undefined): RestoreResult {
+    const saved = serializeGreenhouseSnapshot(data);
+    if (saved === null) return 'invalid';
+    try {
+      const storage = getStorage();
+      if (storage.getItem(GREENHOUSE_STORAGE_KEY) !== expectedRaw) return 'conflict';
+      storage.setItem(GREENHOUSE_STORAGE_KEY, saved);
+    } catch {
+      return 'unavailable';
+    }
+    lastRaw = saved;
+    view = { data, status: 'saved' };
+    publish();
+    return 'restored';
+  }
+
   synchronize();
 
   return {
@@ -194,21 +228,20 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
     },
     restore(data: GreenhouseSnapshot, checkpoint: RestoreCheckpoint): RestoreResult {
       if (checkpoint.view !== view) return 'conflict';
-      const saved = serializeGreenhouseSnapshot(data);
-      if (saved === null) return 'invalid';
-
-      try {
-        const storage = getStorage();
-        if (storage.getItem(GREENHOUSE_STORAGE_KEY) !== checkpoint.raw) return 'conflict';
-        storage.setItem(GREENHOUSE_STORAGE_KEY, saved);
-      } catch {
-        return 'unavailable';
-      }
-
-      lastRaw = saved;
-      view = { data, status: 'saved' };
-      publish();
-      return 'restored';
+      return commitReplacement(data, checkpoint.raw);
+    },
+    savePhoto(plantId: string, draft: PhotoDraft): PhotoSaveResult {
+      if (!validPhotoDraft(draft)) return 'invalid';
+      if (synchronize()) publish();
+      const { data } = view;
+      if (!writable()) return 'unavailable';
+      if (!hasGreenhousePlant(data, plantId)) return 'missing-plant';
+      const count = photoCount(data.photos);
+      if (count >= photoLimits.total) return 'limit';
+      const photo: GreenhousePhoto = { ...draft, id: `photo-${count + 1}` };
+      const saved = commitReplacement({ ...data, photos: { ...data.photos, [plantId]: [...(data.photos[plantId] ?? []), photo] } }, lastRaw);
+      if (saved === 'restored') return 'saved';
+      return saved === 'invalid' ? 'limit' : saved;
     },
     update(change: (current: GreenhouseSnapshot) => GreenhouseSnapshot) {
       const refreshed = synchronize();

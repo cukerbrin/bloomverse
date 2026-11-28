@@ -12,6 +12,7 @@ import { GreenhouseFeed } from './FeedPage';
 import { GreenhouseContests } from './ContestPage';
 import { PlantProfile } from './PlantProfile';
 import { BackupPage } from './BackupPage';
+import { PhotoHistoryPage } from './PhotoHistoryPage';
 import { addedPlantId, greenhouseLimits, hasGreenhousePlant, type GreenhouseSnapshot, type SoilResult, type StorageStatus } from './greenhouseStorage';
 import { updateGreenhouseStorage, useGreenhouseStorage } from './useGreenhouseStorage';
 import './greenhouse.css';
@@ -192,18 +193,19 @@ export default function GreenhouseHome() {
   const section = useMatch('/greenhouse/:section')?.params.section;
   const roomId = useMatch('/greenhouse/plant/:plantId')?.params.plantId;
   const profileId = useMatch('/greenhouse/profile/:plantId')?.params.plantId;
+  const photoId = useMatch('/greenhouse/photos/:plantId')?.params.plantId;
   const baseRoute = useMatch('/greenhouse');
   const { data, status } = useGreenhouseStorage();
   const plants: readonly GreenhousePlant[] = [...greenhousePlants, ...data.addedPlants.map((item) => ({ ...item, level: 1, experience: 0, happiness: 50 }))];
   const isRoom = Boolean(baseRoute || roomId);
-  const page = isRoom ? 'room' : profileId ? 'profile' : section;
+  const page = isRoom ? 'room' : profileId ? 'profile' : photoId ? 'photos' : section;
   const locationPlant: unknown = location.state?.plantId;
-  const routePlantId = roomId ?? profileId;
+  const routePlantId = roomId ?? profileId ?? photoId;
   const activeId = baseRoute ? 'fred' : routePlantId ?? (typeof locationPlant === 'string' ? locationPlant : 'fred');
   const plant = plants.find(({ id }) => id === activeId) ?? greenhousePlants[0];
   const game = useGreenhouse(plant.id, data);
   const storageError = status === 'ready' || status === 'saved' ? undefined : storageMessages[status];
-  const validPage = page === 'garden' || page === 'feed' || page === 'ranking' || page === 'contests' || page === 'backup' || page === 'room' || Boolean(profileId);
+  const validPage = page === 'garden' || page === 'feed' || page === 'ranking' || page === 'contests' || page === 'backup' || page === 'photos' || page === 'room' || Boolean(profileId);
 
   if (!validPage || (routePlantId && !plants.some(({ id }) => id === routePlantId))) return <Navigate to="/greenhouse/garden" replace />;
 
@@ -223,6 +225,7 @@ export default function GreenhouseHome() {
       <div className="gh-screen gh-screen-contests" hidden={page !== 'contests'}><GreenhouseContests plant={plant} plants={plants} contest={data.contest}
         join={(caption) => updatePlant(plant.id, (current) => current.contest.entry ? current : { ...current, contest: { ...current.contest, entry: { plantId: plant.id, caption } } })}
         voteFor={(vote) => updateGreenhouseStorage((current) => current.contest.vote ? current : { ...current, contest: { ...current.contest, vote } })} /></div>
+      {page === 'photos' && <div key={plant.id} className="gh-screen gh-screen-photos"><PhotoHistoryPage plant={plant} /></div>}
       {page === 'backup' && <div className="gh-screen gh-screen-backup"><BackupPage /></div>}
       {page === 'ranking' && <div className="gh-screen gh-screen-ranking"><GreenhouseRanking /></div>}
       {page === 'profile' && <div key={plant.id} className="gh-screen gh-screen-profile">

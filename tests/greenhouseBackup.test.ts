@@ -33,8 +33,8 @@ describe('greenhouse backup files', () => {
     if (!file.ok) throw new Error(file.error);
     const parsed = parseGreenhouseBackup(file.text);
     if (!parsed.ok) throw new Error(parsed.error);
-    expect(parsed.backup).toEqual({ format: GREENHOUSE_BACKUP_FORMAT, version: 1, exportedAt, snapshot: source });
-    expect(summarizeGreenhouseBackup(parsed.backup.snapshot)).toEqual({ plants: 5, addedPlants: 1, notes: 1, comments: 1 });
+    expect(parsed.backup).toEqual({ format: GREENHOUSE_BACKUP_FORMAT, version: 2, exportedAt, snapshot: source });
+    expect(summarizeGreenhouseBackup(parsed.backup.snapshot)).toEqual({ plants: 5, addedPlants: 1, notes: 1, comments: 1, photos: 0 });
 
     const storage = memoryStorage();
     const destination = createGreenhouseStore(() => storage);
@@ -46,18 +46,36 @@ describe('greenhouse backup files', () => {
   });
 
   it('rejects wrong formats, versions, metadata and invalid snapshot references', () => {
-    const header = { format: GREENHOUSE_BACKUP_FORMAT, version: 1, exportedAt };
+    const header = { format: GREENHOUSE_BACKUP_FORMAT, version: 2, exportedAt };
     const snapshot = exampleSnapshot();
     const parse = (fields: Record<string, unknown>) => parseGreenhouseBackup(JSON.stringify({ ...header, snapshot, ...fields }));
 
     expect(parseGreenhouseBackup('{unfinished')).toEqual({ ok: false, error: 'malformed' });
     expect(parseGreenhouseBackup(JSON.stringify(snapshot))).toEqual({ ok: false, error: 'wrong-format' });
     expect(parse({ format: 'foreign' })).toEqual({ ok: false, error: 'wrong-format' });
-    expect(parse({ version: 2 })).toEqual({ ok: false, error: 'unsupported' });
+    expect(parse({ version: 3 })).toEqual({ ok: false, error: 'unsupported' });
     expect(parse({ exportedAt: '2026-02-30T16:04:58.107Z' })).toEqual({ ok: false, error: 'malformed' });
     expect(parse({ unexpected: 'extra metadata' })).toEqual({ ok: false, error: 'malformed' });
     expect(parse({ snapshot: { ...snapshot, favorites: ['unknown'] } })).toEqual({ ok: false, error: 'invalid-snapshot' });
-    expect(parse({ snapshot: { ...snapshot, version: 2 } })).toEqual({ ok: false, error: 'invalid-snapshot' });
+    expect(parse({ snapshot: { ...snapshot, version: 1 } })).toEqual({ ok: false, error: 'invalid-snapshot' });
+  });
+
+  it('loads and restores the original v1 format without dropping old garden fields', () => {
+    const source = exampleSnapshot();
+    const v1Bytes = JSON.stringify({ ...source, version: 1, photos: undefined });
+    const legacy = memoryStorage(v1Bytes);
+    const migrated = createGreenhouseStore(() => legacy);
+    expect(migrated.getSnapshot()).toEqual({ status: 'saved', data: source });
+    expect(legacy.getItem()).toBe(v1Bytes);
+    expect(legacy.setItem).not.toHaveBeenCalled();
+
+    const parsed = parseGreenhouseBackup(JSON.stringify({ format: GREENHOUSE_BACKUP_FORMAT, version: 1, exportedAt, snapshot: JSON.parse(v1Bytes) }));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.backup.version).toBe(1);
+    const target = createGreenhouseStore(() => legacy);
+    expect(target.restore(parsed.backup.snapshot, target.captureRestoreCheckpoint())).toBe('restored');
+    expect(target.getSnapshot().data).toEqual(source);
+    expect(JSON.parse(legacy.getItem()!).version).toBe(2);
   });
 
   it('checks the UTF-8 byte limit rather than counting Unicode as single bytes', () => {
