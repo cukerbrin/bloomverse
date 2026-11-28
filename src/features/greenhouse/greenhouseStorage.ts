@@ -1,12 +1,15 @@
 import { greenhouseDecor, greenhousePlants, species, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
 import { photoCount, photoLimits, sameGreenhousePhoto, validPhotoCollection, validPhotoDraft, validPhotoMetadata, type GreenhousePhoto, type PhotoDraft, type PhotoEditResult, type PhotoMetadata, type PhotoRemovalResult, type PhotoSaveResult, type PhotoUndoToken } from './greenhousePhotos';
+import { initialGreenhouseSocial, isGreenhousePeerBlocked, isGreenhousePeerId, socialLimits, socialThreadKey, updateGreenhousePeerSelection, validGreenhouseMessageId, validGreenhouseMessageText, validGreenhouseSocial, type GreenhousePeerId, type SocialActionResult, type SocialState } from './greenhouseSocial';
 
 export const GREENHOUSE_STORAGE_KEY = 'bloomverse.greenhouse.v1';
+export const GREENHOUSE_SNAPSHOT_VERSION = 3;
 export const greenhouseLimits = { addedPlants: 24, notesPerPlant: 50, commentsPerPost: 50 } as const;
 const maxStoredLength = 3_000_000;
 
 export const growthKinds = ['note', 'leaf', 'bloom'] as const;
-export const feedPostIds = ['bella', 'monti'] as const;
+const legacyFeedPostIds = ['bella', 'monti'] as const;
+export const feedPostIds = [...legacyFeedPostIds, 'spike'] as const;
 export const contestTopics = ['shelf', 'jungle', 'studio'] as const;
 const soilResults = ['damp', 'dry'] as const;
 const sprites = greenhousePlants.map((plant) => plant.sprite);
@@ -24,7 +27,7 @@ export type SoilResult = (typeof soilResults)[number];
 export type AddedPlant = Pick<GreenhousePlant, 'id' | 'name' | 'species' | 'sprite'>;
 
 export type GreenhouseSnapshot = {
-  version: 2;
+  version: typeof GREENHOUSE_SNAPSHOT_VERSION;
   addedPlants: readonly AddedPlant[];
   favorites: readonly string[];
   growthNotes: Partial<Record<string, readonly GrowthNote[]>>;
@@ -35,8 +38,14 @@ export type GreenhouseSnapshot = {
   feed: FeedState;
   contest: ContestState;
   photos: Partial<Record<string, readonly GreenhousePhoto[]>>;
+  social: SocialState;
 };
-type LegacySnapshot = Omit<GreenhouseSnapshot, 'version' | 'photos'> & { version: 1 };
+export type SnapshotVersion = 1 | 2 | typeof GREENHOUSE_SNAPSHOT_VERSION;
+type LegacySnapshot = Omit<GreenhouseSnapshot, 'version' | 'photos' | 'feed' | 'social'> & {
+  version: 1 | 2;
+  photos?: GreenhouseSnapshot['photos'];
+  feed: Omit<FeedState, 'comments'> & { comments: Record<(typeof legacyFeedPostIds)[number], readonly FeedComment[]> };
+};
 
 export type StorageStatus = 'ready' | 'saved' | 'invalid' | 'unsupported' | 'unavailable';
 type StorageView = { data: GreenhouseSnapshot; status: StorageStatus };
@@ -48,10 +57,10 @@ type PhotoAlbumTransaction = { data: GreenhouseSnapshot; plant: AddedPlant; albu
 
 function initialSnapshot(): GreenhouseSnapshot {
   return {
-    version: 2,
+    version: GREENHOUSE_SNAPSHOT_VERSION,
     addedPlants: [], favorites: [...fixtureIds], growthNotes: {}, readMail: [], giftOpened: false, badges: {}, soil: {},
-    feed: { liked: [], favorites: [], comments: { bella: [], monti: [] } },
-    contest: { entry: null, vote: null }, photos: {},
+    feed: { liked: [], favorites: [], comments: { bella: [], monti: [], spike: [] } },
+    contest: { entry: null, vote: null }, photos: {}, social: initialGreenhouseSocial(),
   };
 }
 
@@ -87,9 +96,13 @@ export function hasGreenhousePlant(snapshot: GreenhouseSnapshot, id: string) {
   return fixtureIds.includes(id) || snapshot.addedPlants.some((plant) => plant.id === id);
 }
 
-function newPhotoId() {
+function findGreenhousePlant(snapshot: GreenhouseSnapshot, id: string) {
+  return greenhousePlants.find((plant) => plant.id === id) ?? snapshot.addedPlants.find((plant) => plant.id === id);
+}
+
+function randomEntryId(prefix: 'photo' | 'message') {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return `photo-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+  return `${prefix}-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
 function hasPhotoId(snapshot: GreenhouseSnapshot, photoId: string) {
@@ -117,9 +130,15 @@ function validFeedComments(value: unknown) {
 
 const legacyFields = ['version', 'addedPlants', 'favorites', 'growthNotes', 'readMail', 'giftOpened', 'badges', 'soil', 'feed', 'contest'];
 const fieldsWithPhotos = [...legacyFields, 'photos'];
+const snapshotFields = [...fieldsWithPhotos, 'social'];
 
-function validSnapshotStructure(value: unknown, version: 1 | 2) {
-  if (!shaped(value, version === 1 ? legacyFields : fieldsWithPhotos)
+export function isSnapshotVersion(value: unknown): value is SnapshotVersion {
+  return value === 1 || value === 2 || value === GREENHOUSE_SNAPSHOT_VERSION;
+}
+
+function validSnapshotStructure(value: unknown, version: SnapshotVersion) {
+  const fields = version === 1 ? legacyFields : version === 2 ? fieldsWithPhotos : snapshotFields;
+  if (!shaped(value, fields)
     || value.version !== version || !Array.isArray(value.addedPlants) || value.addedPlants.length > greenhouseLimits.addedPlants
     || !Array.from(value.addedPlants).every((plant, index) => shaped(plant, ['id', 'name', 'species', 'sprite'])
       && plant.id === addedPlantId(index) && textWithin(plant.name, 28) && oneOf(plant.species, species) && oneOf(plant.sprite, sprites))) return false;
@@ -130,24 +149,30 @@ function validSnapshotStructure(value: unknown, version: 1 | 2) {
     || !keyedByPlant(value.growthNotes, plantIds, validGrowthNotes)
     || !keyedByPlant(value.badges, plantIds, (badge) => badge === null || (oneOf(badge, decorations) && (badge !== 'moon' || value.giftOpened === true)))
     || !keyedByPlant(value.soil, plantIds, (result) => oneOf(result, soilResults))
-    || (version === 2 && !validPhotoCollection(value.photos, plantIds))) return false;
+    || (version >= 2 && !validPhotoCollection(value.photos, plantIds))
+    || (version === GREENHOUSE_SNAPSHOT_VERSION && !validGreenhouseSocial(value.social, plantIds))) return false;
 
   const { feed, contest } = value;
-  return shaped(feed, ['liked', 'favorites', 'comments']) && uniqueSelection(feed.liked, feedPostIds) && uniqueSelection(feed.favorites, feedPostIds)
-    && shaped(feed.comments, feedPostIds) && feedPostIds.every((id) => validFeedComments((feed.comments as Record<string, unknown>)[id]))
+  const postIds = version === GREENHOUSE_SNAPSHOT_VERSION ? feedPostIds : legacyFeedPostIds;
+  return shaped(feed, ['liked', 'favorites', 'comments']) && uniqueSelection(feed.liked, postIds) && uniqueSelection(feed.favorites, postIds)
+    && shaped(feed.comments, postIds) && postIds.every((id) => validFeedComments((feed.comments as Record<string, unknown>)[id]))
     && shaped(contest, ['entry', 'vote']) && (contest.vote === null || oneOf(contest.vote, contestTopics))
     && (contest.entry === null || (shaped(contest.entry, ['plantId', 'caption']) && typeof contest.entry.plantId === 'string'
       && plantIds.has(contest.entry.plantId) && textWithin(contest.entry.caption, 100)));
 }
 
 export function validGreenhouseSnapshot(value: unknown): value is GreenhouseSnapshot {
-  return validSnapshotStructure(value, 2);
+  return validSnapshotStructure(value, GREENHOUSE_SNAPSHOT_VERSION);
 }
 
-export function normalizeGreenhouseSnapshot(value: unknown, version: 1 | 2): GreenhouseSnapshot | null {
-  if (version === 2) return validGreenhouseSnapshot(value) ? value : null;
-  if (!validSnapshotStructure(value, 1)) return null;
-  return { ...(value as LegacySnapshot), version: 2, photos: {} };
+export function normalizeGreenhouseSnapshot(value: unknown, version: SnapshotVersion): GreenhouseSnapshot | null {
+  if (version === GREENHOUSE_SNAPSHOT_VERSION) return validGreenhouseSnapshot(value) ? value : null;
+  if (!validSnapshotStructure(value, version)) return null;
+  const legacy = value as LegacySnapshot;
+  return {
+    ...legacy, version: GREENHOUSE_SNAPSHOT_VERSION, photos: legacy.photos ?? {}, social: initialGreenhouseSocial(),
+    feed: { ...legacy.feed, comments: { ...legacy.feed.comments, spike: [] } },
+  };
 }
 
 export function serializeGreenhouseSnapshot(value: unknown): string | null {
@@ -167,7 +192,7 @@ function decodeSnapshot(raw: string | null): DecodedSnapshot {
     const value: unknown = JSON.parse(raw);
     if (!isObject(value)) return { status: 'invalid' };
     const { version } = value;
-    if (version !== 1 && version !== 2) return { status: Number.isInteger(version) ? 'unsupported' : 'invalid' };
+    if (!isSnapshotVersion(version)) return { status: Number.isInteger(version) ? 'unsupported' : 'invalid' };
     const data = normalizeGreenhouseSnapshot(value, version);
     return data ? { data, status: 'saved' } : { status: 'invalid' };
   } catch {
@@ -227,7 +252,7 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
     if (synchronize()) publish();
     if (!writable()) return { error: 'unavailable' };
     const { data } = view;
-    const plant = greenhousePlants.find((item) => item.id === plantId) ?? data.addedPlants.find((item) => item.id === plantId);
+    const plant = findGreenhousePlant(data, plantId);
     if (!plant) return { error: 'missing-plant' };
     return { data, plant, album: data.photos[plantId] ?? [], raw: lastRaw };
   }
@@ -236,6 +261,31 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
     const { data, plant, raw } = transaction;
     const result = commitReplacement({ ...data, photos: { ...data.photos, [plant.id]: album } }, raw);
     return result === 'restored' ? 'saved' : result;
+  }
+
+  function commitActorChange(actorId: string, change: (data: GreenhouseSnapshot, actor: AddedPlant) => GreenhouseSnapshot | SocialActionResult, expectedActor?: AddedPlant): SocialActionResult {
+    if (synchronize()) publish();
+    if (!writable()) return 'unavailable';
+    const { data } = view;
+    const actor = findGreenhousePlant(data, actorId);
+    if (expectedActor && (!actor || actor.id !== expectedActor.id || actor.name !== expectedActor.name
+      || actor.species !== expectedActor.species || actor.sprite !== expectedActor.sprite)) return 'conflict';
+    if (!actor) return 'invalid';
+    const next = change(data, actor);
+    if (typeof next === 'string') return next;
+    if (next === data) return 'saved';
+    const result = commitReplacement(next, lastRaw);
+    if (result === 'restored') return 'saved';
+    return result === 'invalid' ? 'limit' : result;
+  }
+
+  function commitSocialChange(actorId: string, peerId: GreenhousePeerId, change: (social: SocialState) => SocialState | SocialActionResult, expectedActor?: AddedPlant): SocialActionResult {
+    if (!isGreenhousePeerId(peerId) || peerId === actorId) return 'invalid';
+    return commitActorChange(actorId, (data) => {
+      const social = change(data.social);
+      if (typeof social === 'string') return social;
+      return social === data.social ? data : { ...data, social };
+    }, expectedActor);
   }
 
   synchronize();
@@ -268,7 +318,7 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
       const transaction = beginPhotoChange(plantId);
       if ('error' in transaction) return transaction.error;
       if (photoCount(transaction.data.photos) >= photoLimits.total) return 'limit';
-      const id = newPhotoId();
+      const id = randomEntryId('photo');
       if (hasPhotoId(transaction.data, id)) return 'conflict';
       const saved = commitPhotoAlbum(transaction, [...transaction.album, { ...draft, id }]);
       return saved === 'invalid' ? 'limit' : saved;
@@ -311,6 +361,56 @@ export function createGreenhouseStore(getStorage: () => StorageAccess) {
       const status = commitPhotoAlbum(transaction, [...album.slice(0, index), token.photo, ...album.slice(index)]);
       if (status === 'saved') pendingPhotoUndos.delete(token);
       return status === 'invalid' ? 'limit' : status;
+    },
+    setFollowing(actorId: string, peerId: GreenhousePeerId, selected: boolean): SocialActionResult {
+      if (typeof selected !== 'boolean') return 'invalid';
+      return commitSocialChange(actorId, peerId, (social) => {
+        if (selected && isGreenhousePeerBlocked(social, actorId, peerId)) return 'invalid';
+        const following = updateGreenhousePeerSelection(social.following, actorId, peerId, selected);
+        return following === social.following ? social : { ...social, following };
+      });
+    },
+    setBlocked(actorId: string, peerId: GreenhousePeerId, selected: boolean): SocialActionResult {
+      if (typeof selected !== 'boolean') return 'invalid';
+      return commitSocialChange(actorId, peerId, (social) => {
+        const blocked = updateGreenhousePeerSelection(social.blocked, actorId, peerId, selected);
+        if (blocked === social.blocked) return social;
+        const following = selected ? updateGreenhousePeerSelection(social.following, actorId, peerId, false) : social.following;
+        return { ...social, following, blocked };
+      });
+    },
+    sendMessage(actorId: string, peerId: GreenhousePeerId, message: string, expectedActor?: AddedPlant): SocialActionResult {
+      const text = typeof message === 'string' ? message.trim() : '';
+      if (!validGreenhouseMessageText(text)) return 'invalid';
+      return commitSocialChange(actorId, peerId, (social) => {
+        if (isGreenhousePeerBlocked(social, actorId, peerId)) return 'invalid';
+        const key = socialThreadKey(actorId, peerId);
+        const thread = social.threads[key] ?? [];
+        if (thread.length >= socialLimits.messagesPerThread) return 'limit';
+        const id = randomEntryId('message');
+        if (thread.some((entry) => entry.id === id)) return 'conflict';
+        return { ...social, threads: { ...social.threads, [key]: [...thread, { id, text, createdAt: Date.now() }] } };
+      }, expectedActor);
+    },
+    deleteMessage(actorId: string, peerId: GreenhousePeerId, id: string): SocialActionResult {
+      if (!validGreenhouseMessageId(id)) return 'invalid';
+      return commitSocialChange(actorId, peerId, (social) => {
+        const key = socialThreadKey(actorId, peerId);
+        const thread = social.threads[key] ?? [];
+        const next = thread.filter((entry) => entry.id !== id);
+        return next.length === thread.length ? 'invalid' : { ...social, threads: { ...social.threads, [key]: next } };
+      });
+    },
+    addFeedComment(actorId: string, postId: FeedPostId, comment: string, expectedActor?: AddedPlant): SocialActionResult {
+      const text = typeof comment === 'string' ? comment.trim() : '';
+      if (!oneOf(postId, feedPostIds) || !textWithin(text, 300)) return 'invalid';
+      return commitActorChange(actorId, (data, actor) => {
+        if (isGreenhousePeerBlocked(data.social, actorId, postId)) return 'invalid';
+        const { feed } = data;
+        const thread = feed.comments[postId];
+        if (thread.length >= greenhouseLimits.commentsPerPost) return 'limit';
+        return { ...data, feed: { ...feed, comments: { ...feed.comments, [postId]: [...thread, { author: actor.name, text }] } } };
+      }, expectedActor);
     },
     update(change: (current: GreenhouseSnapshot) => GreenhouseSnapshot) {
       const refreshed = synchronize();

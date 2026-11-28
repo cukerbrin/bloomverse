@@ -13,6 +13,11 @@ export const saveGreenhousePhoto = store.savePhoto;
 export const updateGreenhousePhotoMetadata = store.updatePhotoMetadata;
 export const deleteGreenhousePhoto = store.deletePhoto;
 export const undoGreenhousePhotoDeletion = store.undoPhotoDeletion;
+export const setGreenhouseFollowing = store.setFollowing;
+export const setGreenhouseBlocked = store.setBlocked;
+export const sendGreenhouseMessage = store.sendMessage;
+export const deleteGreenhouseMessage = store.deleteMessage;
+export const addGreenhouseFeedComment = store.addFeedComment;
 
 export type GreenhouseRestorePreview = { readonly backup: GreenhouseBackup; readonly checkpoint: RestoreCheckpoint };
 

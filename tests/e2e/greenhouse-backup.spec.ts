@@ -76,7 +76,8 @@ test('an invalid file clears the preview without changing the current garden', a
   await page.getByRole('button', { name: 'Сохранить запись', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const raw = await page.evaluate(storageKey => localStorage.getItem(storageKey), key);
-  const file = { name: 'garden.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'bloomverse.greenhouse.backup', version: 2, exportedAt: '2026-11-28T12:00:00.000Z', snapshot: JSON.parse(raw!) })) };
+  const snapshot = JSON.parse(raw!);
+  const file = { name: 'garden.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'bloomverse.greenhouse.backup', version: snapshot.version, exportedAt: '2026-11-28T12:00:00.000Z', snapshot })) };
   await page.getByRole('link', { name: 'Резервная копия', exact: true }).click();
   await page.getByLabel('Выбрать файл копии', { exact: true }).setInputFiles(file);
   await page.getByRole('checkbox', { name: consent, exact: true }).check();
@@ -99,7 +100,7 @@ test('a failed restore preserves the current garden in memory and storage', asyn
   const snapshot = JSON.parse(raw!);
   snapshot.growthNotes.fred[0].text = 'Текст из новой копии';
   await page.getByRole('link', { name: 'Резервная копия', exact: true }).click();
-  await page.getByLabel('Выбрать файл копии', { exact: true }).setInputFiles({ name: 'replacement.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'bloomverse.greenhouse.backup', version: 2, exportedAt: '2026-11-28T12:00:00.000Z', snapshot })) });
+  await page.getByLabel('Выбрать файл копии', { exact: true }).setInputFiles({ name: 'replacement.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'bloomverse.greenhouse.backup', version: snapshot.version, exportedAt: '2026-11-28T12:00:00.000Z', snapshot })) });
   await page.getByRole('checkbox', { name: consent, exact: true }).check();
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Test storage full', 'QuotaExceededError'); }; });
   await page.getByRole('button', { name: 'Восстановить сад', exact: true }).click();

@@ -32,4 +32,14 @@
 .gh-root .gh-feed-comment-form textarea { width: 100%; box-sizing: border-box; padding: 10px; resize: vertical; border: 1px solid #c5b38e; border-radius: 10px; background: #fffefa; color: #30271c; font: inherit; font-weight: 400; }
 .gh-root .gh-feed-comment-form button { min-height: 44px; border: 0; border-radius: 11px; background: #285d42; color: white; font: inherit; cursor: pointer; }
 .gh-root .gh-feed-comment-form button:disabled { opacity: .5; cursor: default; }
+.gh-root .gh-feed-social-links { display: flex; gap: 8px; margin-bottom: 12px; }
+.gh-root .gh-feed-social-links a { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1; min-height: 44px; padding: 6px; border: 1px solid #e1c17b; border-radius: 14px; background: linear-gradient(#ffedbc, #edcb87); color: #3c492c; text-decoration: none; font-size: 13px; font-weight: 900; box-shadow: 0 3px 0 #997a3e; }
+.gh-root .gh-feed-demo { color: #fff0ce; text-align: center; font-size: 12px; }
+.gh-root .gh-feed-peer { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; color: inherit; text-decoration: none; }
+.gh-root .gh-feed-follow { flex-shrink: 0; min-height: 44px; max-width: 115px; padding: 6px 8px; border: 1px solid #b8c799; border-radius: 12px; background: #e6efd7; color: #31583e; font: 900 12px Nunito, sans-serif; cursor: pointer; }
+.gh-root .gh-feed-follow[aria-pressed=true] { background: #315e46; color: #fff2cd; }
+.gh-root .gh-feed-picture-spike { background: #567644 var(--gh-environment) center / cover no-repeat; }
+.gh-root .gh-feed-picture-spike img { object-fit: contain; object-position: center bottom; filter: drop-shadow(0 5px 5px #17311b80); }
+.gh-root .gh-feed-empty a { min-height: 44px; display: inline-flex; align-items: center; color: #285d42; font-weight: 900; }
+.gh-root .gh-feed-error { padding: 10px; border-radius: 10px; color: #803b25; background: #ffead8; }
 

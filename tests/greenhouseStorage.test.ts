@@ -22,7 +22,7 @@ describe('greenhouse local storage', () => {
       favorites: ['fred', id],
       growthNotes: { [id]: [{ id: 1, kind: 'leaf', text: 'Появился новый лист.', createdAt: 1_800_000_000_000 }] },
       readMail: [0], giftOpened: true, badges: { [id]: 'moon' }, soil: { [id]: 'damp' },
-      feed: { liked: ['bella'], favorites: ['monti'], comments: { bella: [{ author: 'Мирт', text: 'Как уютно!' }], monti: [] } },
+      feed: { liked: ['bella'], favorites: ['monti'], comments: { bella: [{ author: 'Мирт', text: 'Как уютно!' }], monti: [], spike: [] } },
       contest: { entry: { plantId: id, caption: 'Мой подоконник' }, vote: 'jungle' },
     }));
 

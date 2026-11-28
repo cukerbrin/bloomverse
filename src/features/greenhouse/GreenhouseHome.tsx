@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bell, ChevronLeft, ChevronRight, Crown, House, Newspaper, Plus, Trophy, UserRound, X } from 'lucide-react';
-import { Link, Navigate, useLocation, useMatch } from 'react-router-dom';
+import { Link, Navigate, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/cyrillic-700.css';
 import '@fontsource/nunito/latin-900.css';
@@ -13,6 +13,7 @@ import { GreenhouseContests } from './ContestPage';
 import { PlantProfile } from './PlantProfile';
 import { BackupPage } from './BackupPage';
 import { PhotoHistoryPage } from './PhotoHistoryPage';
+import { SocialFriends, SocialFriend, SocialMessages } from './SocialPages';
 import { addedPlantId, greenhouseLimits, hasGreenhousePlant, type GreenhouseSnapshot, type SoilResult, type StorageStatus } from './greenhouseStorage';
 import { updateGreenhouseStorage, useGreenhouseStorage } from './useGreenhouseStorage';
 import './greenhouse.css';
@@ -114,6 +115,7 @@ function GreenhouseDialog({ game, panel, plant, storageError }: { game: Greenhou
         <p className="gh-dialog-note">Отметка осмотра не означает, что нужно поливать.</p>
       </>}
       {panel === 'mail' && <>
+        <Link className="gh-dialog-button" to="/greenhouse/messages" state={{ plantId: plant.id }} onClick={() => game.setPanel(null)}>Перейти к сообщениям</Link>
         <div className="gh-message-list">{mail.map((letter, index) => <details key={letter.subject} className="gh-dialog-card" onToggle={(event) => { if (event.currentTarget.open) game.markRead(index); }}>
           <summary><span className={`gh-avatar gh-ranking-avatar gh-plant-card-${letter.sprite}`}><img src={`/greenhouse/${letter.sprite}.png`} alt="" /></span><span><strong>{letter.subject}</strong><small>{letter.sender}</small></span>{!game.read.includes(index) && <span className="gh-message-new">Новое</span>}</summary>
           <p>{letter.body}</p>
@@ -137,6 +139,7 @@ function GreenhouseDialog({ game, panel, plant, storageError }: { game: Greenhou
 }
 
 function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: GreenhousePlant; linked: boolean }) {
+  const navigate = useNavigate();
   const unread = mail.length - game.read.length;
   const isFred = plant.id === 'fred';
   const replyIndex = game.greetings % replies.length;
@@ -173,7 +176,7 @@ function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: Gree
           <div className="gh-happiness" role="group" aria-label={`Счастье в игре ${plant.happiness} процентов`}><GreenhouseIcon name="heart" /><span>Счастье</span><strong>{plant.happiness}%</strong><small>в игре</small></div>
         </div>
         <div className="gh-actions">
-          {actions.map(({ panel, label, icon }) => <button key={panel} type="button" className="gh-action gh-press" aria-label={panel === 'mail' && unread > 0 ? `Почта, непрочитанных: ${unread}` : label} onClick={() => game.setPanel(panel)}>
+          {actions.map(({ panel, label, icon }) => <button key={panel} type="button" className="gh-action gh-press" aria-label={panel === 'mail' && unread > 0 ? `Почта, непрочитанных: ${unread}` : label} onClick={() => panel === 'friends' ? navigate('/greenhouse/friends', { state: { plantId: plant.id } }) : game.setPanel(panel)}>
             <span className="gh-action-art"><GreenhouseIcon name={icon} />{panel === 'mail' && unread > 0 && <span className="gh-unread" aria-hidden="true">{unread}</span>}{panel === 'care' && game.soil && <span className="gh-checked" aria-hidden="true">✓</span>}</span>
             <span>{label}</span>
           </button>)}
@@ -194,18 +197,20 @@ export default function GreenhouseHome() {
   const roomId = useMatch('/greenhouse/plant/:plantId')?.params.plantId;
   const profileId = useMatch('/greenhouse/profile/:plantId')?.params.plantId;
   const photoId = useMatch('/greenhouse/photos/:plantId')?.params.plantId;
+  const friendId = useMatch('/greenhouse/friend/:peerId')?.params.peerId;
+  const messagePeerId = useMatch('/greenhouse/messages/:peerId')?.params.peerId;
   const baseRoute = useMatch('/greenhouse');
   const { data, status } = useGreenhouseStorage();
   const plants: readonly GreenhousePlant[] = [...greenhousePlants, ...data.addedPlants.map((item) => ({ ...item, level: 1, experience: 0, happiness: 50 }))];
   const isRoom = Boolean(baseRoute || roomId);
-  const page = isRoom ? 'room' : profileId ? 'profile' : photoId ? 'photos' : section;
+  const page = isRoom ? 'room' : profileId ? 'profile' : photoId ? 'photos' : friendId ? 'friend' : messagePeerId ? 'messages' : section;
   const locationPlant: unknown = location.state?.plantId;
   const routePlantId = roomId ?? profileId ?? photoId;
   const activeId = baseRoute ? 'fred' : routePlantId ?? (typeof locationPlant === 'string' ? locationPlant : 'fred');
   const plant = plants.find(({ id }) => id === activeId) ?? greenhousePlants[0];
   const game = useGreenhouse(plant.id, data);
   const storageError = status === 'ready' || status === 'saved' ? undefined : storageMessages[status];
-  const validPage = page === 'garden' || page === 'feed' || page === 'ranking' || page === 'contests' || page === 'backup' || page === 'photos' || page === 'room' || Boolean(profileId);
+  const validPage = ['garden', 'feed', 'ranking', 'contests', 'backup', 'photos', 'room', 'friends', 'friend', 'messages'].includes(page ?? '') || Boolean(profileId);
 
   if (!validPage || (routePlantId && !plants.some(({ id }) => id === routePlantId))) return <Navigate to="/greenhouse/garden" replace />;
 
@@ -220,13 +225,16 @@ export default function GreenhouseHome() {
           addPlant={(item) => updateGreenhouseStorage((current) => current.addedPlants.length >= greenhouseLimits.addedPlants ? current
             : { ...current, addedPlants: [...current.addedPlants, { ...item, id: addedPlantId(current.addedPlants.length) }] })} />
       </div>}
-      <div className="gh-screen gh-screen-feed" hidden={page !== 'feed'}><GreenhouseFeed author={plant.name} active={page === 'feed'} feed={data.feed} storageError={storageError}
+      <div className="gh-screen gh-screen-feed" hidden={page !== 'feed'}><GreenhouseFeed key={`${plant.id}:${plant.name}:${plant.species}:${plant.sprite}`} plant={plant} plants={plants} active={page === 'feed'} feed={data.feed} social={data.social} storageError={storageError}
         update={(change) => updateGreenhouseStorage((current) => { const feed = change(current.feed); return feed === current.feed ? current : { ...current, feed }; })} /></div>
       <div className="gh-screen gh-screen-contests" hidden={page !== 'contests'}><GreenhouseContests plant={plant} plants={plants} contest={data.contest}
         join={(caption) => updatePlant(plant.id, (current) => current.contest.entry ? current : { ...current, contest: { ...current.contest, entry: { plantId: plant.id, caption } } })}
         voteFor={(vote) => updateGreenhouseStorage((current) => current.contest.vote ? current : { ...current, contest: { ...current.contest, vote } })} /></div>
       {page === 'photos' && <div key={plant.id} className="gh-screen gh-screen-photos"><PhotoHistoryPage plant={plant} /></div>}
       {page === 'backup' && <div className="gh-screen gh-screen-backup"><BackupPage /></div>}
+      {page === 'friends' && <div key={plant.id} className="gh-screen gh-screen-social"><SocialFriends plant={plant} plants={plants} /></div>}
+      {page === 'friend' && <div key={`${plant.id}:${friendId}`} className="gh-screen gh-screen-social"><SocialFriend plant={plant} plants={plants} peerId={friendId!} /></div>}
+      {page === 'messages' && <div key={`${plant.id}:${messagePeerId ?? 'inbox'}`} className="gh-screen gh-screen-social"><SocialMessages plant={plant} plants={plants} peerId={messagePeerId} /></div>}
       {page === 'ranking' && <div className="gh-screen gh-screen-ranking"><GreenhouseRanking /></div>}
       {page === 'profile' && <div key={plant.id} className="gh-screen gh-screen-profile">
         <PlantProfile plant={plant} badge={game.badge} notes={data.growthNotes[plant.id] ?? []} storageError={storageError} addNote={(draft) => {
@@ -240,7 +248,7 @@ export default function GreenhouseHome() {
       </div>}
       <nav className="gh-nav" aria-label="Меню игры">{navigation.map(({ label, icon: Icon, section }) => <Link key={section}
         to={section === 'profile' ? `/greenhouse/profile/${plant.id}` : `/greenhouse/${section}`} state={{ plantId: plant.id }}
-        aria-current={page === section ? 'page' : undefined} className={isRoom && section === 'garden' ? 'gh-nav-selected' : undefined}>
+        aria-current={page === section || (section === 'feed' && ['friends', 'friend', 'messages'].includes(page ?? '')) ? 'page' : undefined} className={isRoom && section === 'garden' ? 'gh-nav-selected' : undefined}>
         <Icon size={24} strokeWidth={1.65} aria-hidden="true" /><span>{label}</span>
       </Link>)}</nav>
     </div>
