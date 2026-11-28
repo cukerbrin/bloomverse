@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom';
 import { GreenhouseIcon, type GreenhouseIconName } from '../greenhouse/GreenhouseIcon';
 import type { Plant } from './api';
 import type { CommunityProps } from './contracts';
-import { speciesLabel } from './copy';
+import { speciesLabel, type OnlineLanguage } from './copy';
+import { giftReaction } from './giftReactions';
+import { GiftArtwork } from './GiftExperience';
 import { type Progress, type Wallet, useGameSnapshot } from './gameApi';
 import { gameCopy, type GameCopy } from './gameCopy';
 import { LoadState } from './parts';
@@ -12,11 +14,12 @@ import './game.css';
 
 type ScenePlant = Pick<Plant, 'name' | 'avatar' | 'species'>;
 
-export function RoomScene({ plant, species, text, game, equipped, children }: {
-  plant: ScenePlant; species: string; text?: string; game: GameCopy; equipped?: Wallet['equipped']; children?: ReactNode;
+export function RoomScene({ plant, species, text, game, language, equipped, children }: {
+  plant: ScenePlant; species: string; text?: string; game: GameCopy; language: OnlineLanguage; equipped?: Wallet['equipped']; children?: ReactNode;
 }) {
   const [greeted, setGreeted] = useState(false);
   const badge = equipped?.badge === 'badge_moon' ? 'moon' : equipped?.badge === 'badge_star' ? 'star' : null;
+  const favorite = equipped?.badge ?? equipped?.pot ?? equipped?.room;
   const custom = { '--bv-plant-room': 'url(/greenhouse/room-' + plant.avatar + '.png)' } as CSSProperties;
   return (
     <section className="bv-room" style={custom} data-room={equipped?.room} data-pot={equipped?.pot}>
@@ -24,12 +27,12 @@ export function RoomScene({ plant, species, text, game, equipped, children }: {
         <span>{species}</span>
         <h2>{plant.name}</h2>
         {text && <p>{text}</p>}
-        {greeted && <p role="status" className="bv-room-greet">{game.greeting}</p>}
+        {greeted && <p role="status" className="bv-room-greet">{favorite ? giftReaction(plant.avatar, favorite, 'equipped', language) : game.greeting}</p>}
       </div>
       <button aria-label={game.greet} type="button" className="bv-room-plant" onClick={() => setGreeted((value) => !value)}>
         <img src={'/greenhouse/' + plant.avatar + '.png'} alt="" />
         {equipped?.pot && <img src={'/greenhouse/' + plant.avatar + '.png'} alt="" className="bv-room-pot" />}
-        {badge && <span className="bv-room-badge"><GreenhouseIcon name={badge} /></span>}
+        {badge && <span className="bv-room-badge bv-room-gift-badge"><GiftArtwork itemId={'badge_' + badge} /></span>}
       </button>
       <div aria-hidden="true" className="bv-room-sparks"><span>✦</span><span>✧</span><span>✦</span></div>
       {children}
@@ -88,7 +91,7 @@ export function GardenRoom({ client, copy, language, plant, children }: Pick<Com
 
   return (
     <>
-      <RoomScene key={plant.id} plant={plant} game={game} species={speciesLabel(copy, plant.species)} equipped={snapshot?.wallet.equipped} text={game.roomGreeting}>
+      <RoomScene key={plant.id} plant={plant} game={game} language={language} species={speciesLabel(copy, plant.species)} equipped={snapshot?.wallet.equipped} text={game.roomGreeting}>
         {snapshot && <div className="bv-room-counters" aria-label={game.collection}>
           <Link to={urls.collection} title={game.coins}><GreenhouseIcon name="coin" /><span className="bv-sr-only">{game.coins} </span>{snapshot.wallet.coins}</Link>
           <Link to="/online/friends" title={game.heartsLeft}><GreenhouseIcon name="heart" /><span className="bv-sr-only">{game.heartsLeft} </span>{snapshot.wallet.heartsRemaining}</Link>

@@ -195,7 +195,7 @@ export function Profile(props: CommunityProps & { selectPlant: (id: string) => v
       <LoadState state={profile} copy={copy} />
       {profile.data === null && <p className="bv-well">{game.noProfile}</p>}
       {data && target && <>
-        <RoomScene key={target.id} plant={target} game={game} species={speciesLabel(copy, target.species)}
+        <RoomScene key={target.id} plant={target} game={game} language={language} species={speciesLabel(copy, target.species)}
           text={game.personalities[data.plant.personality]} equipped={data.equipped} />
         <PlantProgress progress={data.progress} game={game} />
         <div className="bv-card bv-profile-summary">

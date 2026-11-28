@@ -1,10 +1,11 @@
 import { Check, Heart, Send } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GreenhouseIcon, type GreenhouseIconName } from '../greenhouse/GreenhouseIcon';
+import { GreenhouseIcon } from '../greenhouse/GreenhouseIcon';
 import type { Plant } from './api';
 import type { CommunityProps } from './contracts';
-import { cardTemplates, useGameAction, useGameSnapshot, type Achievement, type CardTemplate, type Cosmetic, type CosmeticSlot } from './gameApi';
+import { cardTemplates, useGameAction, useGameSnapshot, type Achievement, type CardTemplate, type Cosmetic, type Postcard } from './gameApi';
+import { GiftArtwork, GiftExperience, GiftParcel } from './GiftExperience';
 import { gameCopy, type GameCopy } from './gameCopy';
 import { LoadState, Problem, RefreshButton, ScreenHeading, Time } from './parts';
 
@@ -45,6 +46,7 @@ export function PostcardComposer({ client, copy, language, sender, target }: Gam
           setSent(true);
         }
       }}>
+        <div className="bv-gift-composer-preview"><GiftArtwork itemId={template} /><strong>{game.templates[template]}</strong></div>
         <label>{game.cardTemplate}<select value={template} onChange={(event) => setTemplate(event.target.value as CardTemplate)}>
           {cardTemplates.map((item) => <option key={item} value={item}>{game.templates[item]}</option>)}
         </select></label>
@@ -73,8 +75,6 @@ export function AchievementList({ earned, language }: { earned: Achievement[]; l
   </section>;
 }
 
-const iconForSlot = { badge: 'star', pot: 'care', room: 'friends', postcard: 'mail' } as const satisfies Record<CosmeticSlot, GreenhouseIconName>;
-
 function cosmeticLabel(item: Cosmetic, game: GameCopy): string {
   return game.items[item.id as keyof typeof game.items] ?? item.title;
 }
@@ -82,13 +82,21 @@ function cosmeticLabel(item: Cosmetic, game: GameCopy): string {
 function Surprise({ client, copy, language, plant, opened, changed }: GameContext & { plant: Plant; opened: boolean; changed: () => void }) {
   const game = gameCopy[language];
   const action = useGameAction(client, plant.id);
+  const [reveal, setReveal] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <section className="bv-card bv-surprise">
-      <GreenhouseIcon name={opened ? 'moon' : 'gift'} />
+    <section className="bv-card bv-surprise bv-gift-invitation">
+      <GiftParcel />
       <div><h2>{game.surpriseTitle}</h2><p>{opened ? game.surpriseOpened : game.surpriseIntro}</p></div>
-      {!opened && <button type="button" className="bv-button bv-primary" disabled={action.busy} onClick={async () => {
-        if (await action.submit('package', {})) changed();
-      }}>{action.busy ? copy.saving : game.freeSurprise}</button>}
+      <button ref={trigger} type="button" className="bv-button bv-primary" disabled={action.busy} onClick={async () => {
+        if (opened) { setReveal(true); return; }
+        if (await action.submit('package', {})) { setReveal(true); changed(); }
+      }}>{action.busy ? copy.saving : opened ? language === 'ru' ? 'Распаковать ещё раз' : 'Unwrap again' : game.freeSurprise}</button>
+      {reveal && <GiftExperience plant={plant} language={language} rewardId="badge_moon" rewardLabel={game.items.badge_moon} mode="gift"
+        onClose={() => { setReveal(false); requestAnimationFrame(() => trigger.current?.focus()); }} onEquip={async () => {
+          if (!await action.submit('equip', { itemId: 'badge_moon' })) return false;
+          changed(); return true;
+        }} />}
       {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
     </section>
   );
@@ -100,28 +108,36 @@ function CosmeticCard({ client, copy, language, plant, item, owned, equipped, co
   const game = gameCopy[language];
   const action = useGameAction(client, plant.id);
   const [done, setDone] = useState('');
-  const icon = item.id === 'badge_moon' ? 'moon' : iconForSlot[item.slot];
-  return <article className="bv-card bv-cosmetic-card">
-    <span className="bv-cosmetic-art"><GreenhouseIcon name={icon} /></span>
+  const [reveal, setReveal] = useState<'gift' | 'equip'>();
+  const trigger = useRef<HTMLButtonElement>(null);
+  return <article className="bv-card bv-cosmetic-card bv-gift-catalog-card">
+    <GiftArtwork itemId={item.id} className="bv-gift-catalog-art" />
     <div><h3>{cosmeticLabel(item, game)}</h3><p>{game.cosmeticKinds[item.slot]}</p></div>
     <span className="bv-cost"><GreenhouseIcon name="coin" />{owned ? game.itemOwned : item.price ? item.price + ' ' + game.coins.toLocaleLowerCase(language) : game.itemFree}</span>
     {owned ? (
-      <button type="button" className="bv-button bv-secondary" disabled={action.busy} onClick={async () => {
+      <button ref={trigger} type="button" className="bv-button bv-secondary" disabled={action.busy} onClick={async () => {
         if (await action.submit('equip', equipped ? { itemId: null, slot: item.slot } : { itemId: item.id })) {
           changed();
           setDone(game.itemChanged);
+          if (!equipped) setReveal('equip');
         }
       }}>{equipped ? game.unequip : game.equip}</button>
     ) : item.packageOnly ? <p>{game.surpriseTitle}</p> : (
-      <button type="button" className="bv-button bv-primary" disabled={action.busy || coins < item.price} title={coins < item.price ? game.insufficientCoins : undefined} onClick={async () => {
+      <button ref={trigger} type="button" className="bv-button bv-primary" disabled={action.busy || coins < item.price} title={coins < item.price ? game.insufficientCoins : undefined} onClick={async () => {
         if (await action.submit('buy', { itemId: item.id })) {
           changed();
           setDone(game.itemBought);
+          setReveal('gift');
         }
       }}>{game.buy}</button>
     )}
     {equipped && <span className="bv-equipped"><Check size={16} aria-hidden="true" />{game.itemEquipped}</span>}
     {done && <span role="status" className="bv-sr-only">{done}</span>}
+    {reveal && <GiftExperience plant={plant} language={language} rewardId={item.id} rewardLabel={cosmeticLabel(item, game)} mode={reveal}
+      onClose={() => { setReveal(undefined); requestAnimationFrame(() => trigger.current?.focus()); }} onEquip={reveal === 'gift' ? async () => {
+        if (!await action.submit('equip', { itemId: item.id })) return false;
+        changed(); return true;
+      } : undefined} />}
     {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
   </article>;
 }
@@ -139,14 +155,14 @@ export function Collection({ client, copy, language, activePlant }: CommunityPro
     </ScreenHeading>
     {activePlant && <LoadState state={query} copy={copy} />}
     {wallet && activePlant && <>
-      <Surprise client={client} copy={copy} language={language} plant={activePlant} opened={wallet.packageOpened} changed={query.refresh} />
+      <Surprise key={activePlant.id} client={client} copy={copy} language={language} plant={activePlant} opened={wallet.packageOpened} changed={query.refresh} />
       <span className="bv-wallet-line"><GreenhouseIcon name="coin" />{wallet.coins} {game.coins.toLocaleLowerCase(language)}</span>
       <div className="bv-segment" role="group" aria-label={game.collection}>
         <button type="button" aria-pressed={tab === 'inventory'} onClick={() => setTab('inventory')}>{game.inventory}</button>
         <button type="button" aria-pressed={tab === 'shop'} onClick={() => setTab('shop')}>{game.shop}</button>
       </div>
       {!items?.length ? <p className="bv-well">{game.noItems}</p> : <div className="bv-plant-grid">
-        {items.map((item) => <CosmeticCard key={item.id} client={client} copy={copy} language={language} plant={activePlant} item={item}
+        {items.map((item) => <CosmeticCard key={activePlant.id + item.id} client={client} copy={copy} language={language} plant={activePlant} item={item}
           coins={wallet.coins} owned={wallet.owned.includes(item.id)} equipped={wallet.equipped[item.slot] === item.id} changed={query.refresh} />)}
       </div>}
       <AchievementList earned={query.data?.achievements ?? []} language={language} />
@@ -160,6 +176,8 @@ export function Mailbox({ client, copy, language, activePlant }: CommunityProps)
   const action = useGameAction(client, activePlant?.id);
   const [open, setOpen] = useState<string>();
   const [saved, setSaved] = useState(false);
+  const [reveal, setReveal] = useState<{ card: Postcard; plant: Plant }>();
+  const trigger = useRef<HTMLButtonElement | null>(null);
   const snapshot = query.data;
 
   return <div className="bv-stack">
@@ -174,7 +192,7 @@ export function Mailbox({ client, copy, language, activePlant }: CommunityProps)
       }} />{game.allowPostcards}</label>
       {saved && <p className="bv-success" role="status">{game.mailboxPreference}</p>}
       {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
-      <Surprise client={client} copy={copy} language={language} plant={activePlant} opened={snapshot.wallet.packageOpened} changed={query.refresh} />
+      <Surprise key={activePlant.id} client={client} copy={copy} language={language} plant={activePlant} opened={snapshot.wallet.packageOpened} changed={query.refresh} />
       <Link to="/online/messages" className="bv-feature-link"><GreenhouseIcon name="mail" /><strong>{copy.messages}</strong></Link>
       <section className="bv-card">
         <div className="bv-row bv-spread">
@@ -192,17 +210,24 @@ export function Mailbox({ client, copy, language, activePlant }: CommunityProps)
       </section>
       {!snapshot.mail.length ? <p className="bv-well">{game.emptyMail}</p> : <div className="bv-mail-grid">
         {snapshot.mail.map((card) => <article className="bv-card bv-postcard" key={card.id} data-postcard={card.template}>
-          <GreenhouseIcon name={card.template === 'leaf' ? 'care' : card.template === 'sunshine' ? 'star' : 'gift'} />
+          <GiftArtwork itemId={card.template} className="bv-gift-mail-art" />
           <div><h2>{game.templates[card.template] ?? card.template}</h2><p>{game.receivedFrom} {card.fromName} · <Time value={card.createdAt} language={language} /></p></div>
           {!card.readAt && <span className="bv-new-mail">{game.newMail}</span>}
-          {open === card.id && card.caption && <p className="bv-text bv-postcard-note">{card.caption}</p>}
-          <button type="button" aria-expanded={open === card.id} disabled={action.busy} className="bv-button bv-secondary" onClick={async () => {
+          {open === card.id && !reveal && card.caption && <p className="bv-text bv-postcard-note">{card.caption}</p>}
+          <button type="button" aria-expanded={open === card.id} disabled={action.busy} className="bv-button bv-secondary" onClick={async (event) => {
             if (open === card.id) { setOpen(undefined); return; }
-            setOpen(card.id);
-            if (!card.readAt && await action.submit('mail_read', { mailId: card.id })) query.refresh();
+            trigger.current = event.currentTarget;
+            if (!card.readAt) {
+              if (!await action.submit('mail_read', { mailId: card.id })) return;
+              query.refresh();
+            }
+            setOpen(card.id); setReveal({ card, plant: activePlant });
           }}>{open === card.id ? copy.close : game.markRead}</button>
         </article>)}
       </div>}
+      {reveal && <GiftExperience plant={reveal.plant} language={language} rewardId={reveal.card.template}
+        rewardLabel={game.templates[reveal.card.template]} mode="postcard" sender={reveal.card.fromName} caption={reveal.card.caption ?? undefined}
+        onClose={() => { setReveal(undefined); requestAnimationFrame(() => { if (trigger.current?.isConnected) trigger.current.focus(); }); }} />}
     </>}
   </div>;
 }
