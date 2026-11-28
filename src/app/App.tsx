@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
 import { Droplets, Home, Leaf, LockKeyhole, Sprout, Trophy, UserRound, UsersRound, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom';
@@ -13,6 +13,8 @@ import { DemoContext } from '../features/demo/DemoContext';
 import { demoReducer, INITIAL_DEMO_STATE } from '../features/demo/demoState';
 import { GardenPage } from '../features/demo/GardenPage';
 import { SettingsPage } from '../features/demo/SettingsPage';
+
+const ConceptRoute = lazy(() => import('../features/concepts/ConceptRoute'));
 
 const navItems = [
   { to: 'garden', label: 'garden', icon: Home },
@@ -158,9 +160,10 @@ export function App() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const previousPath = useRef(location.pathname);
+  const isConcept = location.pathname.startsWith('/concepts/') || location.pathname === '/concepts';
   const [state, dispatch] = useReducer(demoReducer, INITIAL_DEMO_STATE);
 
-  useEffect(() => { document.documentElement.lang = i18n.language; }, [i18n.language]);
+  useEffect(() => { document.documentElement.lang = isConcept ? 'ru' : i18n.language; }, [i18n.language, isConcept]);
 
   useEffect(() => {
     if (location.hash) {
@@ -176,10 +179,11 @@ export function App() {
 
   return (
     <DemoContext.Provider value={{ state, dispatch }}>
-      <a href="#main-content" className="skip-link">{t('skip')}</a>
+      <a href="#main-content" className="skip-link">{isConcept ? 'К основному содержанию' : t('skip')}</a>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/auth" element={<LaterPage page="auth" />} />
+        <Route path="/concepts/*" element={<Suspense fallback={<main id="main-content">Загружается концепт…</main>}><ConceptRoute /></Suspense>} />
         <Route path="/demo" element={<DemoShell />}>
           <Route index element={<Navigate to="garden" replace />} />
           <Route path="garden" element={<GardenPage />} />
