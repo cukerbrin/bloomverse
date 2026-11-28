@@ -161,7 +161,7 @@ export function App() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const previousPath = useRef(location.pathname);
-  const isRussianPreview = /^\/(concepts(?:\/|$)|greenhouse\/?$)/.test(location.pathname);
+  const isRussianPreview = /^\/(concepts|greenhouse)(?:\/|$)/.test(location.pathname);
   const [state, dispatch] = useReducer(demoReducer, INITIAL_DEMO_STATE);
 
   useEffect(() => { document.documentElement.lang = isRussianPreview ? 'ru' : i18n.language; }, [i18n.language, isRussianPreview]);
@@ -185,7 +185,7 @@ export function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/auth" element={<LaterPage page="auth" />} />
         <Route path="/concepts/*" element={<Suspense fallback={<main id="main-content">Загружается концепт…</main>}><ConceptRoute /></Suspense>} />
-        <Route path="/greenhouse" element={<Suspense fallback={<main id="main-content">Загружается комната Фреда…</main>}><GreenhouseHome /></Suspense>} />
+        <Route path="/greenhouse/*" element={<Suspense fallback={<main id="main-content">Загружается сад…</main>}><GreenhouseHome /></Suspense>} />
         <Route path="/demo" element={<DemoShell />}>
           <Route index element={<Navigate to="garden" replace />} />
           <Route path="garden" element={<GardenPage />} />

@@ -1,0 +1,35 @@
+.gh-root .gh-feed { padding: 0 0 18px; }
+.gh-root .gh-feed .gh-page-heading { margin: 0; text-align: center; }
+.gh-root .gh-feed .gh-segments { margin-bottom: 14px; }
+.gh-root .gh-feed-list { display: grid; gap: 10px; }
+.gh-root .gh-feed-card { min-width: 0; padding: 11px 12px 8px; border: 1px solid #fff8e7; border-radius: 21px; background: linear-gradient(145deg, #fff9ee, #f8eddb); box-shadow: 0 4px 8px #1b281a70; color: #25251d; }
+.gh-root .gh-feed-author { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gh-root .gh-feed-avatar { display: grid; place-items: center; width: 46px; height: 46px; overflow: hidden; flex: none; border: 2px solid #d8b46c; border-radius: 50%; background: radial-gradient(#fdf4cd, #7a9b51); }
+.gh-root .gh-feed-avatar img { width: 112%; height: 112%; object-fit: contain; }
+.gh-root .gh-feed-author strong { display: block; font-size: 15px; line-height: 1.1; }
+.gh-root .gh-feed-author small { display: block; margin-top: 3px; color: #847b6c; font-size: 11px; }
+.gh-root .gh-feed-more { margin-left: auto; align-self: flex-start; color: #333128; }
+.gh-root .gh-feed-copy { margin: 8px 0 10px; white-space: pre-line; font-size: 14px; font-weight: 700; line-height: 1.3; }
+.gh-root .gh-feed-picture { position: relative; aspect-ratio: 1.13; overflow: hidden; border-radius: 16px; background: #567644; }
+.gh-root .gh-feed-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gh-root .gh-feed-picture-monti { background: url('/greenhouse/room.png') center / cover; }
+.gh-root .gh-feed-picture-monti img { object-fit: contain; object-position: center bottom; filter: drop-shadow(0 5px 5px #17311b80); }
+.gh-root .gh-feed-actions { display: flex; align-items: center; gap: 12px; padding-top: 5px; }
+.gh-root .gh-feed-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: #285c40; cursor: pointer; font-size: 13px; }
+.gh-root .gh-feed-actions button:first-child { color: #dc4e4b; }
+.gh-root .gh-feed-actions button span { color: #383c2f; }
+.gh-root .gh-feed-actions .gh-feed-favorite { width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin-left: auto; border-radius: 50%; background: #f8dfbf; color: #dc5551; }
+.gh-root .gh-feed-empty { display: grid; justify-items: center; gap: 8px; padding: 38px 24px; border-radius: 21px; background: #fff5e2; text-align: center; color: #4c6147; }
+.gh-root .gh-feed-empty span { font-size: 14px; }
+.gh-root .gh-feed-dialog { width: min(90vw, 390px); max-height: 80dvh; padding: 18px; border: 2px solid #e3c58f; border-radius: 22px; background: #fff7e6; color: #30271c; box-shadow: 0 16px 48px #102d20a6; }
+.gh-root .gh-feed-dialog::backdrop { background: #08261dc2; }
+.gh-root .gh-feed-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gh-root .gh-feed-dialog-head h2 { margin: 0; font-size: 19px; }
+.gh-root .gh-feed-dialog-head button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f3e3c6; color: #284d3b; cursor: pointer; }
+.gh-root .gh-feed-comments { max-height: 36dvh; overflow-y: auto; font-size: 14px; }
+.gh-root .gh-feed-comments p { padding: 10px; border-radius: 12px; background: #f6ebd6; overflow-wrap: anywhere; }
+.gh-root .gh-feed-comment-form { display: grid; gap: 7px; margin-top: 14px; font-size: 14px; font-weight: 800; }
+.gh-root .gh-feed-comment-form textarea { width: 100%; box-sizing: border-box; padding: 10px; resize: vertical; border: 1px solid #c5b38e; border-radius: 10px; background: #fffefa; color: #30271c; font: inherit; font-weight: 400; }
+.gh-root .gh-feed-comment-form button { min-height: 44px; border: 0; border-radius: 11px; background: #285d42; color: white; font: inherit; cursor: pointer; }
+.gh-root .gh-feed-comment-form button:disabled { opacity: .5; cursor: default; }
+
