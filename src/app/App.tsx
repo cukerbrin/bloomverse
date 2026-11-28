@@ -16,6 +16,7 @@ import { SettingsPage } from '../features/demo/SettingsPage';
 
 const ConceptRoute = lazy(() => import('../features/concepts/ConceptRoute'));
 const GreenhouseHome = lazy(() => import('../features/greenhouse/GreenhouseHome'));
+const OnlineGarden = lazy(() => import('../features/online/OnlineGarden'));
 
 const navItems = [
   { to: 'garden', label: 'garden', icon: Home },
@@ -183,7 +184,8 @@ export function App() {
       <a href="#main-content" className="skip-link">{isRussianPreview ? 'К основному содержанию' : t('skip')}</a>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/auth" element={<LaterPage page="auth" />} />
+        <Route path="/auth" element={<Navigate to="/online" replace />} />
+        <Route path="/online/*" element={<Suspense fallback={<main id="main-content">{t('onlineLoading', { defaultValue: 'Loading the online garden…' })}</main>}><OnlineGarden /></Suspense>} />
         <Route path="/concepts/*" element={<Suspense fallback={<main id="main-content">Загружается концепт…</main>}><ConceptRoute /></Suspense>} />
         <Route path="/greenhouse/*" element={<Suspense fallback={<main id="main-content">Загружается сад…</main>}><GreenhouseHome /></Suspense>} />
         <Route path="/demo" element={<DemoShell />}>
