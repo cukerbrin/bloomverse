@@ -6,7 +6,8 @@ import type { Plant } from './api';
 import type { CommunityProps } from './contracts';
 import { cardTemplates, useGameAction, useGameSnapshot, type Achievement, type CardTemplate, type Cosmetic, type Postcard } from './gameApi';
 import { GiftArtwork, GiftExperience, GiftParcel } from './GiftExperience';
-import { gameCopy, type GameCopy } from './gameCopy';
+import { gameCopy, giftErrorMessage, type GameCopy } from './gameCopy';
+import { FriendGiftInbox } from './FriendGifts';
 import { LoadState, Problem, RefreshButton, ScreenHeading, Time } from './parts';
 
 type GameContext = Pick<CommunityProps, 'client' | 'copy' | 'language'>;
@@ -109,6 +110,7 @@ function CosmeticCard({ client, copy, language, plant, item, owned, equipped, co
   const action = useGameAction(client, plant.id);
   const [done, setDone] = useState('');
   const [reveal, setReveal] = useState<'gift' | 'equip'>();
+  const giftError = giftErrorMessage(game, action.errorCode);
   const trigger = useRef<HTMLButtonElement>(null);
   return <article className="bv-card bv-cosmetic-card bv-gift-catalog-card">
     <GiftArtwork itemId={item.id} className="bv-gift-catalog-art" />
@@ -122,7 +124,7 @@ function CosmeticCard({ client, copy, language, plant, item, owned, equipped, co
           if (!equipped) setReveal('equip');
         }
       }}>{equipped ? game.unequip : game.equip}</button>
-    ) : item.packageOnly ? <p>{game.surpriseTitle}</p> : (
+    ) : item.packageOnly ? <p>{item.giftable ? game.giftOnly : game.surpriseTitle}</p> : (
       <button ref={trigger} type="button" className="bv-button bv-primary" disabled={action.busy || coins < item.price} title={coins < item.price ? game.insufficientCoins : undefined} onClick={async () => {
         if (await action.submit('buy', { itemId: item.id })) {
           changed();
@@ -138,7 +140,8 @@ function CosmeticCard({ client, copy, language, plant, item, owned, equipped, co
         if (!await action.submit('equip', { itemId: item.id })) return false;
         changed(); return true;
       } : undefined} />}
-    {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
+    {action.error !== null && <Problem title={giftError ?? copy.serverError} error={giftError ? '' : action.error} />}
+    {action.errorCode === 'BVG06' && <Link className="bv-button bv-secondary" to="/online/mail">{game.mailbox}</Link>}
   </article>;
 }
 
@@ -192,6 +195,7 @@ export function Mailbox({ client, copy, language, activePlant }: CommunityProps)
       }} />{game.allowPostcards}</label>
       {saved && <p className="bv-success" role="status">{game.mailboxPreference}</p>}
       {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
+      <FriendGiftInbox key={'gifts/' + activePlant.id} client={client} copy={copy} language={language} plant={activePlant} snapshot={snapshot} refresh={query.refresh} refreshing={query.pending} />
       <Surprise key={activePlant.id} client={client} copy={copy} language={language} plant={activePlant} opened={snapshot.wallet.packageOpened} changed={query.refresh} />
       <Link to="/online/messages" className="bv-feature-link"><GreenhouseIcon name="mail" /><strong>{copy.messages}</strong></Link>
       <section className="bv-card">
@@ -208,7 +212,7 @@ export function Mailbox({ client, copy, language, activePlant }: CommunityProps)
           </li>)}
         </ul>}
       </section>
-      {!snapshot.mail.length ? <p className="bv-well">{game.emptyMail}</p> : <div className="bv-mail-grid">
+      {!snapshot.mail.length ? <p className="bv-well">{game.noPostcards}</p> : <div className="bv-mail-grid">
         {snapshot.mail.map((card) => <article className="bv-card bv-postcard" key={card.id} data-postcard={card.template}>
           <GiftArtwork itemId={card.template} className="bv-gift-mail-art" />
           <div><h2>{game.templates[card.template] ?? card.template}</h2><p>{game.receivedFrom} {card.fromName} · <Time value={card.createdAt} language={language} /></p></div>

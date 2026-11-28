@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { readResult, type Avatar, type Species } from './api';
 import { useOnlineAction, useOnlineQuery } from './hooks';
 
@@ -30,11 +30,12 @@ export type CareWindow = { id: string; startsAt: string; dueAt: string; endsAt: 
 export type CareOptions = { careDays: number; vacationUntil: string | null; window: CareWindow | null };
 export type JournalEntry = { id: string; kind: string; body: string; outcome: string | null; createdAt: string; xp: number };
 export type CosmeticSlot = 'pot' | 'room' | 'postcard' | 'badge';
-export type Cosmetic = { id: string; slot: CosmeticSlot; title: string; price: number; packageOnly: boolean };
-export type Wallet = { coins: number; owned: string[]; equipped: Partial<Record<CosmeticSlot, string>>; catalog: Cosmetic[]; packageOpened: boolean; heartsRemaining: number; allowPostcards: boolean };
+export type Cosmetic = { id: string; slot: CosmeticSlot; title: string; price: number; packageOnly: boolean; giftable: boolean };
+export type Wallet = { coins: number; owned: string[]; equipped: Partial<Record<CosmeticSlot, string>>; catalog: Cosmetic[]; packageOpened: boolean; heartsRemaining: number; allowPostcards: boolean; allowGifts: boolean };
 export type Achievement = { id: string; title: string; description: string; earnedAt: string | null };
 export type CardTemplate = 'thanks' | 'leaf' | 'bloom' | 'sunshine' | 'birthday';
 export type Postcard = { id: string; template: CardTemplate; caption: string | null; fromPlantId: string; fromName: string; readAt: string | null; createdAt: string };
+export type FriendGift = { id: string; itemId: string; caption: string | null; fromPlantId: string; fromName: string; openedAt: string | null; createdAt: string };
 export type GardenNotification = { id: string; kind: 'follow' | 'comment' | 'message'; fromPlantId: string; fromName: string; createdAt: string; isRead: boolean };
 
 export type GameSnapshot = {
@@ -45,12 +46,13 @@ export type GameSnapshot = {
   wallet: Wallet;
   achievements: Achievement[];
   mail: Postcard[];
+  gifts: FriendGift[];
   notifications: GardenNotification[];
 };
 
 export type PublicGameProfile = Pick<GameSnapshot, 'plant' | 'progress' | 'achievements'> & {
   equipped: Wallet['equipped'];
-  network: { followers: number; following: number; mutualFriends: number };
+  network: { followers: number; following: number; mutualFriends: number; mutualPlantIds?: string[] };
 };
 
 export type RankingEntry = { plantId: string; name: string; species: Species; avatar: Avatar; score: number; rank: number; level: number };
@@ -70,6 +72,9 @@ type GameAction = {
   postcard: { targetId: string; template: CardTemplate; caption?: string };
   mail_read: { mailId: string };
   mail_preferences: { allowPostcards: boolean };
+  gift_send: { targetId: string; itemId: string; caption?: string };
+  gift_open: { giftId: string };
+  gift_preferences: { allowGifts: boolean };
   notifications_read: Record<string, never>;
   contest_enter: { contestId: string; photoId: string; caption?: string };
   contest_vote: { contestId: string; entryId: string };
@@ -93,20 +98,24 @@ export function useGameSnapshot(client: SupabaseClient, plantId?: string) {
 export function useGameAction(client: SupabaseClient, plantId?: string) {
   const action = useOnlineAction();
   const request = useRef<{ key: string; id: string } | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
 
   async function submit<K extends keyof GameAction>(name: K, payload: GameAction[K]): Promise<GameResult | undefined> {
     if (!plantId) return;
     let result: GameResult | undefined;
     await action.run(async () => {
+      setErrorCode(null);
       const key = JSON.stringify([plantId, name, payload]);
       if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
-      result = await readResult<GameResult>(client.rpc('bv_game_action', {
+      const response = await client.rpc('bv_game_action', {
         p_action: name, p_plant_id: plantId, p_request_id: request.current.id, p_payload: payload,
-      }));
+      });
+      if (response.error) setErrorCode(response.error.code || null);
+      result = await readResult<GameResult>(Promise.resolve(response));
       request.current = null;
     });
     return result;
   }
 
-  return { ...action, submit };
+  return { ...action, errorCode, submit };
 }

@@ -32,6 +32,7 @@ const responseCodes = new Set([
   '42501', '22023', '54000', 'PGRST116', 'invalid_credentials', 'invalid_grant',
   'bad_jwt', 'email_not_confirmed', 'user_banned', 'session_not_found', 'session_expired',
   'refresh_token_not_found', 'refresh_token_already_used', 'weak_password', 'over_request_rate_limit',
+  'BVG01', 'BVG02', 'BVG03', 'BVG04', 'BVG05', 'BVG06', 'BVG07',
 ]);
 const mediaTypes = new Map([
   ['.js', 'text/javascript; charset=utf-8'], ['.css', 'text/css; charset=utf-8'], ['.png', 'image/png'],

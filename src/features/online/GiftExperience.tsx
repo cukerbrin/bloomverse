@@ -10,13 +10,13 @@ const strings = {
   en: {
     gift: 'Unwrap a little joy', equip: 'Look at that!', postcard: 'A little garden mail',
     opening: 'Untying the ribbon…', openingPostcard: 'Opening the envelope…', skip: 'Skip animation',
-    close: 'Close', done: 'Lovely!', wear: 'Try it on', wearing: 'Trying it on…', worn: 'Equipped',
+    close: 'Close', done: 'Lovely!', wear: 'Try it on', wearing: 'Trying it on…', applying: 'Putting it in place…', worn: 'Equipped',
     wearError: 'Could not equip the item. Try again.', from: 'From',
   },
   ru: {
     gift: 'Распакуем подарок', equip: 'Вот это обновка!', postcard: 'Письмо из сада',
     opening: 'Развязываем ленточку…', openingPostcard: 'Открываем конверт…', skip: 'Пропустить анимацию',
-    close: 'Закрыть', done: 'Здорово!', wear: 'Примерить', wearing: 'Примеряем…', worn: 'Надето',
+    close: 'Закрыть', done: 'Здорово!', wear: 'Примерить', wearing: 'Примеряем…', applying: 'Украшение занимает своё место…', worn: 'Надето',
     wearError: 'Не удалось надеть предмет. Попробуйте ещё раз.', from: 'От',
   },
 };
@@ -78,13 +78,17 @@ export function GiftParcel({ className }: { className?: string }) {
 
 const star = 'M91.5 36q2.5 0 4.2 4.4l10.7 25.2 27.6 3q5.3.4 5.6 3.1.3 2.1-2.9 5.1l-21 18.7 5.7 26.9q1.1 5-1 6.2-2 1.1-5.8-1.5L91 112.7l-23.3 14.6q-4.2 2.7-6.2 1.1-1.8-1.2-.6-5.6l6-27.1-21-18.5q-3.9-3.7-2.8-6 .8-2 5-2.4L75.6 66 87 40.3q2-4.3 4.5-4.3Z';
 const moon = 'M109 40c-20 5-31 26-27 44 5 21 23 34 44 31-10 14-29 21-45 17-23-6-38-28-34-51 4-26 29-46 55-43 2 0 5 1 7 2Z';
+const friendshipLeaf = 'M89 112c-26-1-41-18-39-54 26 4 42 22 39 54Zm4-3c-1-27 15-49 45-54 1 33-21 56-45 54Z';
 
-function BadgeArt({ id, lunar }: { id: string; lunar: boolean }) {
+function BadgeArt({ id, variant }: { id: string; variant: 'moon' | 'star' | 'friendship' }) {
+  const lunar = variant === 'moon';
+  const friends = variant === 'friendship';
+  const symbol = friends ? friendshipLeaf : lunar ? moon : star;
   return <>
     <defs>
       <linearGradient id={id + 'brass'} x2=".85" y2="1"><stop stopColor="#fff4b7" /><stop offset=".43" stopColor="#f5c35f" /><stop offset=".68" stopColor="#ae651f" /><stop offset="1" stopColor="#e8a344" /></linearGradient>
-      <radialGradient id={id + 'velvet'} cx=".36" cy=".29" r=".85"><stop stopColor={lunar ? '#497f83' : '#a64b53'} /><stop offset="1" stopColor={lunar ? '#153845' : '#572739'} /></radialGradient>
-      <linearGradient id={id + 'gem'} x2=".75" y2="1"><stop stopColor="#fffad2" /><stop offset=".45" stopColor={lunar ? '#ffe8a0' : '#ffe075'} /><stop offset="1" stopColor={lunar ? '#d9a654' : '#eb9935'} /></linearGradient>
+      <radialGradient id={id + 'velvet'} cx=".36" cy=".29" r=".85"><stop stopColor={friends ? '#648c58' : lunar ? '#497f83' : '#a64b53'} /><stop offset="1" stopColor={friends ? '#244b43' : lunar ? '#153845' : '#572739'} /></radialGradient>
+      <linearGradient id={id + 'gem'} x2=".75" y2="1"><stop stopColor="#fffad2" /><stop offset=".45" stopColor={friends ? '#dbe894' : lunar ? '#ffe8a0' : '#ffe075'} /><stop offset="1" stopColor={friends ? '#9ab065' : lunar ? '#d9a654' : '#eb9935'} /></linearGradient>
     </defs>
     <ellipse cx="92" cy="142" rx="60" ry="11" fill="#4b2924" opacity=".22" />
     <path d="M86 28v-8a6 6 0 1 1 12 0v8" fill="none" stroke={'url(#' + id + 'brass)'} strokeWidth="5.5" />
@@ -92,9 +96,12 @@ function BadgeArt({ id, lunar }: { id: string; lunar: boolean }) {
     <circle cx="92" cy="83" r="62" fill={'url(#' + id + 'brass)'} stroke="#c18a40" strokeWidth="2" />
     <circle cx="92" cy="83" r="55.5" fill={'url(#' + id + 'velvet)'} stroke="#fff1a7" strokeWidth="1.5" />
     <circle cx="92" cy="83" r="50" fill="none" stroke="#ffe6a0" strokeOpacity=".46" strokeDasharray="1.6 3.6" strokeWidth="1.3" />
-    <path d={lunar ? moon : star} transform="translate(0 4)" fill="#2d202f" opacity=".56" />
-    <path d={lunar ? moon : star} fill={'url(#' + id + 'gem)'} stroke="#b9722e" strokeWidth="2" strokeLinejoin="round" />
-    {lunar ? <path d="M91 47c-19 8-34 27-34 46 0 9 2 15 6 22" fill="none" stroke="#fff8cd" strokeWidth="3.1" strokeLinecap="round" /> : <path d="m91 45 10 26-26 1-22 1m37-10v45l-20 13" fill="none" stroke="#fff7bd" strokeOpacity=".77" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
+    <path d={symbol} transform="translate(0 4)" fill="#2d202f" opacity=".56" />
+    <path d={symbol} fill={'url(#' + id + 'gem)'} stroke="#b9722e" strokeWidth="2" strokeLinejoin="round" />
+    {friends ? <g fill="none" stroke="#fff5c5" strokeWidth="2.6" strokeLinecap="round">
+      <path d="M92 124c-3-18-12-36-30-53m30 53c5-18 17-36 35-54" />
+      <path d="M88 50c3-4 6-4 9 0m-12-3c4-6 10-6 14 0" strokeOpacity=".7" />
+    </g> : lunar ? <path d="M91 47c-19 8-34 27-34 46 0 9 2 15 6 22" fill="none" stroke="#fff8cd" strokeWidth="3.1" strokeLinecap="round" /> : <path d="m91 45 10 26-26 1-22 1m37-10v45l-20 13" fill="none" stroke="#fff7bd" strokeOpacity=".77" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
     <g fill="#fff5c3"><Shine x={lunar ? 117 : 44} y={lunar ? 72 : 47} size={9} /><Shine x={139} y={lunar ? 86 : 61} size={4} /></g>
     <path d="M49 47c9-11 21-18 38-20" fill="none" stroke="#fff2ba" strokeWidth="2.8" strokeLinecap="round" opacity=".83" />
   </>;
@@ -192,8 +199,10 @@ export function GiftArtwork({ itemId, className }: { itemId: string; className?:
   const id = useId();
   const card = itemId.replace(/^card_/, '');
   let content: ReactNode;
-  if (itemId === 'badge_star' || itemId === 'badge_moon') content = <BadgeArt id={id} lunar={itemId === 'badge_moon'} />;
-  else if (Object.hasOwn(pots, itemId)) content = <PotArt id={id} item={itemId as keyof typeof pots} />;
+  if (itemId === 'badge_star' || itemId === 'badge_moon' || itemId === 'badge_friendship') {
+    const variant = itemId === 'badge_moon' ? 'moon' : itemId === 'badge_friendship' ? 'friendship' : 'star';
+    content = <BadgeArt id={id} variant={variant} />;
+  } else if (Object.hasOwn(pots, itemId)) content = <PotArt id={id} item={itemId as keyof typeof pots} />;
   else if (Object.hasOwn(rooms, itemId)) content = <RoomArt id={id} item={itemId as keyof typeof rooms} />;
   else if (Object.hasOwn(cards, card)) content = <PostcardArt id={id} template={card as keyof typeof cards} />;
   else return <GiftParcel className={className} />;
@@ -254,12 +263,15 @@ type GiftExperienceProps = {
   onEquip?: () => Promise<boolean>;
 };
 
-function CelebrationStage({ plant, rewardId, mode, revealed, equipped }: Pick<GiftExperienceProps, 'plant' | 'rewardId' | 'mode'> & { revealed: boolean; equipped: boolean }) {
+function CelebrationStage({ plant, rewardId, mode, revealed, equipped, applying }: Pick<GiftExperienceProps, 'plant' | 'rewardId' | 'mode'> & {
+  revealed: boolean; equipped: boolean; applying: boolean;
+}) {
   const avatarSrc = '/greenhouse/' + plant.avatar + '.png';
   const badge = equipped && rewardId.startsWith('badge_');
   const pot = equipped && rewardId.startsWith('pot_');
   return (
-    <div className="bv-gift-scene" data-mode={mode} data-revealed={revealed} data-equipped={equipped}
+    <div className="bv-gift-scene" data-mode={mode} data-revealed={revealed} data-equipped={equipped} data-applying={applying}
+      data-reward-kind={rewardId.split('_')[0]}
       data-room={equipped && rewardId.startsWith('room_') ? rewardId : undefined}
       style={{ '--bv-gift-room': 'url(/greenhouse/room-' + plant.avatar + '.png)' } as CSSProperties} aria-hidden="true"
     >
@@ -282,9 +294,12 @@ export function GiftExperience({ plant, language, rewardId, rewardLabel, mode, s
   const dialog = useRef<HTMLDialogElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
+  const applySkip = useRef<HTMLButtonElement>(null);
+  const applyTimer = useRef<number | undefined>(undefined);
   const title = useId();
   const [revealed, setRevealed] = useState(() => mode === 'equip' || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false));
   const [equipped, setEquipped] = useState(mode === 'equip');
+  const [applying, setApplying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const pending = useRef(false);
@@ -295,6 +310,8 @@ export function GiftExperience({ plant, language, rewardId, rewardLabel, mode, s
     const previousFocus = document.activeElement;
     if (element && !element.open) element.showModal();
     return () => {
+      window.clearTimeout(applyTimer.current);
+      applyTimer.current = undefined;
       if (element?.open) element.close();
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected && document.activeElement === document.body) previousFocus.focus();
     };
@@ -325,8 +342,22 @@ export function GiftExperience({ plant, language, rewardId, rewardLabel, mode, s
     }
   }, [revealed, equipped]);
 
+  useEffect(() => {
+    if (applying && moveFocus.current && document.activeElement === document.body) applySkip.current?.focus();
+  }, [applying]);
+
+  function finishApplying() {
+    window.clearTimeout(applyTimer.current);
+    applyTimer.current = undefined;
+    if (!dialog.current?.open) return;
+    const focus = document.activeElement;
+    moveFocus.current = focus === applySkip.current || (moveFocus.current && (focus === document.body || focus === primary.current));
+    setApplying(false);
+    setEquipped(true);
+  }
+
   async function tryOn() {
-    if (!onEquip || pending.current) return;
+    if (!onEquip || pending.current || applyTimer.current !== undefined) return;
     const button = primary.current;
     const hadFocus = button === document.activeElement;
     pending.current = true;
@@ -338,7 +369,11 @@ export function GiftExperience({ plant, language, rewardId, rewardLabel, mode, s
       if (success) {
         const focus = document.activeElement;
         moveFocus.current = hadFocus && (focus === button || focus === document.body);
-        setEquipped(true);
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) finishApplying();
+        else {
+          setApplying(true);
+          applyTimer.current = window.setTimeout(finishApplying, 700);
+        }
       } else setFailed(true);
     } catch {
       if (dialog.current?.open) setFailed(true);
@@ -348,7 +383,7 @@ export function GiftExperience({ plant, language, rewardId, rewardLabel, mode, s
     }
   }
 
-  const canEquip = revealed && mode !== 'postcard' && !!onEquip && !equipped;
+  const canEquip = revealed && mode !== 'postcard' && !!onEquip && !equipped && !applying;
   return createPortal(
     <dialog ref={dialog} className="bv-gift-dialog" aria-labelledby={title} lang={language} onCancel={(event) => { event.preventDefault(); onClose(); }}>
       <div className="bv-gift-shell">
@@ -357,7 +392,7 @@ export function GiftExperience({ plant, language, rewardId, rewardLabel, mode, s
           <h2 id={title}>{words[mode]}</h2>
           <button type="button" className="bv-gift-close" aria-label={words.close} onClick={onClose} autoFocus><X size={21} aria-hidden="true" /></button>
         </header>
-        <CelebrationStage plant={plant} rewardId={rewardId} mode={mode} revealed={revealed} equipped={equipped} />
+        <CelebrationStage plant={plant} rewardId={rewardId} mode={mode} revealed={revealed} equipped={equipped} applying={applying} />
         {!revealed ? (
           <div className="bv-gift-wait">
             <p>{mode === 'postcard' ? words.openingPostcard : words.opening}</p>
@@ -369,19 +404,22 @@ export function GiftExperience({ plant, language, rewardId, rewardLabel, mode, s
         ) : (
           <div className="bv-gift-detail">
             <div className="bv-gift-label">
-              {mode === 'postcard' && sender && <p className="bv-gift-from">{words.from} {sender}</p>}
+              {sender && <p className="bv-gift-from">{words.from} {sender}</p>}
               <h3>{rewardLabel}</h3>
               {equipped && <span className="bv-gift-equipped">{words.worn}</span>}
             </div>
-            {caption && mode === 'postcard' && <p className="bv-gift-caption">{caption}</p>}
+            {caption && <p className="bv-gift-caption">{caption}</p>}
             <blockquote className="bv-gift-reaction" aria-live="polite">
-              <p>{giftReaction(plant.avatar, rewardId, equipped ? 'equipped' : 'received', language)}</p>
-              <footer>{plant.name}</footer>
+              {applying ? <p>{words.applying}</p> : <>
+                <p>{giftReaction(plant.avatar, rewardId, equipped ? 'equipped' : 'received', language)}</p>
+                <footer>{plant.name}</footer>
+              </>}
             </blockquote>
             {failed && <p className="bv-gift-error" role="alert">{words.wearError}</p>}
             <div className="bv-gift-controls">
               {canEquip && <button type="button" className="bv-gift-button bv-gift-primary" ref={primary} disabled={busy} onClick={() => void tryOn()}>{busy ? words.wearing : words.wear}</button>}
-              <button type="button" className={'bv-gift-button ' + (canEquip ? 'bv-gift-secondary' : 'bv-gift-primary')} ref={canEquip ? undefined : primary} onClick={onClose}>{words.done}</button>
+              {applying && <button ref={applySkip} className="bv-gift-button bv-gift-secondary" type="button" onClick={finishApplying}>{words.skip}</button>}
+              <button type="button" className={'bv-gift-button ' + (canEquip || applying ? 'bv-gift-secondary' : 'bv-gift-primary')} ref={canEquip || applying ? undefined : primary} onClick={onClose}>{words.done}</button>
             </div>
           </div>
         )}

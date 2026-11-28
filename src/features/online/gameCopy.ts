@@ -26,6 +26,18 @@ const en = {
   choosePlantFirst: 'Add a plant or choose an active plant in your garden.',
   emptyMail: 'No postcards or gifts yet.', receivedFrom: 'From', markedRead: 'Read', markRead: 'Open postcard', openGift: 'Unwrap gift', giftOpened: 'Gift opened.',
   allowPostcards: 'Allow postcards from other members', mailboxPreference: 'Mailbox preference saved.', newMail: 'New',
+  gifts: 'Gifts', allowGifts: 'Allow gifts from friends', giftPreferenceSaved: 'Gift preference saved.',
+  giftPreferenceHelp: 'You can still unwrap gifts you already received after turning this off.',
+  sendAGift: 'Send a gift', giftItem: 'Gift item', giftNote: 'Gift note (optional)', sendGift: 'Send gift', giftSent: 'Gift sent.',
+  giftFriendsOnly: 'Your plants need to follow each other to send gifts.',
+  giftNeedsActivation: 'Both plants need an open profile and an accepted first photo to exchange gifts.',
+  giftCostHelp: 'Send a new copy using garden coins. Items in your collection stay yours.',
+  giftOptInHelp: 'Your friend can enable gifts in their mailbox.', giftBalance: 'Your balance', giftPrice: 'Gift price',
+  giftLimit: 'Up to 3 gifts per day, with 1 per friend’s account (UTC).',
+  giftUnavailable: 'This gift could not be sent. Check the recipient’s gift settings and your daily limit.',
+  giftErrors: { BVG01: 'Your plants need to follow each other to send gifts.', BVG02: 'This plant isn’t accepting gifts. Your friend can enable gifts in their mailbox.', BVG03: 'Your friend already has this item or has a copy waiting in their mailbox.', BVG04: 'The daily gift limit has been reached. Try again tomorrow (UTC).', BVG05: 'You need more garden coins for this gift.', BVG06: 'This item is waiting in your mailbox. Unwrap your gift there.', BVG07: 'This gift is no longer available.' },
+  giftOnly: 'Available as a gift from a friend', noGiftItems: 'No decorations are available to send.',
+  noGifts: 'No gifts yet.', giftReplay: 'Replay gift opening', noPostcards: 'No postcards yet.', wrappedGift: 'Wrapped gift',
   notifications: 'Notifications', markAllRead: 'Mark all as read', noNotifications: 'No notifications yet.',
   events: { follow: 'followed your plant', comment: 'left a comment', message: 'sent a message' },
   sendCard: 'Send a postcard', cardTemplate: 'Postcard design', cardNote: 'Short note (optional)', sendCardAction: 'Send postcard', cardSent: 'Postcard sent.',
@@ -48,7 +60,7 @@ const en = {
   oneDay: '24 hours', threeDays: '3 days', sevenDays: '7 days', publishPoll: 'Publish poll', pollClosed: 'Poll closed', pollCloses: 'Poll closes',
   cosmeticKinds: { badge: 'Badges', pot: 'Pots', room: 'Rooms', postcard: 'Postcards' },
   templates: { sunshine: 'Sending sunshine', thanks: 'Thank you', leaf: 'New leaf!', bloom: 'Happy bloom!', birthday: 'Happy birthday!' },
-  items: { badge_star: 'Gold star', badge_moon: 'Crescent moon', pot_clay: 'Terracotta pot', pot_sage: 'Sage green pot', pot_sun: 'Sunshine pot', room_sun: 'Soft sunlight', room_rose: 'Rose glow', room_jungle: 'Forest greens', card_thanks: 'Thank you', card_leaf: 'New leaf!', card_bloom: 'Happy bloom!' },
+  items: { badge_star: 'Gold star', badge_moon: 'Crescent moon', badge_friendship: 'Friendship badge', pot_clay: 'Terracotta pot', pot_sage: 'Sage green pot', pot_sun: 'Sunshine pot', room_sun: 'Soft sunlight', room_rose: 'Rose glow', room_jungle: 'Forest greens', card_thanks: 'Thank you', card_leaf: 'New leaf!', card_bloom: 'Happy bloom!' },
   moods: { resting: 'Resting', curious: 'Curious', happy: 'Happy', calm: 'Calm' },
   personalities: { philosopher: 'Philosopher', restless: 'Adventurer', sleepy: 'Sleepyhead', grumpy: 'Grump', artist: 'Artist' },
   badges: { first_check: 'First check-in', first_leaf: 'First leaf', first_bloom: 'First bloom', level_2: 'Level 2', level_5: 'Level 5', level_10: 'Level 10', level_20: 'Level 20', first_photo: 'First photo', plant_of_week: 'Plant of the week' },
@@ -83,6 +95,18 @@ const ru: Localize<typeof en> = {
   choosePlantFirst: 'Добавьте растение или выберите активное растение в саду.',
   emptyMail: 'Пока нет открыток и подарков.', receivedFrom: 'От', markedRead: 'Прочитано', markRead: 'Открыть открытку', openGift: 'Распаковать подарок', giftOpened: 'Подарок распакован.',
   allowPostcards: 'Принимать открытки от других участников', mailboxPreference: 'Настройка почты сохранена.', newMail: 'Новое',
+  gifts: 'Подарки', allowGifts: 'Принимать подарки от друзей', giftPreferenceSaved: 'Настройка подарков сохранена.',
+  giftPreferenceHelp: 'Полученные подарки можно распаковать и после отключения.',
+  sendAGift: 'Подарить украшение', giftItem: 'Подарок', giftNote: 'Подпись к подарку (необязательно)', sendGift: 'Отправить подарок', giftSent: 'Подарок отправлен.',
+  giftFriendsOnly: 'Чтобы дарить подарки, подпишитесь на растения друг друга.',
+  giftNeedsActivation: 'Для обмена подарками нужны два открытых профиля с принятым первым фото.',
+  giftCostHelp: 'Вы отправляете новый экземпляр за монеты сада. Предметы из вашей коллекции остаются у вас.',
+  giftOptInHelp: 'Друг может разрешить подарки в своей почте.', giftBalance: 'Ваш баланс', giftPrice: 'Цена подарка',
+  giftLimit: 'До 3 подарков в сутки, по одному на аккаунт каждого друга (UTC).',
+  giftUnavailable: 'Не удалось отправить подарок. Проверьте настройку подарков у друга и дневной лимит.',
+  giftErrors: { BVG01: 'Чтобы дарить подарки, подпишитесь на растения друг друга.', BVG02: 'Это растение пока не принимает подарки. Друг может включить их в своей почте.', BVG03: 'У друга уже есть этот предмет или такой подарок ждёт его в почте.', BVG04: 'Достигнут дневной лимит подарков. Попробуйте завтра по UTC.', BVG05: 'На этот подарок нужно больше монет сада.', BVG06: 'Этот предмет ждёт вас в почте. Распакуйте подарок там.', BVG07: 'Этот подарок больше недоступен.' },
+  giftOnly: 'Можно получить в подарок от друга', noGiftItems: 'Сейчас нет украшений, доступных для отправки.',
+  noGifts: 'Подарков пока нет.', giftReplay: 'Распаковать снова', noPostcards: 'Открыток пока нет.', wrappedGift: 'Подарок в упаковке',
   notifications: 'Уведомления', markAllRead: 'Отметить всё прочитанным', noNotifications: 'Уведомлений пока нет.',
   events: { follow: 'подписка на ваше растение', comment: 'новый комментарий', message: 'новое сообщение' },
   sendCard: 'Отправить открытку', cardTemplate: 'Дизайн открытки', cardNote: 'Короткая подпись (необязательно)', sendCardAction: 'Отправить открытку', cardSent: 'Открытка отправлена.',
@@ -105,7 +129,7 @@ const ru: Localize<typeof en> = {
   oneDay: '24 часа', threeDays: '3 дня', sevenDays: '7 дней', publishPoll: 'Опубликовать опрос', pollClosed: 'Опрос завершён', pollCloses: 'Опрос закроется',
   cosmeticKinds: { badge: 'Значки', pot: 'Горшки', room: 'Фоны', postcard: 'Открытки' },
   templates: { sunshine: 'Лучи солнца', thanks: 'Спасибо', leaf: 'Новый лист!', bloom: 'С цветением!', birthday: 'С днём рождения!' },
-  items: { badge_star: 'Золотая звезда', badge_moon: 'Лунный значок', pot_clay: 'Терракотовый горшок', pot_sage: 'Шалфейный горшок', pot_sun: 'Солнечный горшок', room_sun: 'Мягкое солнце', room_rose: 'Розовый свет', room_jungle: 'Лесная зелень', card_thanks: 'Спасибо', card_leaf: 'Новый лист!', card_bloom: 'С цветением!' },
+  items: { badge_star: 'Золотая звезда', badge_moon: 'Лунный значок', badge_friendship: 'Значок дружбы', pot_clay: 'Терракотовый горшок', pot_sage: 'Шалфейный горшок', pot_sun: 'Солнечный горшок', room_sun: 'Мягкое солнце', room_rose: 'Розовый свет', room_jungle: 'Лесная зелень', card_thanks: 'Спасибо', card_leaf: 'Новый лист!', card_bloom: 'С цветением!' },
   moods: { resting: 'Отдыхает', curious: 'Любопытное', happy: 'Радуется', calm: 'Спокойное' },
   personalities: { philosopher: 'Философ', restless: 'Непоседа', sleepy: 'Соня', grumpy: 'Ворчун', artist: 'Артист' },
   badges: { first_check: 'Первая проверка', first_leaf: 'Первый лист', first_bloom: 'Первое цветение', level_2: 'Уровень 2', level_5: 'Уровень 5', level_10: 'Уровень 10', level_20: 'Уровень 20', first_photo: 'Первое фото', plant_of_week: 'Растение недели' },
@@ -113,3 +137,7 @@ const ru: Localize<typeof en> = {
 
 export type GameCopy = Localize<typeof en>;
 export const gameCopy = { en, ru };
+
+export function giftErrorMessage(game: GameCopy, code: string | null): string | undefined {
+  return code && Object.hasOwn(game.giftErrors, code) ? game.giftErrors[code as keyof GameCopy['giftErrors']] : undefined;
+}

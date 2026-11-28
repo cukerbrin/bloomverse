@@ -6,6 +6,7 @@ import type { CommunityProps } from './contracts';
 import { speciesLabel } from './copy';
 import type { GamePlant, Leaderboard, PublicGameProfile } from './gameApi';
 import { gameCopy } from './gameCopy';
+import { FriendGiftComposer } from './FriendGifts';
 import { PlantProgress, RoomScene } from './GameRoom';
 import { AchievementList, HeartAction, PostcardComposer } from './GameSocial';
 import { useOnlineAction, useOnlineQuery } from './hooks';
@@ -112,7 +113,9 @@ function SharePanel({ plant, owner, level, achievement, ...props }: CommunityPro
   );
 }
 
-function ProfileSocial({ target, changed, ...props }: CommunityProps & { target: Plant; changed: () => void }) {
+function ProfileSocial({ target, targetActivated, mutualPlantIds, changed, ...props }: CommunityProps & {
+  target: Plant; targetActivated: boolean; mutualPlantIds?: string[]; changed: () => void;
+}) {
   const { client, copy, language, activePlant, report } = props;
   const game = gameCopy[language];
   const navigate = useNavigate();
@@ -134,7 +137,10 @@ function ProfileSocial({ target, changed, ...props }: CommunityProps & { target:
         {sender && <>
           <HeartAction client={client} copy={copy} language={language} sender={sender} target={target.id} updated={changed} />
           <button type="button" className="bv-button bv-secondary" disabled={action.busy || followed.pending || followed.error !== undefined} onClick={async () => {
-            if (await action.run(() => readResult(client.rpc('bv_follow_plant', { p_from_plant_id: sender.id, p_to_plant_id: target.id, p_following: !followed.data })))) followed.refresh();
+            if (await action.run(() => readResult(client.rpc('bv_follow_plant', { p_from_plant_id: sender.id, p_to_plant_id: target.id, p_following: !followed.data })))) {
+              followed.refresh();
+              changed();
+            }
           }}>{followed.data ? game.unfollowProfile : game.followProfile}</button>
           <Link className="bv-button bv-secondary" to={'/online/messages?plant=' + target.id}>{copy.writeMessage}</Link>
         </>}
@@ -148,6 +154,8 @@ function ProfileSocial({ target, changed, ...props }: CommunityProps & { target:
       {followed.error !== undefined && <Problem title={copy.loadError} error={followed.error} />}
       {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
     </div>
+    <FriendGiftComposer key={(sender?.id ?? '') + '/' + target.id} client={client} copy={copy} language={language} sender={sender} target={target}
+      targetActivated={targetActivated} mutual={sender && mutualPlantIds?.includes(sender.id)} />
     {sender && <PostcardComposer client={client} copy={copy} language={language} sender={sender} target={target} />}
   </>;
 }
@@ -213,7 +221,8 @@ export function Profile(props: CommunityProps & { selectPlant: (id: string) => v
             <Link className="bv-button bv-secondary" to="/online/photos" onClick={() => selectPlant(target.id)}>{game.photos}</Link>
           </div>}
         </div>
-        {!own && <ProfileSocial key={target.id} target={target} changed={profile.refresh} {...props} />}
+        {!own && <ProfileSocial key={target.id} target={target} targetActivated={!!data.plant.activatedAt}
+          mutualPlantIds={data.network.mutualPlantIds} changed={profile.refresh} {...props} />}
         <AchievementList earned={data.achievements} language={language} />
         {(own || data.plant.isPublic) && <SharePanel key={target.id} plant={data.plant} owner={own} level={data.progress.level} achievement={data.achievements[0] && (game.badges[data.achievements[0].id as keyof typeof game.badges] ?? data.achievements[0].title)} {...props} />}
         <ProfilePosts id={target.id} client={client} copy={copy} language={language} />

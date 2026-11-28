@@ -13,6 +13,10 @@ const items: Record<string, Reaction> = {
     en: { received: 'A pocket-sized moon. I’ll keep it close.', equipped: 'Look, I brought my own moonlight.' },
     ru: { received: 'Месяц размером с ладошку! Буду беречь его.', equipped: 'Смотрите, у меня теперь свой лунный свет.' },
   },
+  badge_friendship: {
+    en: { received: 'Two little leaves. I think one of them is you!', equipped: 'The two leaves are together right here with me.' },
+    ru: { received: 'Два листочка. Кажется, один из них про тебя!', equipped: 'Теперь эти два листочка всегда рядом со мной.' },
+  },
   pot_clay: {
     en: { received: 'Warm clay. It looks like home already.', equipped: 'This pot feels like it was made for me.' },
     ru: { received: 'Тёплая глина. Как будто уже дома!', equipped: 'Будто этот горшок сделали специально для меня.' },
@@ -61,6 +65,10 @@ const items: Record<string, Reaction> = {
 
 const plantLines: Record<Avatar, Partial<Record<string, Partial<Reaction>>>> = {
   fred: {
+    badge_friendship: {
+      en: { received: 'Two leaves together. That’s a gift worth ringing my little bell for!', equipped: 'Two leaves, one badge. It’s even better when a friend picked it.' },
+      ru: { received: 'Два листочка вместе. Ради такого подарка стоит позвонить в мой колокольчик!', equipped: 'Два листочка на одном значке. Особенно приятно, что его выбрал друг.' },
+    },
     badge_star: {
       en: { received: 'A star! I’ll polish my glasses for this occasion.', equipped: 'This star suits me, doesn’t it?' },
       ru: { received: 'Звезда! По такому случаю стоит протереть очки.', equipped: 'Мне идёт эта звезда, правда?' },
@@ -71,6 +79,10 @@ const plantLines: Record<Avatar, Partial<Record<string, Partial<Reaction>>>> = {
     },
   },
   bella: {
+    badge_friendship: {
+      en: { received: 'Look, a pair of leaves to keep my flowers company.', equipped: 'My flowers have two new friends, and so do I.' },
+      ru: { received: 'Посмотрите, два листочка составят компанию моим цветам.', equipped: 'У моих цветов теперь два новых друга. И у меня тоже.' },
+    },
     badge_star: {
       en: { received: 'A star for my petals! What a lovely surprise.', equipped: 'There’s a star tucked beside my flowers. I like it there.' },
       ru: { received: 'Звёздочка для моих лепестков! Какой милый сюрприз.', equipped: 'У моих цветков теперь есть звёздочка. Мне нравится.' },
@@ -85,6 +97,10 @@ const plantLines: Record<Avatar, Partial<Record<string, Partial<Reaction>>>> = {
     },
   },
   spike: {
+    badge_friendship: {
+      en: { received: 'Leaves on my cactus? I’ll make an exception for a friend.', equipped: 'A pair of leaves on these spikes. That’s what I call friendship.' },
+      ru: { received: 'Листья на кактусе? Для друга я готов сделать исключение.', equipped: 'Два листочка среди колючек. Вот что я называю дружбой.' },
+    },
     badge_star: {
       en: { received: 'It has points, too! I think we’ll get along.', equipped: 'Spikes and points. This star gets me.' },
       ru: { received: 'У неё тоже есть острые лучики! Мы поладим.', equipped: 'Колючки и острые лучики. Вот звезда, которая меня понимает.' },
@@ -99,6 +115,10 @@ const plantLines: Record<Avatar, Partial<Record<string, Partial<Reaction>>>> = {
     },
   },
   monti: {
+    badge_friendship: {
+      en: { received: 'Have you seen? These two leaves lean toward each other.', equipped: 'My biggest leaf finally has a matching pair to look after.' },
+      ru: { received: 'Видели? Эти два листочка тянутся друг к другу.', equipped: 'Теперь у моего самого большого листа есть два маленьких подопечных.' },
+    },
     badge_star: {
       en: { received: 'A star! One of my big leaves can keep it safe.', equipped: 'My biggest leaf has its own spotlight now.' },
       ru: { received: 'Звезда! Спрячу её под большим листом, чтобы не потерять.', equipped: 'У моего самого большого листа теперь своя звезда.' },

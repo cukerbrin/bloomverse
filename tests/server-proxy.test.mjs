@@ -7,6 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import process from 'node:process';
 import { setImmediate } from 'node:timers/promises';
+import { URL } from 'node:url';
 import { createBloomverseServer } from '../deploy/server.mjs';
 
 function fakeJwt(role) {
@@ -66,6 +67,12 @@ async function fixture(t, options = {}, config = { publishableKey: anonKey, supa
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     hits.push({ path: req.url, method: req.method, headers: req.headers, body: Buffer.concat(chunks).toString('utf8') });
+    if (req.url.includes('gift-error')) {
+      const code = new URL(req.url, 'http://localhost').searchParams.get('gift-error');
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ code, details: 'private-gift-details', message: secretFixture }));
+      return;
+    }
     if (req.url.includes('test-error')) {
       res.writeHead(403, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ code: '42501', details: 'private-sql-details', message: secretFixture }));
@@ -85,6 +92,17 @@ async function fixture(t, options = {}, config = { publishableKey: anonKey, supa
   });
   return { port, root, distDir, hits };
 }
+
+test('forwards approved gift error codes without leaking upstream details', async (t) => {
+  const { port } = await fixture(t);
+  for (const code of ['BVG01', 'BVG02', 'BVG03', 'BVG04', 'BVG05', 'BVG06', 'BVG07']) {
+    const result = await send(port, '/api/rest/v1/rpc/bv_game_action?gift-error=' + code, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });
+    assert.equal(result.status, 400);
+    assert.deepEqual(JSON.parse(result.body), { code, error_code: code, message: 'Request failed' });
+  }
+  const unknown = await send(port, '/api/rest/v1/rpc/bv_game_action?gift-error=BVG99', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });
+  assert.doesNotMatch(unknown.body, /BVG99|private-gift-details|synthetic/);
+});
 
 test('serves the online shell, public artwork, and only sanitized browser config', async (t) => {
   const { port, hits } = await fixture(t);
