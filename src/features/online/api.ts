@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const plantColumns = 'id,name,species,avatar,bio,is_public,created_at';
-export const postColumns = 'id,plant_id,body,created_at';
+export const postColumns = 'id,plant_id,body,created_at,has_poll';
 export const commentColumns = 'id,post_id,plant_id,body,created_at';
 export const messageColumns = 'id,sender_plant_id,recipient_plant_id,body,created_at';
 export const followColumns = 'from_plant_id,to_plant_id,created_at';
@@ -19,13 +19,13 @@ export const speciesOptions = [
 export type Avatar = (typeof avatars)[number];
 export type Species = (typeof speciesOptions)[number]['value'];
 export type Plant = { id: string; name: string; species: Species; avatar: Avatar; bio: string | null; is_public: boolean; created_at: string };
-export type Post = { id: string; plant_id: string; body: string; created_at: string };
-export type Comment = Post & { post_id: string };
+export type Post = { id: string; plant_id: string; body: string; created_at: string; has_poll: boolean };
+export type Comment = Omit<Post, 'has_poll'> & { post_id: string };
 export type Message = { id: string; sender_plant_id: string; recipient_plant_id: string; body: string; created_at: string };
 export type Follow = { from_plant_id: string; to_plant_id: string; created_at: string };
 export type Block = { plant_id: string; name: string };
 export type BetaStatus = 'not_invited' | 'needs_rules' | 'active';
-export type ReportTarget = { type: 'plant' | 'post' | 'comment' | 'message'; id: string };
+export type ReportTarget = { type: 'plant' | 'post' | 'comment' | 'message' | 'contest_entry'; id: string };
 
 export function getPasswordIssue(password: string): 'passwordLength' | 'passwordTooLong' | undefined {
   if (Array.from(password).length < 12) return 'passwordLength';

@@ -9,13 +9,19 @@ import '@fontsource/nunito/latin-900.css';
 import '@fontsource/nunito/cyrillic-900.css';
 import { getOnlineClient } from '../../lib/onlineSupabase';
 import { confirmResult, readResult, type BetaStatus, type Plant, type ReportTarget } from './api';
+import { Care } from './Care';
+import { Contests, Rankings } from './Contests';
 import { onlineCopy, type OnlineCopy, type OnlineLanguage } from './copy';
 import { Feed } from './Feed';
 import { Friends } from './Friends';
 import { Garden } from './Garden';
+import { gameCopy } from './gameCopy';
+import { Collection, Mailbox } from './GameSocial';
 import { useOnlineAction, useOnlineQuery } from './hooks';
 import { Messages } from './Messages';
 import { LoadState, Problem, ReportDialog, WelcomeCard } from './parts';
+import { PhotoHistory } from './PhotoHistory';
+import { Profile } from './Profile';
 import { Register } from './Register';
 import { OnlineSettings } from './Settings';
 import './online.css';
@@ -26,6 +32,14 @@ const pages = [
   { path: 'friends', icon: UsersRound },
   { path: 'messages', icon: MessagesSquare },
   { path: 'settings', icon: Settings },
+] as const;
+
+const activityPages = [
+  { path: 'photos', label: 'photos' },
+  { path: 'mail', label: 'mailbox' },
+  { path: 'collection', label: 'collection' },
+  { path: 'contests', label: 'contests' },
+  { path: 'ranking', label: 'ranking' },
 ] as const;
 
 function Shell({ children, copy, language, changeLanguage, member = false, signOut }: {
@@ -49,14 +63,19 @@ function Shell({ children, copy, language, changeLanguage, member = false, signO
       </header>
       <div className="bv-layout">
         {member && (
-          <nav className="bv-nav" aria-label={copy.navigation}>
-            {pages.map(({ path, icon: Icon }) => (
-              <NavLink key={path} to={'/online/' + path}>
-                <Icon size={21} strokeWidth={1.8} aria-hidden="true" />
-                <span>{copy[path]}</span>
-              </NavLink>
-            ))}
-          </nav>
+          <div className="bv-side">
+            <nav className="bv-nav" aria-label={copy.navigation}>
+              {pages.map(({ path, icon: Icon }) => (
+                <NavLink key={path} to={'/online/' + path}>
+                  <Icon size={21} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{copy[path]}</span>
+                </NavLink>
+              ))}
+            </nav>
+            <nav className="bv-side-activities" aria-label={gameCopy[language].activities}>
+              {activityPages.map(({ path, label }) => <NavLink key={path} to={'/online/' + path}>{gameCopy[language][label]}</NavLink>)}
+            </nav>
+          </div>
         )}
         <main className="bv-main" id="main-content" tabIndex={-1}>{children}</main>
       </div>
@@ -148,8 +167,15 @@ function MemberGarden({ client, session, shell, signOut, issue }: {
           <Route path="feed" element={<Feed {...community} />} />
           <Route path="friends" element={<Friends {...community} />} />
           <Route path="messages" element={<Messages {...community} />} />
-          <Route path="settings" element={<OnlineSettings {...community} signOut={signOut} onDelete={() => { setChosenPlant(''); plantsQuery.refresh(); }} email={session.user.email} />} />
-          <Route path="*" element={<Navigate to="garden" replace />} />
+          <Route path="care/:plantId" element={<Care {...community} selectPlant={setChosenPlant} />} />
+          <Route path="profile/:plantId" element={<Profile {...community} selectPlant={setChosenPlant} />} />
+          <Route path="photos" element={<PhotoHistory {...community} />} />
+          <Route path="mail" element={<Mailbox {...community} />} />
+          <Route path="collection" element={<Collection {...community} />} />
+          <Route path="contests" element={<Contests {...community} />} />
+          <Route path="ranking" element={<Rankings {...community} />} />
+          <Route path="settings" element={<OnlineSettings {...community} signOut={signOut} onDelete={() => { setChosenPlant(''); plantsQuery.refresh(); }} onRestored={plantsQuery.refresh} email={session.user.email} />} />
+          <Route path="*" element={<Navigate to="/online/garden" replace />} />
         </Routes>
       )}
       {reportTarget && <ReportDialog target={reportTarget} client={client} copy={copy} close={() => setReportTarget(undefined)} reported={() => { setReportTarget(undefined); setReportSent(true); }} />}

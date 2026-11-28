@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { confirmResult, getPasswordIssue, readResult, type Block } from './api';
 import type { CommunityProps } from './contracts';
 import { useOnlineAction, useOnlineQuery } from './hooks';
+import { PhotoBackup } from './PhotoBackup';
 import { LoadState, Problem, ScreenHeading } from './parts';
 
 type AccountProps = Pick<CommunityProps, 'client' | 'copy'> & { signOut: () => void; email?: string };
@@ -117,13 +118,16 @@ function GardenData({ copy, client, onDelete }: Pick<CommunityProps, 'client' | 
   );
 }
 
-export function OnlineSettings({ client, copy, email, signOut, onDelete }: AccountProps & { onDelete: () => void }) {
+export function OnlineSettings({ client, copy, language, ownPlants, activePlant, email, signOut, onDelete, onRestored }: AccountProps & Pick<CommunityProps, 'language' | 'ownPlants' | 'activePlant'> & {
+  onDelete: () => void; onRestored: () => void;
+}) {
   const [blockKey, setBlockKey] = useState(0);
   return (
     <div className="bv-stack">
       <ScreenHeading title={copy.settings}>{copy.settingsIntro}</ScreenHeading>
       <Account client={client} copy={copy} email={email} signOut={signOut} />
       <BlockedAccounts key={blockKey} client={client} copy={copy} />
+      <section id="online-backup" tabIndex={-1}><PhotoBackup client={client} language={language} ownPlants={ownPlants} activePlant={activePlant} onRestored={onRestored} /></section>
       <GardenData client={client} copy={copy} onDelete={() => { setBlockKey((key) => key + 1); onDelete(); }} />
     </div>
   );

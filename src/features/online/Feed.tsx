@@ -2,21 +2,29 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { commentColumns, confirmResult, followColumns, getOlderFilter, pageSize, plantsById, postColumns, readResult, type Comment, type Follow, type Plant, type Post } from './api';
 import type { CommunityProps } from './contracts';
+import { gameCopy } from './gameCopy';
+import { HeartAction } from './GameSocial';
 import { useOnlineAction } from './hooks';
 import { useOnlinePages } from './pagination';
 import { LoadState, PlantAvatar, Problem, PublicPlantHint, RefreshButton, ScreenHeading, Time } from './parts';
+import { PollComposer, PollView } from './Polls';
 
 type WithAuthor<T> = T & { author?: Plant };
 
-function ComposePost({ client, copy, activePlant, published }: CommunityProps & { published: () => void }) {
+function ComposePost({ client, copy, language, activePlant, published }: CommunityProps & { published: () => void }) {
   const [text, setText] = useState('');
   const [consent, setConsent] = useState(false);
+  const [poll, setPoll] = useState(false);
   const action = useOnlineAction();
+  const game = gameCopy[language];
   if (!activePlant?.is_public) return <PublicPlantHint copy={copy} hasPlant={!!activePlant} />;
   return (
     <section className="bv-card">
-      <div className="bv-section-title"><h2>{copy.writePost}</h2><span>{activePlant.name}</span></div>
-      <form className="bv-form" onSubmit={async (event) => {
+      <div className="bv-row bv-spread">
+        <div className="bv-section-title"><h2>{poll ? game.newPoll : copy.writePost}</h2><span>{activePlant.name}</span></div>
+        <button type="button" className="bv-button bv-secondary" aria-pressed={poll} disabled={action.busy} onClick={() => setPoll((value) => !value)}>{poll ? copy.writePost : game.newPoll}</button>
+      </div>
+      {poll ? <PollComposer client={client} copy={copy} language={language} plantId={activePlant.id} published={() => { setPoll(false); published(); }} /> : <form className="bv-form" onSubmit={async (event) => {
         event.preventDefault();
         if (!consent || !text.trim()) return;
         if (await action.run(() => readResult(client.rpc('bv_publish_post', { p_plant_id: activePlant.id, p_body: text.trim() })))) {
@@ -29,7 +37,7 @@ function ComposePost({ client, copy, activePlant, published }: CommunityProps & 
         <label className="bv-check"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required />{copy.postConsent}</label>
         {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
         <button type="submit" className="bv-button bv-primary" disabled={action.busy || !text.trim() || !consent}>{action.busy ? copy.saving : copy.publish}</button>
-      </form>
+      </form>}
     </section>
   );
 }
@@ -84,7 +92,7 @@ function Comments({ post, client, copy, language, activePlant, ownPlants, report
 }
 
 function PostCard({ post, changed, ...community }: CommunityProps & { post: WithAuthor<Post>; changed: () => void }) {
-  const { client, copy, language, ownPlants, report } = community;
+  const { client, copy, language, ownPlants, activePlant, report } = community;
   const [openComments, setOpenComments] = useState(false);
   const action = useOnlineAction();
   const own = ownPlants.some((plant) => plant.id === post.plant_id);
@@ -92,9 +100,9 @@ function PostCard({ post, changed, ...community }: CommunityProps & { post: With
     <article className="bv-card bv-post">
       <div className="bv-person">
         <PlantAvatar plant={post.author} className="bv-portrait" />
-        <div><h2>{post.author?.name ?? copy.privatePlant}</h2><Time value={post.created_at} language={language} /></div>
+        <div><h2>{post.author ? <Link to={'/online/profile/' + post.plant_id}>{post.author.name}</Link> : copy.privatePlant}</h2><Time value={post.created_at} language={language} /></div>
       </div>
-      <p className="bv-text bv-post-text">{post.body}</p>
+      {post.has_poll ? <PollView client={client} copy={copy} language={language} postId={post.id} /> : <p className="bv-text bv-post-text">{post.body}</p>}
       <div className="bv-row">
         <button className="bv-button bv-secondary" type="button" aria-expanded={openComments} aria-controls={'post-comments-' + post.id} onClick={() => setOpenComments(!openComments)}>{copy.comments}</button>
         {own
@@ -102,6 +110,7 @@ function PostCard({ post, changed, ...community }: CommunityProps & { post: With
             if (window.confirm(copy.confirmPost) && await action.run(() => confirmResult(client.rpc('bv_delete_my_post', { p_post_id: post.id }), copy.deleteFailed))) changed();
           }}>{copy.deletePost}</button>
           : <>
+            {post.author?.is_public && <HeartAction client={client} copy={copy} language={language} sender={activePlant} target={post.plant_id} />}
             {post.author?.is_public && <Link className="bv-text-button" to={'/online/messages?plant=' + post.plant_id}>{copy.writeMessage}</Link>}
             <button className="bv-text-button" type="button" onClick={() => report({ type: 'post', id: post.id })}>{copy.report}</button>
           </>}

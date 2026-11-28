@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { followColumns, getOlderFilter, pageSize, plantColumns, readResult, searchFilter, speciesOptions, type Follow, type Plant } from './api';
 import type { CommunityProps } from './contracts';
 import { speciesLabel } from './copy';
+import { gameCopy } from './gameCopy';
+import { HeartAction } from './GameSocial';
 import { useOnlineAction, useOnlineQuery } from './hooks';
 import { useOnlinePages } from './pagination';
 import { LoadState, PlantAvatar, Problem, PublicPlantHint, RefreshButton, ScreenHeading } from './parts';
@@ -15,11 +17,12 @@ function FriendCard({ plant, followed, followingBusy, refreshFollows, blocked, .
   refreshFollows: () => void;
   blocked: () => void;
 }) {
-  const { client, activePlant, copy, report } = community;
+  const { client, activePlant, copy, language, report } = community;
   const action = useOnlineAction();
+  const game = gameCopy[language];
   return (
     <article className="bv-card bv-plant-card">
-      <div className="bv-person"><PlantAvatar plant={plant} className="bv-portrait" /><div><h2>{plant.name}</h2><p>{speciesLabel(copy, plant.species)}</p></div></div>
+      <div className="bv-person"><PlantAvatar plant={plant} className="bv-portrait" /><div><h2><Link to={'/online/profile/' + plant.id}>{plant.name}</Link></h2><p>{speciesLabel(copy, plant.species)}</p></div></div>
       {plant.bio && <p className="bv-text">{plant.bio}</p>}
       {activePlant?.is_public && (
         <div className="bv-row">
@@ -29,9 +32,11 @@ function FriendCard({ plant, followed, followingBusy, refreshFollows, blocked, .
             })))) refreshFollows();
           }}>{followed ? copy.unfollow : copy.follow}</button>
           <Link className="bv-button bv-secondary" to={'/online/messages?plant=' + plant.id}>{copy.writeMessage}</Link>
+          <HeartAction client={client} copy={copy} language={language} sender={activePlant} target={plant.id} />
         </div>
       )}
       <div className="bv-row">
+        <Link className="bv-text-button" to={'/online/profile/' + plant.id}>{game.publicProfile}</Link>
         <button className="bv-text-button" type="button" onClick={() => report({ type: 'plant', id: plant.id })}>{copy.report}</button>
         <button className="bv-text-button" type="button" disabled={action.busy} onClick={async () => {
           if (window.confirm(copy.confirmBlock) && await action.run(() => readResult(client.rpc('bv_block_plant', { p_target_plant_id: plant.id, p_blocked: true })))) blocked();
