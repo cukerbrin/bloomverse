@@ -8,6 +8,7 @@ import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { fileURLToPath, pathToFileURL, URL, URLSearchParams } from 'node:url';
 import { createBetaRegistration, DEFAULT_PRIVATE_ENV, readServiceRoleKey } from './registration.mjs';
+import { createOnlinePhotos } from './photos.mjs';
 
 const DEFAULT_DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const DEFAULT_CONFIG = fileURLToPath(new URL('../../server-runtime/online-config.json', import.meta.url));
@@ -24,6 +25,8 @@ const publicFunctions = new Set([
   'bv_publish_post', 'bv_follow_plant', 'bv_add_comment', 'bv_send_message', 'bv_my_blocks',
   'bv_block_plant', 'bv_report_content', 'bv_delete_my_post', 'bv_delete_my_comment',
   'bv_delete_my_message', 'bv_export_my_data', 'bv_delete_my_data',
+  'bv_game_snapshot', 'bv_game_public_profile', 'bv_game_action', 'bv_game_leaderboard', 'bv_game_contests',
+  'bv_create_poll', 'bv_poll_for_post', 'bv_vote_poll', 'bv_poll_export',
 ]);
 const responseCodes = new Set([
   '42501', '22023', '54000', 'PGRST116', 'invalid_credentials', 'invalid_grant',
@@ -139,7 +142,7 @@ class RequestFailure extends Error {
   constructor(status) { super('Request failed'); this.status = status; }
 }
 
-function readBody(req) {
+function readBody(req, limit = MAX_BODY) {
   return new Promise((resolveBody, rejectBody) => {
     const chunks = [];
     let size = 0;
@@ -156,7 +159,7 @@ function readBody(req) {
 
     function onData(chunk) {
       size += chunk.length;
-      if (size > MAX_BODY) finish(new RequestFailure(413));
+      if (size > limit) finish(new RequestFailure(413));
       else chunks.push(chunk);
     }
     const onEnd = () => finish();
@@ -264,10 +267,13 @@ async function serveStatic(res, root, filename, contentType, head, html) {
 
 export function createBloomverseServer({
   distDir = DEFAULT_DIST, configPath = DEFAULT_CONFIG, upstreamPort = 8080,
-  authLimit = 30, generalLimit = 2000, now = Date.now, privateEnvPath = DEFAULT_PRIVATE_ENV, betaRegistration,
+  authLimit = 30, generalLimit = 2000, now = Date.now, privateEnvPath = DEFAULT_PRIVATE_ENV, betaRegistration, onlinePhotos,
 } = {}) {
   const config = readPublicConfig(configPath);
   const register = betaRegistration ?? createBetaRegistration({ serviceKey: readServiceRoleKey(privateEnvPath), upstreamPort });
+  const photos = onlinePhotos ?? createOnlinePhotos({ serviceKey: readServiceRoleKey(privateEnvPath), publishableKey: config?.publishableKey, upstreamPort });
+  let photoRequests = 0;
+  let heavyPhotoRequests = 0;
   const dist = realpath(distDir).catch(() => undefined);
   const countGeneral = makeCounter(generalLimit, now);
   const countAuth = makeCounter(authLimit, now);
@@ -281,10 +287,42 @@ export function createBloomverseServer({
     const target = parsedTarget(req.url);
     if (!target) { reject(res, 400, head); return; }
     const { path, query } = target;
+    const photoRoute = path === '/api/beta/photos' || /^\/api\/beta\/photos\/[a-f0-9-]{36}$/i.test(path);
+    const backupRoute = path === '/api/beta/backup';
+    const largeBodyLimit = backupRoute ? 8 * 1024 * 1024 : photoRoute && req.method === 'POST' ? 704 * 1024 : MAX_BODY;
     const contentLength = req.headers['content-length'];
     const bodyExpected = (contentLength !== undefined && Number(contentLength) !== 0) || req.headers['transfer-encoding'] !== undefined;
-    if (contentLength !== undefined && Number(contentLength) > MAX_BODY) { reject(res, 413, head); return; }
+    if (contentLength !== undefined && Number(contentLength) > largeBodyLimit) { reject(res, 413, head); return; }
     if (bodyExpected && ['GET', 'HEAD'].includes(req.method)) { reject(res, 400, head); return; }
+
+    if (photoRoute || backupRoute) {
+      res.setTimeout(35_000);
+      const methods = backupRoute || path === '/api/beta/photos' ? ['GET', 'POST'] : ['GET', 'PATCH', 'DELETE'];
+      if (!methods.includes(req.method)) { res.setHeader('Allow', methods.join(', ')); reject(res, 405, head); return; }
+      if (!config) { reject(res, 503, head); return; }
+      if (!req.headers.authorization || !browserBearer(req.headers.authorization, config.publishableKey)) { reject(res, 401, head); return; }
+      if (bodyExpected && !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) { reject(res, 415, head); return; }
+      const heavy = backupRoute || req.method === 'POST';
+      if (photoRequests >= 24 || (heavy && heavyPhotoRequests >= 3)) { res.setHeader('Retry-After', '5'); reject(res, 429, head); return; }
+      photoRequests += 1;
+      if (heavy) heavyPhotoRequests += 1;
+      try {
+        let body;
+        if (bodyExpected) {
+          const buffer = await readBody(req, largeBodyLimit);
+          try { body = JSON.parse(buffer.toString('utf8')); } catch { reject(res, 400, head); return; }
+        }
+        const result = await photos({ method: req.method, path, query, authorization: req.headers.authorization, body });
+        if (result.bytes) {
+          res.writeHead(result.status, { 'Content-Type': 'image/jpeg', 'Content-Length': result.bytes.length });
+          res.end(result.bytes);
+        } else json(res, result.status, result.body);
+      } finally {
+        photoRequests -= 1;
+        if (heavy) heavyPhotoRequests -= 1;
+      }
+      return;
+    }
 
     if (path === '/api/beta/register') {
       if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); reject(res, 405, head); return; }

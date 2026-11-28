@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import process from 'node:process';
+import { setImmediate } from 'node:timers/promises';
 import { createBloomverseServer } from '../deploy/server.mjs';
 
 function fakeJwt(role) {
@@ -132,6 +133,8 @@ test('allows only approved public API routes and forwards a minimal header set',
     ['/api/rest/v1/bv_beta_members', 'GET', 404], ['/api/rest/v1/bv_blocks', 'GET', 404],
     ['/api/rest/v1/rpc/bv_is_accepted', 'POST', 404], ['/api/rest/v1/bv_plants', 'POST', 405],
     ['/api/rest/v1/rpc/bv_my_plants', 'GET', 405], ['/api/auth/v1/token?grant_type=authorization_code', 'POST', 400],
+    ['/api/rest/v1/rpc/bv_game_create_contest', 'POST', 404], ['/api/rest/v1/rpc/bv_game_finalize_contest', 'POST', 404],
+    ['/api/rest/v1/rpc/bv_game_moderate_entry', 'POST', 404], ['/api/rest/v1/rpc/bv_album_restore', 'POST', 404],
   ];
   for (const [path, method, expected] of blocked) assert.equal((await send(port, path, { method })).status, expected, path);
   assert.equal(hits.length, 0);
@@ -176,6 +179,51 @@ test('enforces fixed and streamed body limits before contacting Supabase', async
   assert.equal((await send(port, path, { method: 'POST', body: [Buffer.alloc(9000), Buffer.alloc(9000)], headers })).status, 413);
   assert.equal((await send(port, path, { method: 'POST', body: 'plain-text', headers: { 'content-type': 'text/plain' } })).status, 415);
   assert.equal(hits.length, 0);
+});
+
+test('photo gateway keeps authorization, origin and route-specific size limits', async (t) => {
+  const calls = [];
+  const { port } = await fixture(t, { onlinePhotos: async (value) => {
+    calls.push(value);
+    return value.method === 'GET' ? { status: 200, bytes: Buffer.from([255, 216, 255, 217]) } : { status: 200, body: { saved: true } };
+  } });
+  const authorization = `Bearer ${fakeJwt('authenticated')}`;
+  const headers = { authorization, 'content-type': 'application/json' };
+  assert.equal((await send(port, '/api/beta/photos')).status, 401);
+  assert.equal((await send(port, '/api/beta/photos', { headers: { authorization: `Bearer ${secretFixture}` } })).status, 401);
+  assert.equal((await send(port, '/api/beta/photos', { headers: { ...headers, Origin: 'https://foreign.example' } })).status, 403);
+  assert.equal(calls.length, 0);
+  assert.equal((await send(port, '/api/beta/photos', { method: 'POST', headers, body: JSON.stringify({ inputBase64: 'a'.repeat(40_000) }) })).status, 200);
+  assert.equal((await send(port, '/api/beta/photos', { method: 'POST', headers, body: 'a'.repeat(704 * 1024 + 1) })).status, 413);
+  assert.equal((await send(port, '/api/beta/photos', { method: 'POST', headers, body: ['a'.repeat(500_000), 'a'.repeat(500_000)] })).status, 413);
+  assert.equal((await send(port, '/api/beta/backup', { method: 'POST', headers, body: JSON.stringify({ album: 'a'.repeat(800_000) }) })).status, 200);
+  assert.equal((await send(port, '/api/beta/photos', { method: 'PUT', headers, body: '{}' })).status, 405);
+  assert.equal((await send(port, '/api/rest/v1/rpc/bv_photo_store', { method: 'POST', headers, body: '{}' })).status, 404);
+  const photo = await send(port, '/api/beta/photos/11111111-1111-4111-8111-111111111111', { headers });
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers['cache-control'], 'no-store');
+  assert.equal(photo.headers['content-type'], 'image/jpeg');
+});
+
+test('photo reads do not consume upload slots or prevent editing while heavy work stays bounded', async (t) => {
+  const pending = [];
+  const { port } = await fixture(t, { onlinePhotos: async ({ method }) => {
+    if (method !== 'PATCH') await new Promise(resolve => pending.push(resolve));
+    return { status: 200, body: { ok: true } };
+  } });
+  const headers = { authorization: `Bearer ${fakeJwt('authenticated')}`, 'content-type': 'application/json' };
+  const reads = Array.from({ length: 3 }, () => send(port, '/api/beta/photos', { headers }));
+  const waitFor = async count => { for (let tries = 0; pending.length < count && tries < 1000; tries++) await setImmediate(); assert.equal(pending.length, count); };
+  await waitFor(3);
+  const edit = await send(port, '/api/beta/photos/11111111-1111-4111-8111-111111111111', { method: 'PATCH', headers, body: '{}' });
+  assert.equal(edit.status, 200, 'An album view must not block another member’s edit');
+  const uploads = Array.from({ length: 3 }, () => send(port, '/api/beta/photos', { method: 'POST', headers, body: '{}' }));
+  await waitFor(6);
+  const fourth = await send(port, '/api/beta/photos', { method: 'POST', headers, body: '{}' });
+  assert.equal(fourth.status, 429);
+  assert.equal((await send(port, '/api/beta/backup?plantId=synthetic', { headers })).status, 429, 'Large exports share the heavy work cap');
+  for (const finish of pending) finish();
+  for (const result of await Promise.all([...reads, ...uploads])) assert.equal(result.status, 200);
 });
 
 test('fails closed with a privileged config and strips upstream error details', async (t) => {
