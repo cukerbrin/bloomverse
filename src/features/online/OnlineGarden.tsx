@@ -8,6 +8,7 @@ import '@fontsource/nunito/cyrillic-700.css';
 import '@fontsource/nunito/latin-900.css';
 import '@fontsource/nunito/cyrillic-900.css';
 import { getOnlineClient } from '../../lib/onlineSupabase';
+import { disconnectCarePush, observeCarePushAccount } from '../../lib/carePush';
 import { confirmResult, readResult, type BetaStatus, type Plant, type ReportTarget } from './api';
 import { Care } from './Care';
 import { Contests, Rankings } from './Contests';
@@ -168,6 +169,7 @@ function MemberGarden({ client, session, shell, signOut, issue }: {
           <Route path="friends" element={<Friends {...community} />} />
           <Route path="messages" element={<Messages {...community} />} />
           <Route path="care/:plantId" element={<Care {...community} selectPlant={setChosenPlant} />} />
+          <Route path="care" element={<Navigate to={activePlant ? '/online/care/' + activePlant.id : '/online/garden'} replace />} />
           <Route path="profile/:plantId" element={<Profile {...community} selectPlant={setChosenPlant} />} />
           <Route path="photos" element={<PhotoHistory {...community} />} />
           <Route path="mail" element={<Mailbox {...community} />} />
@@ -193,6 +195,7 @@ function SignedIn({ client, session, shell }: { client: SupabaseClient; session:
   const status = useOnlineQuery('beta-status', loadStatus);
   const action = useOnlineAction();
   const signOut = () => void action.run(async () => {
+    await disconnectCarePush(client);
     const { error } = await client.auth.signOut({ scope: 'local' });
     if (error) throw error;
   });
@@ -213,6 +216,7 @@ function SignedIn({ client, session, shell }: { client: SupabaseClient; session:
 function SessionGate({ client, shell }: { client: SupabaseClient; shell: ShellOptions }) {
   const [session, setSession] = useState<Session | null>();
   const registrationRoute = useMatch('/online/register');
+  useEffect(() => observeCarePushAccount(client), [client]);
   useEffect(() => {
     const { data } = client.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
     return () => data.subscription.unsubscribe();

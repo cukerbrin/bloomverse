@@ -95,7 +95,7 @@ export function Garden({ client, copy, language, ownPlants, activePlant, refresh
   const game = gameCopy[language];
 
   return (
-    <div className="bv-stack">
+    <div className={'bv-stack' + (activePlant ? ' bv-garden-with-plant' : '')}>
       <ScreenHeading title={copy.garden} tools={!noPlants && ownPlants.length < 5 && !adding && (
         <button type="button" className="bv-button bv-primary" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" />{copy.addPlant}</button>
       )}>{copy.gardenIntro}</ScreenHeading>

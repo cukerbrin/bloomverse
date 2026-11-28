@@ -10,19 +10,20 @@ import { GiftArtwork } from './GiftExperience';
 import { type Progress, type Wallet, useGameSnapshot } from './gameApi';
 import { gameCopy, type GameCopy } from './gameCopy';
 import { LoadState } from './parts';
+import { PlantVitals } from './PlantVitals';
 import './game.css';
 
 type ScenePlant = Pick<Plant, 'name' | 'avatar' | 'species'>;
 
-export function RoomScene({ plant, species, text, game, language, equipped, children }: {
-  plant: ScenePlant; species: string; text?: string; game: GameCopy; language: OnlineLanguage; equipped?: Wallet['equipped']; children?: ReactNode;
+export function RoomScene({ plant, species, text, game, language, equipped, children, compact = false }: {
+  plant: ScenePlant; species: string; text?: string; game: GameCopy; language: OnlineLanguage; equipped?: Wallet['equipped']; children?: ReactNode; compact?: boolean;
 }) {
   const [greeted, setGreeted] = useState(false);
   const badge = equipped?.badge;
   const favorite = equipped?.badge ?? equipped?.pot ?? equipped?.room;
   const custom = { '--bv-plant-room': 'url(/greenhouse/room-' + plant.avatar + '.png)' } as CSSProperties;
   return (
-    <section className="bv-room" style={custom} data-room={equipped?.room} data-pot={equipped?.pot}>
+    <section className={'bv-room' + (compact ? ' bv-room-vitals' : '')} style={custom} data-room={equipped?.room} data-pot={equipped?.pot}>
       <div className="bv-room-title">
         <span>{species}</span>
         <h2>{plant.name}</h2>
@@ -91,7 +92,7 @@ export function GardenRoom({ client, copy, language, plant, children }: Pick<Com
 
   return (
     <>
-      <RoomScene key={plant.id} plant={plant} game={game} language={language} species={speciesLabel(copy, plant.species)} equipped={snapshot?.wallet.equipped} text={game.roomGreeting}>
+      <RoomScene key={plant.id} plant={plant} game={game} language={language} species={speciesLabel(copy, plant.species)} equipped={snapshot?.wallet.equipped} text={game.roomGreeting} compact>
         {snapshot && <div className="bv-room-counters" aria-label={game.collection}>
           <Link to={urls.collection} title={game.coins}><GreenhouseIcon name="coin" /><span className="bv-sr-only">{game.coins} </span>{snapshot.wallet.coins}</Link>
           <Link to="/online/friends" title={game.heartsLeft}><GreenhouseIcon name="heart" /><span className="bv-sr-only">{game.heartsLeft} </span>{snapshot.wallet.heartsRemaining}</Link>
@@ -101,7 +102,7 @@ export function GardenRoom({ client, copy, language, plant, children }: Pick<Com
       </RoomScene>
       <LoadState state={update} copy={copy} />
       {update.error !== undefined && <button type="button" className="bv-button bv-secondary bv-align-start" onClick={update.refresh}>{copy.retry}</button>}
-      {snapshot && <PlantProgress progress={snapshot.progress} game={game} />}
+      {snapshot && <PlantVitals snapshot={snapshot} language={language} game={game} careUrl={urls.care} photosUrl={urls.photos} />}
       <nav className="bv-game-tiles" aria-label={game.activities}>
         {activities.map(({ label, icon }) => <Link to={urls[label]} key={label}>{label === 'photos' ? <Camera size={30} strokeWidth={1.8} aria-hidden="true" /> : <GreenhouseIcon name={icon} />}<span>{game[label]}</span></Link>)}
       </nav>

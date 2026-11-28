@@ -9,6 +9,7 @@ import { clearTimeout, setTimeout } from 'node:timers';
 import { fileURLToPath, pathToFileURL, URL, URLSearchParams } from 'node:url';
 import { createBetaRegistration, DEFAULT_PRIVATE_ENV, readServiceRoleKey } from './registration.mjs';
 import { createOnlinePhotos } from './photos.mjs';
+import { createOnlinePush } from './push.mjs';
 
 const DEFAULT_DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const DEFAULT_CONFIG = fileURLToPath(new URL('../../server-runtime/online-config.json', import.meta.url));
@@ -268,13 +269,14 @@ async function serveStatic(res, root, filename, contentType, head, html) {
 
 export function createBloomverseServer({
   distDir = DEFAULT_DIST, configPath = DEFAULT_CONFIG, upstreamPort = 8080,
-  authLimit = 30, generalLimit = 2000, now = Date.now, privateEnvPath = DEFAULT_PRIVATE_ENV, betaRegistration, onlinePhotos,
+  authLimit = 30, generalLimit = 2000, now = Date.now, privateEnvPath = DEFAULT_PRIVATE_ENV, betaRegistration, onlinePhotos, onlinePush,
 } = {}) {
   const config = readPublicConfig(configPath);
   const register = betaRegistration ?? createBetaRegistration({ serviceKey: readServiceRoleKey(privateEnvPath), upstreamPort });
   const photos = onlinePhotos ?? createOnlinePhotos({ serviceKey: readServiceRoleKey(privateEnvPath), publishableKey: config?.publishableKey, upstreamPort });
   let photoRequests = 0;
   let heavyPhotoRequests = 0;
+  let pushRequests = 0;
   const dist = realpath(distDir).catch(() => undefined);
   const countGeneral = makeCounter(generalLimit, now);
   const countAuth = makeCounter(authLimit, now);
@@ -295,6 +297,26 @@ export function createBloomverseServer({
     const bodyExpected = (contentLength !== undefined && Number(contentLength) !== 0) || req.headers['transfer-encoding'] !== undefined;
     if (contentLength !== undefined && Number(contentLength) > largeBodyLimit) { reject(res, 413, head); return; }
     if (bodyExpected && ['GET', 'HEAD'].includes(req.method)) { reject(res, 400, head); return; }
+
+    if (path === '/api/beta/push') {
+      if (!['GET', 'POST'].includes(req.method)) { res.setHeader('Allow', 'GET, POST'); reject(res, 405, head); return; }
+      if (query) { reject(res, 400, head); return; }
+      if (!config || !onlinePush) { reject(res, 503, head); return; }
+      if (!req.headers.authorization || !browserBearer(req.headers.authorization, config.publishableKey)) { reject(res, 401, head); return; }
+      if (req.method === 'POST' && (!bodyExpected || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? ''))) { reject(res, 415, head); return; }
+      if (pushRequests >= 8) { res.setHeader('Retry-After', '5'); reject(res, 429, head); return; }
+      pushRequests += 1;
+      try {
+        let body;
+        if (bodyExpected) {
+          const buffer = await readBody(req);
+          try { body = JSON.parse(buffer.toString('utf8')); } catch { reject(res, 400, head); return; }
+        }
+        const result = await onlinePush.handle({ method: req.method, path, query, authorization: req.headers.authorization, body });
+        json(res, result.status, result.body);
+      } finally { pushRequests -= 1; }
+      return;
+    }
 
     if (photoRoute || backupRoute) {
       res.setTimeout(35_000);
@@ -375,7 +397,9 @@ export function createBloomverseServer({
 
     const contentType = mediaTypes.get(extname(path));
     if (!contentType || path === '/sw.js') { reject(res, 404, head); return; }
-    await serveStatic(res, await dist, path.slice(1), contentType, head, false);
+    // Push worker has no cache handler; always revalidate its code on registration.
+    const pushWorker = path === '/online-push-sw.js';
+    await serveStatic(res, await dist, path.slice(1), contentType, head, pushWorker);
   }
 
   const server = createServer({ headersTimeout: 5000, requestTimeout: 10_000, keepAliveTimeout: 3000, maxHeaderSize: 8192 }, (req, res) => {
@@ -390,7 +414,13 @@ export function createBloomverseServer({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const server = createBloomverseServer();
+  const config = readPublicConfig(DEFAULT_CONFIG);
+  const onlinePush = await createOnlinePush({ serviceKey: readServiceRoleKey(DEFAULT_PRIVATE_ENV), publishableKey: config?.publishableKey, upstreamPort: 8080 });
+  const server = createBloomverseServer({ onlinePush });
+  server.on('close', () => onlinePush.stop());
   server.on('error', () => { console.error('Bloomverse online server could not start.'); process.exitCode = 1; });
-  server.listen(8787, '127.0.0.1', () => console.log('Bloomverse online server is listening on http://127.0.0.1:8787.'));
+  server.listen(8787, '127.0.0.1', () => {
+    onlinePush.start();
+    console.log('Bloomverse online server is listening on http://127.0.0.1:8787.');
+  });
 }

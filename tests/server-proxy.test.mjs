@@ -60,6 +60,7 @@ async function fixture(t, options = {}, config = { publishableKey: anonKey, supa
   await writeFile(join(distDir, 'assets', 'online.js.map'), 'PRIVATE_SOURCE');
   await writeFile(join(distDir, 'greenhouse', 'fred.png'), 'public-art');
   await writeFile(join(distDir, 'sw.js'), 'caches.open("old-shell");');
+  await writeFile(join(distDir, 'online-push-sw.js'), 'self.addEventListener("push", () => {});');
   await writeFile(configPath, JSON.stringify(config));
 
   const hits = [];
@@ -92,6 +93,28 @@ async function fixture(t, options = {}, config = { publishableKey: anonKey, supa
   });
   return { port, root, distDir, hits };
 }
+
+test('push API requires browser session, same origin and bounded JSON; dedicated worker is not cached', async (t) => {
+  const calls = [];
+  const { port } = await fixture(t, { onlinePush: { handle: async (input) => { calls.push(input); return { status: 200, body: { ok: true } }; } } });
+  const headers = { authorization: `Bearer ${fakeJwt('authenticated')}`, 'content-type': 'application/json' };
+  assert.equal((await send(port, '/api/beta/push')).status, 401);
+  assert.equal((await send(port, '/api/beta/push', { headers: { ...headers, authorization: `Bearer ${secretFixture}` } })).status, 401);
+  assert.equal((await send(port, '/api/beta/push', { method: 'POST', headers: { ...headers, origin: 'https://untrusted.example' }, body: '{}' })).status, 403);
+  assert.equal((await send(port, '/api/beta/push?leak=x', { headers })).status, 400);
+  assert.equal((await send(port, '/api/beta/push', { method: 'POST', headers, body: 'bad-json' })).status, 400);
+  assert.equal((await send(port, '/api/beta/push', { method: 'POST', headers, body: 'x'.repeat(17000) })).status, 413);
+  const accepted = await send(port, '/api/beta/push', { method: 'POST', headers, body: '{"action":"test"}' });
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.headers['cache-control'], 'no-store');
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].body, { action: 'test' });
+  const worker = await send(port, '/online-push-sw.js');
+  assert.equal(worker.status, 200);
+  assert.equal(worker.headers['cache-control'], 'no-store');
+  assert.match(worker.headers['content-type'], /javascript/);
+  assert.equal((await send(port, '/sw.js')).status, 404);
+});
 
 test('forwards approved gift error codes without leaking upstream details', async (t) => {
   const { port } = await fixture(t);

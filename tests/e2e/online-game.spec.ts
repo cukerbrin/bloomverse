@@ -43,9 +43,15 @@ test('online garden keeps care, diary, collectibles, polls and screen navigation
     await page.goto('/online/garden');
     await expect(page.getByRole('heading', { name: 'My garden', exact: true })).toBeVisible();
     await expect(page.locator('.bv-room')).toBeVisible();
+    const vitals = page.getByRole('region', { name: 'Plant at a glance', exact: true });
+    await expect(vitals.getByText('Still getting started', { exact: true })).toBeVisible();
+    await expect(vitals.getByRole('link', { name: 'Ready to check', exact: true })).toHaveAttribute('href', '/online/care/' + plant);
+    await expect(vitals.getByText('No entry yet', { exact: true })).toBeVisible();
+    await expect(vitals.getByRole('link', { name: 'Care reminders', exact: true })).toHaveAttribute('href', '/online/settings#care-notifications');
     await page.getByRole('button', { name: 'Say hello', exact: true }).click();
     await page.goto('/online/care/' + plant);
     const soil = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Check soil', exact: true }) });
+    await soil.getByRole('combobox').selectOption('watered');
     await soil.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(soil.getByRole('status')).toContainText('+20 XP');
     const diary = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Care journal', exact: true }) });
@@ -54,6 +60,13 @@ test('online garden keeps care, diary, collectibles, polls and screen navigation
     await expect(diary.getByText('My real new leaf, saved online.', { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByText('My real new leaf, saved online.', { exact: true })).toBeVisible();
+    const snapshot = await rpc('bv_game_snapshot', { p_plant_id: plant }) as { journal: { kind: string; outcome: string | null; createdAt: string }[] };
+    const recordedWatering = snapshot.journal.find((entry) => entry.kind === 'care' && entry.outcome === 'watered');
+    expect(recordedWatering).toBeDefined();
+    await page.goto('/online/garden');
+    await expect(vitals.getByRole('link', { name: 'Checked', exact: true })).toBeVisible();
+    await expect(vitals.locator('.bv-vital-water time')).toHaveAttribute('datetime', recordedWatering!.createdAt);
+    await expect(vitals.locator('.bv-vital-happiness')).toContainText('100%');
     await page.goto('/online/collection');
     await page.getByRole('button', { name: 'Open free surprise', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Open free surprise', exact: true })).toHaveCount(0);
@@ -73,6 +86,10 @@ test('online garden keeps care, diary, collectibles, polls and screen navigation
       for (const route of ['garden', 'profile/' + plant, 'care/' + plant, 'collection', 'mail', 'contests', 'ranking', 'photos', 'settings', 'feed']) {
         await page.goto('/online/' + route);
         await expect(page.locator('h1')).toBeVisible();
+        if (route === 'garden') {
+          await expect(vitals.locator('.bv-vital-water time')).toHaveAttribute('datetime', recordedWatering!.createdAt);
+          await expect(vitals.locator('.bv-vital-water')).toBeInViewport();
+        }
         await page.evaluate(() => document.fonts.ready);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route + ':' + width).toBe(true);
         if (shots && ['garden', 'collection', 'contests', 'ranking'].includes(route)) {
@@ -80,6 +97,15 @@ test('online garden keeps care, diary, collectibles, polls and screen navigation
         }
       }
     }
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto('/online/garden');
+    await page.getByRole('button', { name: 'Русский', exact: true }).click();
+    const russianVitals = page.getByRole('region', { name: 'Характеристики растения', exact: true });
+    await expect(russianVitals.locator('.bv-vital-water time')).toBeVisible();
+    const lastWater = await russianVitals.locator('.bv-vital-water').boundingBox();
+    const navigation = await page.locator('.bv-nav').boundingBox();
+    expect(lastWater!.y + lastWater!.height).toBeLessThan(navigation!.y);
+    if (shots) await page.screenshot({ path: join(shots, 'online-game-garden-ru-320.png'), animations: 'disabled' });
     expect(errors).toEqual([]);
   } finally {
     await context?.close();

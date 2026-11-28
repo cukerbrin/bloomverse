@@ -1,6 +1,7 @@
 import { Download, LogOut } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { confirmResult, getPasswordIssue, readResult, type Block } from './api';
+import { CareNotifications } from './CareNotifications';
 import type { CommunityProps } from './contracts';
 import { useOnlineAction, useOnlineQuery } from './hooks';
 import { PhotoBackup } from './PhotoBackup';
@@ -126,6 +127,7 @@ export function OnlineSettings({ client, copy, language, ownPlants, activePlant,
     <div className="bv-stack">
       <ScreenHeading title={copy.settings}>{copy.settingsIntro}</ScreenHeading>
       <Account client={client} copy={copy} email={email} signOut={signOut} />
+      <CareNotifications client={client} language={language} />
       <BlockedAccounts key={blockKey} client={client} copy={copy} />
       <section id="online-backup" tabIndex={-1}><PhotoBackup client={client} language={language} ownPlants={ownPlants} activePlant={activePlant} onRestored={onRestored} /></section>
       <GardenData client={client} copy={copy} onDelete={() => { setBlockKey((key) => key + 1); onDelete(); }} />
