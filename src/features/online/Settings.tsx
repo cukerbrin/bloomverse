@@ -1,6 +1,6 @@
 import { Download, LogOut } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { confirmResult, readResult, type Block } from './api';
+import { confirmResult, getPasswordIssue, readResult, type Block } from './api';
 import type { CommunityProps } from './contracts';
 import { useOnlineAction, useOnlineQuery } from './hooks';
 import { LoadState, Problem, ScreenHeading } from './parts';
@@ -11,6 +11,7 @@ function Account({ client, copy, signOut, email }: AccountProps) {
   const [password, setPassword] = useState('');
   const [changed, setChanged] = useState(false);
   const action = useOnlineAction();
+  const passwordIssue = getPasswordIssue(password);
   return (
     <section className="bv-card bv-settings-card">
       <div className="bv-row bv-spread">
@@ -19,6 +20,7 @@ function Account({ client, copy, signOut, email }: AccountProps) {
       </div>
       <form className="bv-form" onSubmit={async (event) => {
         event.preventDefault();
+        if (passwordIssue) return;
         setChanged(false);
         if (await action.run(async () => {
           const { error } = await client.auth.updateUser({ password });
@@ -29,7 +31,8 @@ function Account({ client, copy, signOut, email }: AccountProps) {
         }
       }}>
         <label>{copy.newPassword}<input type="password" name="new-password" autoComplete="new-password" required minLength={12} value={password} onChange={(event) => { setChanged(false); setPassword(event.target.value); }} /></label>
-        <button type="submit" className="bv-button bv-primary" disabled={action.busy || password.length < 12}>{action.busy ? copy.saving : copy.changePassword}</button>
+        {passwordIssue === 'passwordTooLong' && <Problem title={copy.passwordTooLong} error="" />}
+        <button type="submit" className="bv-button bv-primary" disabled={action.busy || !!passwordIssue}>{action.busy ? copy.saving : copy.changePassword}</button>
         {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
         {changed && <p className="bv-success" role="status">{copy.passwordChanged}</p>}
       </form>

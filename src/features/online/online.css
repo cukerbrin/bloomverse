@@ -215,6 +215,32 @@
 .bv-welcome-content { align-self: center; padding: clamp(22px, 5vw, 43px); border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .bv-welcome-content p, .bv-gate > p { margin-top: .65rem; }
 .bv-welcome-content .bv-primary { width: 100%; }
+.bv-auth-switch { width: 100%; margin-top: 12px; }
+.bv-welcome-register .bv-welcome-art img { height: min(90%, 480px); }
+.bv-field-hint { margin-top: -8px; color: var(--bv-muted); font-size: .88rem; }
+.bv-invitation-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding: 3px 10px;
+  border: 1px solid #acbc95;
+  border-radius: 11px;
+  color: #2d553a;
+  background: #eff3dc;
+  font-size: .88rem;
+}
+.bv-registration-rules {
+  display: grid;
+  gap: .45rem;
+  padding: 11px 12px;
+  border: 1px solid #e0cfa5;
+  border-radius: 12px;
+  background: #fff9eb;
+  font-size: .88rem;
+}
+.bv-registration-rules p { margin: 0; }
 .bv-gate { display: grid; gap: 12px; width: min(100%, 580px); margin-inline: auto; }
 
 .bv-form label { display: grid; gap: 4px; min-width: 0; }
@@ -426,6 +452,8 @@
   .bv-welcome { grid-template-columns: minmax(0, 1fr); min-height: 0; margin-top: 0; }
   .bv-welcome-art { min-height: clamp(170px, 53vw, 245px); background-position: center 53%; }
   .bv-welcome-art img { height: 110%; }
+  .bv-welcome-register .bv-welcome-art { min-height: clamp(125px, 37vw, 185px); }
+  .bv-welcome-register .bv-welcome-art img { height: 108%; }
   .bv-inbox-time time { display: none; }
 }
 

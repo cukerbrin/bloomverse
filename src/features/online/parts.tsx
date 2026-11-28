@@ -12,6 +12,15 @@ export function PlantAvatar({ plant, className }: { plant: Pick<Plant, 'avatar'>
     : <span className={className} aria-hidden="true"><CircleHelp size={24} /></span>;
 }
 
+export function WelcomeCard({ children, registration = false }: { children: ReactNode; registration?: boolean }) {
+  return (
+    <section className={'bv-welcome' + (registration ? ' bv-welcome-register' : '')}>
+      <div className="bv-welcome-art" aria-hidden="true"><img src="/greenhouse/fred.png" alt="" /></div>
+      <div className="bv-welcome-content">{children}</div>
+    </section>
+  );
+}
+
 export function ScreenHeading({ title, children, tools }: { title: string; children?: ReactNode; tools?: ReactNode }) {
   return (
     <div className="bv-screen-heading">

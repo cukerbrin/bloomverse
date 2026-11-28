@@ -7,6 +7,7 @@ import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { fileURLToPath, pathToFileURL, URL, URLSearchParams } from 'node:url';
+import { createBetaRegistration, DEFAULT_PRIVATE_ENV, readServiceRoleKey } from './registration.mjs';
 
 const DEFAULT_DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const DEFAULT_CONFIG = fileURLToPath(new URL('../../server-runtime/online-config.json', import.meta.url));
@@ -263,9 +264,10 @@ async function serveStatic(res, root, filename, contentType, head, html) {
 
 export function createBloomverseServer({
   distDir = DEFAULT_DIST, configPath = DEFAULT_CONFIG, upstreamPort = 8080,
-  authLimit = 30, generalLimit = 2000, now = Date.now,
+  authLimit = 30, generalLimit = 2000, now = Date.now, privateEnvPath = DEFAULT_PRIVATE_ENV, betaRegistration,
 } = {}) {
   const config = readPublicConfig(configPath);
+  const register = betaRegistration ?? createBetaRegistration({ serviceKey: readServiceRoleKey(privateEnvPath), upstreamPort });
   const dist = realpath(distDir).catch(() => undefined);
   const countGeneral = makeCounter(generalLimit, now);
   const countAuth = makeCounter(authLimit, now);
@@ -283,6 +285,20 @@ export function createBloomverseServer({
     const bodyExpected = (contentLength !== undefined && Number(contentLength) !== 0) || req.headers['transfer-encoding'] !== undefined;
     if (contentLength !== undefined && Number(contentLength) > MAX_BODY) { reject(res, 413, head); return; }
     if (bodyExpected && ['GET', 'HEAD'].includes(req.method)) { reject(res, 400, head); return; }
+
+    if (path === '/api/beta/register') {
+      if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); reject(res, 405, head); return; }
+      if (!countAuth()) { res.setHeader('Retry-After', '60'); reject(res, 429, head); return; }
+      if (query || !bodyExpected) { reject(res, 400, head); return; }
+      if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) { reject(res, 415, head); return; }
+      if (!config) { reject(res, 503, head); return; }
+      const body = await readBody(req);
+      let payload;
+      try { payload = JSON.parse(body.toString('utf8')); } catch { reject(res, 400, head); return; }
+      const result = await register(payload);
+      json(res, result.status, result.body);
+      return;
+    }
 
     if (path.startsWith('/api/')) {
       const upstreamPath = path.slice('/api'.length);

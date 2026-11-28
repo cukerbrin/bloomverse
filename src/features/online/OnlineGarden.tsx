@@ -2,7 +2,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { House, Leaf, LogOut, MessagesSquare, Newspaper, Settings, UsersRound } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, NavLink, Route, Routes, useMatch } from 'react-router-dom';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/cyrillic-700.css';
 import '@fontsource/nunito/latin-900.css';
@@ -15,7 +15,8 @@ import { Friends } from './Friends';
 import { Garden } from './Garden';
 import { useOnlineAction, useOnlineQuery } from './hooks';
 import { Messages } from './Messages';
-import { LoadState, Problem, ReportDialog } from './parts';
+import { LoadState, Problem, ReportDialog, WelcomeCard } from './parts';
+import { Register } from './Register';
 import { OnlineSettings } from './Settings';
 import './online.css';
 
@@ -69,9 +70,7 @@ function SignIn({ client, copy }: { client: SupabaseClient; copy: OnlineCopy }) 
   const action = useOnlineAction();
 
   return (
-    <section className="bv-welcome">
-      <div className="bv-welcome-art" aria-hidden="true"><img src="/greenhouse/fred.png" alt="" /></div>
-      <div className="bv-welcome-content">
+    <WelcomeCard>
         <h1>{copy.navigation}</h1>
         <p>{copy.intro}</p>
         <p>{copy.inviteOnly}</p>
@@ -88,8 +87,8 @@ function SignIn({ client, copy }: { client: SupabaseClient; copy: OnlineCopy }) 
           {action.error !== null && <Problem title={copy.authError} error={action.error} />}
           <button className="bv-button bv-primary" type="submit" disabled={action.busy}>{action.busy ? copy.signingIn : copy.signIn}</button>
         </form>
-      </div>
-    </section>
+        <Link className="bv-button bv-secondary bv-auth-switch" to="/online/register">{copy.signUp}</Link>
+    </WelcomeCard>
   );
 }
 
@@ -187,15 +186,20 @@ function SignedIn({ client, session, shell }: { client: SupabaseClient; session:
 
 function SessionGate({ client, shell }: { client: SupabaseClient; shell: ShellOptions }) {
   const [session, setSession] = useState<Session | null>();
+  const registrationRoute = useMatch('/online/register');
   useEffect(() => {
     const { data } = client.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
     return () => data.subscription.unsubscribe();
   }, [client]);
 
-  if (session) return <SignedIn key={session.user.id} client={client} session={session} shell={shell} />;
+  if (session) return registrationRoute
+    ? <Navigate to="/online/garden" replace />
+    : <SignedIn key={session.user.id} client={client} session={session} shell={shell} />;
   return (
     <Shell {...shell}>
-      {session === undefined ? <p className="bv-well" role="status">{shell.copy.loading}</p> : <SignIn client={client} copy={shell.copy} />}
+      {session === undefined ? <p className="bv-well" role="status">{shell.copy.loading}</p> : registrationRoute
+        ? <Register client={client} copy={shell.copy} />
+        : <SignIn client={client} copy={shell.copy} />}
     </Shell>
   );
 }

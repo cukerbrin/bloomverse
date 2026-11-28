@@ -27,6 +27,11 @@ export type Block = { plant_id: string; name: string };
 export type BetaStatus = 'not_invited' | 'needs_rules' | 'active';
 export type ReportTarget = { type: 'plant' | 'post' | 'comment' | 'message'; id: string };
 
+export function getPasswordIssue(password: string): 'passwordLength' | 'passwordTooLong' | undefined {
+  if (Array.from(password).length < 12) return 'passwordLength';
+  if (new TextEncoder().encode(password).byteLength > 72) return 'passwordTooLong';
+}
+
 type Result<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 export async function readResult<T>(query: Result<T>): Promise<NonNullable<T>> {
