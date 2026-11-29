@@ -19,6 +19,9 @@ START_PROMPT.md описывает первый прототип. Хроноло
 шлюз. Порядок запуска — [ONLINE_OPERATIONS.md](docs/ONLINE_OPERATIONS.md),
 игровые действия — [ONLINE_GAME_GUIDE.md](docs/ONLINE_GAME_GUIDE.md),
 модерация — [ONLINE_GAME_OPERATOR.md](docs/ONLINE_GAME_OPERATOR.md).
+Восстановление серверной базы проверяется [в изолированном клоне](docs/SERVER_RESTORE.md).
+[Результаты проверки](docs/SERVER_RESTORE_QA.md) отделяют базу сада от полного
+аварийного переноса сервера и закрытых ключей.
 
 ## Запуск
 
