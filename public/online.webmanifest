@@ -1,0 +1,16 @@
+{
+  "id": "/online/garden",
+  "name": "BLOOMVERSE Online",
+  "short_name": "BLOOMVERSE",
+  "description": "An online garden for your houseplants.",
+  "start_url": "/online/garden",
+  "scope": "/online/",
+  "display": "standalone",
+  "background_color": "#113328",
+  "theme_color": "#284D3B",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/online-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/online-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

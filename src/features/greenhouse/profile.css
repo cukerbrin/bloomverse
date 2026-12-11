@@ -1,0 +1,78 @@
+.gh-root .gh-profile-view { display: grid; gap: 12px; }
+.gh-root .gh-profile-view .gh-page-heading { padding-bottom: 10px; }
+
+.gh-root .gh-profile-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  min-height: clamp(190px, 52vw, 234px);
+  padding: 18px 15px;
+  overflow: hidden;
+  border: 1px solid #efce88;
+  border-radius: 24px;
+  background: linear-gradient(88deg, #182c20e8, #25382576 46%, #27382804 72%), var(--gh-environment) center 57% / cover no-repeat #36573a;
+  box-shadow: 0 4px 0 #876138, 0 8px 12px #132c20a1, inset 0 2px #fff7d65c;
+}
+.gh-root .gh-profile-identity { z-index: 2; display: grid; justify-items: start; gap: 3px; width: min(63%, 240px); color: #fff3ce; text-shadow: 0 2px 4px #112719; }
+.gh-root .gh-profile-identity p { font-size: 14px; font-weight: 900; }
+.gh-root .gh-profile-identity h2 { width: 100%; font-size: clamp(30px, 9vw, 43px); line-height: 1; overflow-wrap: anywhere; text-wrap: wrap; }
+.gh-root .gh-profile-identity > span { color: #ffe2a5; font-size: 14px; font-weight: 900; }
+.gh-root .gh-profile-room-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 9px; padding: 6px 9px 6px 12px; border: 1px solid #fae1a7; border-radius: 15px; background: linear-gradient(#fff5d7, #f5d99f); box-shadow: 0 3px #a67545; color: #30271c; font-weight: 900; font-size: 14px; text-decoration: none; text-shadow: none; }
+.gh-root .gh-profile-room-link:focus-visible { outline-color: #f4d47d; }
+.gh-root .gh-profile-portrait { position: absolute; inset: auto -5% -8% auto; width: min(73%, 290px); height: 113%; display: grid; place-items: end center; }
+.gh-root .gh-profile-portrait img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 4px 7px #2b20199e); }
+.gh-root .gh-profile-room-badge { position: absolute; right: 25%; bottom: 17%; display: grid; place-items: center; width: 27px; height: 27px; padding: 3px; border: 1px solid #f6d480; border-radius: 50%; background: #fff2c4; box-shadow: 0 3px 5px #49352082; }
+.gh-root .gh-profile-room-badge svg { width: 100%; }
+
+.gh-root .gh-profile-stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(98px, .55fr); gap: 8px; }
+.gh-root .gh-profile-experience, .gh-root .gh-profile-happiness { min-height: 93px; padding: 8px 12px 9px; border: 1px solid #ffe7b2; border-radius: 19px; background: var(--gh-card); box-shadow: var(--gh-edge); }
+.gh-root .gh-profile-experience { display: grid; align-content: center; gap: 3px; }
+.gh-root .gh-profile-experience > div { display: flex; align-items: center; gap: 5px; font-size: clamp(15px, 4.6vw, 18px); }
+.gh-root .gh-profile-experience svg { width: 21px; }
+.gh-root .gh-profile-experience span { font-size: 13px; font-weight: 900; }
+.gh-root .gh-profile-experience progress { width: 100%; height: 11px; margin-top: 2px; border: 0; border-radius: 25px; overflow: hidden; appearance: none; background: #9a7957; }
+.gh-root .gh-profile-experience progress::-webkit-progress-bar { background: #9a7957; }
+.gh-root .gh-profile-experience progress::-webkit-progress-value { border: 1px solid #d99733; border-radius: 25px; background: linear-gradient(#fff4b1, #ffd363 44%, #eca83a); }
+.gh-root .gh-profile-experience progress::-moz-progress-bar { border: 1px solid #d99733; border-radius: 25px; background: linear-gradient(#fff4b1, #ffd363 44%, #eca83a); }
+.gh-root .gh-profile-happiness { display: grid; place-content: center; justify-items: center; gap: 1px; line-height: 1.05; }
+.gh-root .gh-profile-happiness svg { width: 23px; }
+.gh-root .gh-profile-happiness strong { font-size: 24px; font-weight: 900; }
+.gh-root .gh-profile-happiness span { font-size: clamp(10px, 3vw, 12px); font-weight: 900; white-space: nowrap; }
+.gh-root .gh-profile-demo { padding: 1px 4px 0; color: #fff0cf; font-size: 12px; font-weight: 900; text-shadow: 0 1px 3px #09251a, 0 0 6px #0d2a1e; }
+
+.gh-root .gh-profile-section { min-width: 0; padding: 8px 11px 10px; border: 1px solid #ffe7b2; border-radius: 20px; background: var(--gh-card); box-shadow: var(--gh-edge); }
+.gh-root .gh-profile-section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; min-height: 43px; }
+.gh-root .gh-profile-section-heading h2 { font-size: clamp(19px, 5.2vw, 24px); }
+.gh-root .gh-profile-section-heading > span { padding: 4px 8px; border-radius: 50px; background: #efdcad; color: #5c452c; font-size: 13px; font-weight: 900; }
+.gh-root .gh-profile-achievements { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.gh-root .gh-profile-medal-button { display: grid; justify-items: center; gap: 3px; width: 100%; min-height: 94px; padding: 4px 2px; border: 1px solid #dfb777; border-radius: 13px; background: radial-gradient(ellipse at 50% 25%, #fff8e1, #fbe9bf 72%); color: #4c3420; line-height: 1.2; }
+.gh-root .gh-profile-medal { width: min(100%, 56px); height: auto; filter: drop-shadow(0 3px 2px #9b693a44); }
+.gh-root .gh-profile-medal-button strong { font-weight: 900; font-size: clamp(11px, 3.25vw, 13px); }
+.gh-root .gh-profile-medal-button[data-earned='false'], .gh-root .gh-profile-medal-button[data-earned='false'] .gh-profile-medal, .gh-root .gh-profile-achievement-detail[data-earned='false'] .gh-profile-medal { filter: saturate(.4); }
+.gh-root .gh-profile-medal-button[data-earned='false'] .gh-profile-medal { opacity: .67; }
+.gh-root .gh-profile-note-button { min-height: 44px; padding: 4px 8px; border: 1px solid #749664; border-radius: 12px; background: #e4edc7; color: #2c533b; font-size: clamp(12px, 3.5vw, 14px); font-weight: 900; }
+.gh-root .gh-profile-timeline { display: grid; gap: 0; margin: 8px 0 0; padding: 0; list-style: none; }
+.gh-root .gh-profile-timeline li { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 8px; padding: 10px 0; border-top: 1px solid #e9cb95; }
+.gh-root .gh-profile-event-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #ebce8a; border-radius: 50%; background: #fff1c6; }
+.gh-root .gh-profile-event-icon svg { width: 24px; }
+.gh-root .gh-profile-timeline li > div { display: flex; align-items: start; flex-wrap: wrap; gap: 1px 7px; }
+.gh-root .gh-profile-timeline li strong { margin-right: auto; font-weight: 900; }
+.gh-root .gh-profile-timeline li :is(time, small) { color: #725536; font-size: 12px; }
+.gh-root .gh-profile-timeline li p { flex: 1 0 100%; color: #59432b; font-size: 13px; overflow-wrap: anywhere; }
+.gh-root .gh-profile-empty { padding: 10px 2px; color: #59432b; font-size: 14px; }
+
+.gh-root .gh-profile-form label, .gh-root .gh-profile-field { display: grid; gap: 4px; }
+.gh-root .gh-profile-form :is(select, textarea) { width: 100%; min-height: 44px; padding: 8px; border: 1px solid #bc9b64; border-radius: 10px; background: #fffbef; color: var(--gh-ink); font: inherit; }
+.gh-root .gh-profile-form textarea { resize: vertical; }
+.gh-root .gh-profile-achievement-detail { justify-items: center; }
+.gh-root .gh-profile-achievement-detail .gh-profile-medal { width: 86px; }
+.gh-root .gh-profile-achievement-detail .gh-dialog-card { width: 100%; }
+.gh-root .gh-profile-achievement-detail .gh-dialog-card p { margin-top: 4px; }
+.gh-root .gh-profile-medal-status { padding: 4px 10px; border: 1px solid #d0ad68; border-radius: 40px; background: #fbe5b2; color: #57381e; }
+
+@media (max-width: 355px) {
+  .gh-root .gh-profile-section { padding-inline: 8px; }
+  .gh-root .gh-profile-medal-button { min-height: 87px; }
+  .gh-root .gh-profile-medal { width: min(100%, 50px); }
+}
