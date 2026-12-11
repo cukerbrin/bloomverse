@@ -15,7 +15,15 @@ test('garden, feed and ranking fit mobile and desktop with complete artwork', as
     for (const screen of screens) {
       await page.goto(`/greenhouse/${screen.path}`);
       await expect(page.getByRole('heading', { name: screen.title, exact: true })).toBeVisible();
-      await expect.poll(() => page.locator('.gh-phone img:visible').evaluateAll(images => images.length > 0 && images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
+      // CSS visibility includes offscreen lazy images. Bring each artwork into view
+      // before asserting decoding, then restore the reviewed screen's heading.
+      const artwork = page.locator('.gh-phone img:visible');
+      expect(await artwork.count()).toBeGreaterThan(0);
+      for (const image of await artwork.all()) {
+        await image.scrollIntoViewIfNeeded();
+        await expect.poll(() => image.evaluate(element => element instanceof HTMLImageElement && element.complete && element.naturalWidth > 0)).toBe(true);
+      }
+      await page.getByRole('heading', { name: screen.title, exact: true }).scrollIntoViewIfNeeded();
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page.getByRole('navigation', { name: 'Меню игры' })).toBeInViewport();

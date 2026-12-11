@@ -81,6 +81,7 @@ test('shell caches only public build files and supports an honest offline visit'
     ...['monti', 'fred', 'bella', 'spike'].flatMap(character => [
       `/greenhouse/room-${character}.png`, `/greenhouse/${character}.png`,
     ]),
+    ...['fred', 'bella', 'spike'].map(character => `/greenhouse/faces/${character}-skin.png`),
   ] : [];
   expect(keys.every(path => path === '/' || path === '/index.html' || path === '/icon.svg' || path === '/manifest.webmanifest' || path.startsWith('/assets/') || previewArt.includes(path))).toBe(true);
   await context.setOffline(true);

@@ -9,6 +9,39 @@ const companions = [
 ] as const;
 
 for (const companion of companions) {
+  test(`${companion.id}: original portrait has live blinking, expression layers and a frozen sleeping face`, async ({ page }) => {
+    await page.goto('/labs/monstera');
+    await page.getByRole('button', { name: companion.name, exact: true }).click();
+    const face = page.getByTestId('companion-face');
+    await expect(page.getByTestId('face-layers')).toHaveAttribute('visibility', 'visible');
+    // Observe the actual scheduler, not a manually assigned DOM attribute.
+    const blink = face.evaluate(element => new Promise<boolean>(resolve => {
+      const timeout = window.setTimeout(() => { observer.disconnect(); resolve(false); }, 18000);
+      const observer = new MutationObserver(() => {
+        if (element.getAttribute('data-eyes') !== 'blink') return;
+        const eyes = element.querySelectorAll('[data-closed="true"]');
+        if (eyes.length === 2) { window.clearTimeout(timeout); observer.disconnect(); resolve(true); }
+      });
+      observer.observe(element, { attributes: true, subtree: true });
+    }));
+    expect(await blink).toBe(true);
+    await expect(face).toHaveAttribute('data-eyes', 'open');
+    await page.getByRole('button', { name: companion.pet, exact: true }).click();
+    await expect(page.getByTestId('face-mouth')).toHaveAttribute('data-shape', /smile|pout/);
+    await page.getByText('Посмотреть эмоции', { exact: true }).click();
+    await page.getByRole('button', { name: 'Удивление', exact: true }).click();
+    await expect(page.getByTestId('face-mouth')).toHaveAttribute('data-shape', 'o');
+    await expect(page.getByTestId('face-mouth').locator('ellipse')).toBeVisible();
+    await page.getByRole('button', { name: 'Уложить спать' }).click();
+    await expect(face).toHaveAttribute('data-eyes', 'sleep');
+    await expect(page.getByTestId('face-eye-0')).toHaveAttribute('data-closed', 'true');
+    await page.getByRole('button', { name: 'Пауза анимации' }).click();
+    const frozen = await face.innerHTML();
+    await page.waitForTimeout(300);
+    expect(await face.innerHTML()).toBe(frozen);
+    await expect(page.getByTestId('original-art')).toHaveAttribute('href', `/greenhouse/${companion.id}.png`);
+  });
+
   test(`${companion.id}: articulated pet, visitor response, keyboard and sleep`, async ({ page }) => {
     const writes: string[] = [];
     const errors: string[] = [];
@@ -98,6 +131,12 @@ test('all new rigs stay usable in reduced motion and at mobile widths', async ({
   await page.reload();
   await page.getByRole('button', { name: 'Белла', exact: true }).click();
   await expect(page.getByTestId('character-rig')).toBeVisible();
+  await expect(page.getByTestId('face-layers')).toHaveAttribute('visibility', 'visible');
+  const cachedFaces = await page.evaluate(async () => {
+    const cache = await caches.open((await caches.keys()).find(key => key.startsWith('bloomverse-shell-'))!);
+    return Promise.all(['fred', 'bella', 'spike'].map(async id => !!await cache.match(`/greenhouse/faces/${id}-skin.png`)));
+  });
+  expect(cachedFaces).toEqual([true, true, true]);
   await page.getByRole('button', { name: 'Погладить Беллу', exact: true }).click();
   await expect(page.getByTestId('character-rig')).toHaveAttribute('data-emotion', /touch|joy|laughing|annoyed/);
 });

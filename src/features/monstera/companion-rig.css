@@ -16,6 +16,11 @@
 .companion-rig[data-emotion='sleeping'] .companion-articulated { animation-duration: 12s; }
 .companion-rig .companion-hearts { pointer-events: none; animation: companion-hearts 1.7s ease-out both; }
 .companion-rig .companion-sleep-marks { pointer-events: none; }
+.companion-eye-aperture { transform-box: view-box; transition: transform 90ms ease-out, opacity 90ms ease-out; }
+.companion-pupil { transition: transform 220ms ease-out; }
+.companion-mouth-motion { transform-box: view-box; transform-origin: var(--mouth-x) var(--mouth-y); }
+.companion-face[data-speaking='true'] .companion-mouth-motion { animation: companion-speaking 340ms ease-in-out infinite alternate; }
+@keyframes companion-speaking { from { transform: scaleY(.72); } to { transform: scaleY(1.04); } }
 @keyframes companion-fred-idle { 0%,100% { transform: rotate(-.25deg); } 50% { transform: rotate(.25deg); } }
 @keyframes companion-bella-idle { 0%,100% { transform: rotate(-.45deg); } 50% { transform: rotate(.45deg); } }
 @keyframes companion-spike-idle { 0%,100% { transform: rotate(-.2deg); } 50% { transform: rotate(.2deg); } }

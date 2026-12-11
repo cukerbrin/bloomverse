@@ -16,6 +16,7 @@ function publicShell(monstera: boolean): Plugin {
         ...['monti', 'fred', 'bella', 'spike'].flatMap(character => [
           `/greenhouse/room-${character}.png`, `/greenhouse/${character}.png`,
         ]),
+        ...['fred', 'bella', 'spike'].map(character => `/greenhouse/faces/${character}-skin.png`),
       ] : [];
       const artVersion = createHash('sha256').update(previewAssets.map(path => createHash('sha256').update(readFileSync('public' + path)).digest('hex')).join('|')).digest('hex').slice(0, 16);
       const files = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', ...previewAssets,

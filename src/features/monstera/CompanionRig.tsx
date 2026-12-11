@@ -3,6 +3,7 @@ import { clampGaze } from './rig'
 import type { Emotion } from './types'
 import { ORIGINAL_VISITOR_ANCHORS, type CompanionCharacter } from './originalRig'
 import './companion-rig.css'
+import { CompanionFace } from './CompanionFace'
 
 export type CompanionRigProps = {
   character: CompanionCharacter
@@ -35,7 +36,7 @@ const bottomClips = {
   spike: 'M0 367 H155 Q300 415 445 367 H600 V650 H0 Z',
 } as const
 
-export function CompanionRig({ character, emotion, talking, blinking, responseKey, paused, reducedMotion, accessory, visitor, flyingVisitor, onTouch, onGaze, locale }: CompanionRigProps) {
+export function CompanionRig({ character, emotion, talking, blinking, gaze, responseKey, paused, reducedMotion, accessory, visitor, flyingVisitor, onTouch, onGaze, locale }: CompanionRigProps) {
   const id = useId().replace(/:/g, '')
   const image = `/greenhouse/${character}.png`
   const anchor = ORIGINAL_VISITOR_ANCHORS[character]
@@ -54,6 +55,7 @@ export function CompanionRig({ character, emotion, talking, blinking, responseKe
     <defs><clipPath id={`${id}-top`}><path d={topClips[character]}/></clipPath><clipPath id={`${id}-base`}><path d={bottomClips[character]}/></clipPath></defs>
     <g key={responseKey} className={`companion-${character}-head ${character === 'spike' ? 'companion-spike-body' : ''} companion-articulated`} data-part="hero" role="button" tabIndex={paused ? -1 : 0} aria-disabled={paused} aria-label={locale === 'ru' ? `Погладить ${accusative} по центру` : `Pet ${character} in the center`} onKeyDown={keyboard} onClick={(event) => { event.stopPropagation(); if (!paused) onTouch('hero') }}>
       <image data-testid="original-art" href={image} x="0" y="25" width="600" height="600" clipPath={`url(#${id}-top)`} />
+      <CompanionFace character={character} emotion={emotion} blinking={blinking} talking={talking} gaze={gaze} reducedMotion={reducedMotion}/>
       {visitor && <g data-testid="companion-visitor-anchor" transform={`translate(${anchor.x} ${anchor.y})`} pointerEvents="none">{visitor}</g>}
       {sleeping && <g className="companion-sleep-marks" aria-hidden="true" fill="#fff4cc" stroke="#506f3a" strokeWidth="1" paintOrder="stroke" fontFamily="serif" fontWeight="bold"><text x="458" y="110" fontSize="35">z</text><text x="485" y="82" fontSize="26">z</text></g>}
       {affection && <g className="companion-hearts" aria-hidden="true" fill="#ffc1ad" stroke="#a4513e" strokeWidth="1.5"><path d="M126 213 C116 205 113 199 117 195 C121 191 126 194 128 197 C131 193 137 192 140 197 C143 203 135 209 126 213Z"/><path d="M470 273 C462 267 460 262 463 259 C466 256 470 258 472 261 C475 257 479 257 482 261 C484 265 478 270 470 273Z"/></g>}
