@@ -19,14 +19,16 @@ test('articulated leaves, dialogue, costume, keyboard and sleep without garden w
   await leaf.focus();
   await page.keyboard.press('Enter');
   await expect(leaf).toHaveAttribute('data-active', 'true');
-  await expect(leaf.locator('.monstera-leaf-response')).toHaveCSS('animation-name', 'monstera-touch');
-  // An accepted second touch must restart only the response layer, not idle motion.
+  const responses = page.locator('.monstera-leaf-response');
+  expect(await responses.evaluateAll(items => items.every(e => getComputedStyle(e).animationName.startsWith('monstera-pet-')))).toBe(true);
+  await expect(page.getByTestId('pot')).toHaveCSS('transform', 'none');
+  // Another pet restarts the whole articulated response without resetting idle.
   const response = await leaf.locator('.monstera-leaf-response').elementHandle();
   await page.waitForTimeout(650);
   await page.keyboard.press('Enter');
   await expect.poll(() => response!.evaluate(element => element.isConnected)).toBe(false);
   await page.waitForTimeout(650);
-  await page.getByRole('button', { name: 'Потрогать лист', exact: true }).click();
+  await page.getByRole('button', { name: 'Погладить Монти', exact: true }).click();
   await expect(page.getByTestId('leaf-hero')).toHaveAttribute('data-active', 'true');
   await page.getByRole('button', { name: 'Примерить украшение' }).click();
   await expect(page.getByTestId('accessory')).toBeVisible();
@@ -43,6 +45,55 @@ test('articulated leaves, dialogue, costume, keyboard and sleep without garden w
   expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(stored);
   expect(writes).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('soil sits behind rooted stems and petting the pot reaches the entire character', async ({ page }) => {
+  await page.goto('/labs/monstera');
+  await page.locator('.monstera-rig').waitFor();
+  const layers = await page.locator('.monstera-rig').evaluate(rig => {
+    const soil = rig.querySelector('[data-testid="soil"]')!;
+    const stems = rig.querySelector('[data-testid="stems"]')!;
+    const pot = rig.querySelector('[data-testid="pot"]')!;
+    return { soilBeforeStems: !!(soil.compareDocumentPosition(stems) & Node.DOCUMENT_POSITION_FOLLOWING),
+      stemsBeforeRim: !!(stems.compareDocumentPosition(pot) & Node.DOCUMENT_POSITION_FOLLOWING) };
+  });
+  expect(layers).toEqual({ soilBeforeStems: true, stemsBeforeRim: true });
+  await page.getByTestId('pot').click();
+  await expect(page.locator('.monstera-rig')).toHaveAttribute('data-emotion', /touch|joy|laughing|annoyed/);
+  expect(await page.locator('.monstera-leaf-response').evaluateAll(items => items.every(e => getComputedStyle(e).animationName.startsWith('monstera-pet-')))).toBe(true);
+});
+
+test('one visitor at a time lands in the articulated leaf and triggers a response', async ({ page }) => {
+  await page.goto('/labs/monstera');
+  await page.getByText('Гости оранжереи', { exact: true }).click();
+  await expect(page.locator('.monstera-rig')).toHaveAttribute('data-emotion', 'idle', { timeout: 8000 });
+  await page.getByRole('button', { name: 'Бабочка', exact: true }).click();
+  const visitor = page.getByTestId('greenhouse-visitor');
+  await expect(visitor).toHaveCount(1);
+  await expect(visitor).toHaveAttribute('data-phase', 'arriving');
+  await expect(page.getByRole('button', { name: 'Стрекоза', exact: true })).toBeDisabled();
+  await expect(visitor).toHaveAttribute('data-phase', 'landed', { timeout: 6000 });
+  await expect(page.getByTestId('leaf-hero').getByTestId('greenhouse-visitor')).toHaveCount(1);
+  await expect(page.locator('.monstera-rig')).toHaveAttribute('data-emotion', /thinking|surprised|touch/);
+  await page.getByRole('button', { name: 'Пауза анимации' }).click();
+  await page.waitForTimeout(3300);
+  await expect(visitor).toHaveAttribute('data-phase', 'landed');
+  await page.getByRole('button', { name: 'Продолжить анимацию' }).click();
+  await expect(visitor).toHaveAttribute('data-phase', 'departing', { timeout: 4500 });
+  await expect(visitor).toHaveCount(0, { timeout: 5000 });
+});
+
+test('reduced motion permits a static guest while a sleeping plant is left undisturbed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/labs/monstera');
+  await page.getByRole('button', { name: 'Уложить спать' }).click();
+  await page.getByText('Гости оранжереи', { exact: true }).click();
+  await page.getByRole('button', { name: 'Божья коровка', exact: true }).click();
+  const visitor = page.getByTestId('greenhouse-visitor');
+  await expect(visitor).toHaveCount(1);
+  await expect(page.locator('.monstera-rig')).toHaveAttribute('data-emotion', 'sleeping');
+  expect(await page.locator('.monstera-rig').evaluate(rig => rig.getAnimations({ subtree: true }).length)).toBe(0);
+  await expect(visitor).toHaveCount(0, { timeout: 5000 });
 });
 
 test('pause freezes articulation; OS reduced motion and muted text remain interactive', async ({ page }) => {

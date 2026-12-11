@@ -13,6 +13,7 @@ type ReactionPhase = {
   emotion: Emotion;
   priority: number;
   leafId: string | null;
+  startedAt: number;
   until: number;
   stage: 'pose' | 'speech' | 'settle';
   line: DialogueLine | null;
@@ -33,6 +34,8 @@ export type MonsteraState = {
   nextSpeechAt: number;
   recentLines: readonly string[];
   lastInteraction: Partial<Record<Interaction, number>>;
+  recentTouches: readonly number[];
+  lastBoundaryAt: number | null;
   reactionSequence: number;
   accessory: boolean;
 };
@@ -54,6 +57,7 @@ const patterns: Record<Interaction, { emotion: Emotion; priority: number; cooldo
   accessory: { emotion: 'thinking', priority: 40, cooldown: 650, poseTime: 780 },
   care: { emotion: 'joy', priority: 50, cooldown: 1_550, poseTime: 780 },
   'new-leaf': { emotion: 'new-leaf', priority: 60, cooldown: 2_100, poseTime: 1_250 },
+  visitor: { emotion: 'thinking', priority: 5, cooldown: 3_000, poseTime: 880 },
 };
 
 const gazeChoices: readonly Gaze[] = [
@@ -64,11 +68,20 @@ const gazeChoices: readonly Gaze[] = [
 const previewTime: Record<Emotion, number> = {
   idle: 0, greeting: 2_100, talking: 2_300, laughing: 2_180, joy: 2_200,
   sad: 2_450, annoyed: 2_250, surprised: 1_900, sleeping: 0, waking: 820,
-  dancing: 3_300, touch: 1_450, thinking: 2_450, 'new-leaf': 3_050,
+  dancing: 3_300, touch: 1_750, thinking: 2_450, 'new-leaf': 3_050,
+};
+
+const quietPoseTime: Partial<Record<Emotion, number>> = {
+  touch: 1_750, joy: 1_750, laughing: 1_750, 'new-leaf': 1_750,
+  annoyed: 1_200, thinking: 1_300, surprised: 1_000,
 };
 
 const centered: Gaze = { x: 0, y: 0 };
 const wakeTime = 820;
+const touchWindow = 1_450;
+const touchThreshold = 4;
+const boundaryRest = 1_700;
+const boundaryCooldown = 10_000;
 
 export const initialMonsteraState: MonsteraState = {
   phase: { kind: 'idle' },
@@ -79,6 +92,8 @@ export const initialMonsteraState: MonsteraState = {
   nextSpeechAt: 0,
   recentLines: [],
   lastInteraction: {},
+  recentTouches: [],
+  lastBoundaryAt: null,
   reactionSequence: 0,
   accessory: false,
 };
@@ -102,39 +117,62 @@ function idle(state: MonsteraState, now: number, entropy: number): MonsteraState
   };
 }
 
-function touchEmotion(entropy: number): Emotion {
-  if (entropy < .16) return 'surprised';
-  if (entropy > .76) return 'laughing';
-  return 'touch';
+function touchResponse(state: MonsteraState, now: number, elapsed: number, entropy: number): { state: MonsteraState; emotion: Emotion | null } {
+  const sinceBoundary = state.lastBoundaryAt === null ? Infinity : now - state.lastBoundaryAt;
+  if (sinceBoundary < boundaryRest) return { state, emotion: null };
+
+  const recentTouches = [...state.recentTouches.filter((at) => now - at <= touchWindow), now].slice(-touchThreshold);
+  const next = { ...state, recentTouches };
+  const canSetBoundary = sinceBoundary >= boundaryCooldown;
+  const rapid = canSetBoundary && recentTouches.length === touchThreshold && elapsed >= 260;
+  if (!rapid && elapsed < patterns.touch.cooldown) return { state: next, emotion: null };
+  if (rapid || (canSetBoundary && entropy > .95)) {
+    return { state: { ...next, recentTouches: [], lastBoundaryAt: now }, emotion: 'annoyed' };
+  }
+  if (entropy > .78) return { state: next, emotion: 'laughing' };
+  return { state: next, emotion: entropy > .48 ? 'joy' : 'touch' };
+}
+
+function visitorEmotion(entropy: number): Emotion {
+  if (entropy < .4) return 'thinking';
+  return entropy < .72 ? 'surprised' : 'touch';
 }
 
 function reactNow(state: MonsteraState, request: ReactionRequest, now: number): MonsteraState {
   const { event, entropy, speak, leafId } = request;
   const { priority, cooldown, poseTime, emotion } = patterns[event];
   const last = state.lastInteraction[event];
-  if (last !== undefined && now - last < cooldown) return state;
   if (state.phase.kind === 'reaction' && state.phase.priority > priority) return state;
+  const elapsed = last === undefined ? Infinity : now - last;
 
-  const line = speak && now >= state.nextSpeechAt ? chooseLine(event, state.recentLines, entropy) : null;
+  const touch = event === 'touch' ? touchResponse(state, now, elapsed, entropy) : null;
+  if (touch ? touch.emotion === null : elapsed < cooldown) return touch?.state ?? state;
+
+  const expression = touch?.emotion ?? (event === 'visitor' ? visitorEmotion(entropy) : emotion);
+  const speaks = speak && now >= state.nextSpeechAt && (event !== 'visitor' || entropy < .22);
+  const line = speaks ? chooseLine(event, state.recentLines, entropy, touch?.emotion ?? undefined) : null;
+  const duration = line ? (expression === 'annoyed' ? 280 : poseTime) : Math.max(poseTime, quietPoseTime[expression] ?? 850);
   return {
-    ...state,
+    ...(touch?.state ?? state),
     blinkUntil: null,
     lastInteraction: { ...state.lastInteraction, [event]: now },
     reactionSequence: state.reactionSequence + 1,
     phase: {
       kind: 'reaction',
-      emotion: event === 'touch' ? touchEmotion(entropy) : emotion,
+      emotion: expression,
       priority,
       leafId: event === 'touch' ? leafId ?? 'hero' : null,
       stage: line ? 'pose' : 'settle',
       line,
-      until: now + (line ? poseTime : Math.max(poseTime, 850)),
+      startedAt: now,
+      until: now + duration,
     },
   };
 }
 
 function react(state: MonsteraState, action: Extract<MonsteraAction, { type: 'react' }>): MonsteraState {
   const { event, now, replace, entropy, speak, leafId } = action;
+  if (event === 'visitor' && state.phase.kind !== 'idle') return state;
   if (event === 'accessory') state = { ...state, accessory: !state.accessory };
   const passive = event === 'greeting' || event === 'return';
   const pending: ReactionRequest = { event, entropy, speak, leafId };
@@ -171,15 +209,16 @@ function advance(state: MonsteraState, { now, entropy, idleMotion }: Extract<Mon
   if (phase.kind === 'reaction') {
     if (now < phase.until) return state;
     if (phase.stage === 'pose' && phase.line) {
+      const duration = speechTime(phase.line);
       return {
         ...state,
         nextSpeechAt: now + 2_450,
         recentLines: [...state.recentLines, phase.line.id].slice(-16),
-        phase: { ...phase, stage: 'speech', until: now + speechTime(phase.line) },
+        phase: { ...phase, stage: 'speech', until: now + (phase.emotion === 'annoyed' ? Math.min(duration, 1_650) : duration) },
       };
     }
     if (phase.stage === 'speech') {
-      return { ...state, phase: { ...phase, stage: 'settle', until: now + 520 } };
+      return { ...state, phase: { ...phase, stage: 'settle', until: now + (phase.emotion === 'annoyed' ? 220 : 520) } };
     }
     return idle(state, now, entropy);
   }
@@ -209,7 +248,7 @@ function preview(state: MonsteraState, { emotion, now, entropy, speak }: Extract
     blinkUntil: null,
     recentLines: line ? [...state.recentLines, line.id].slice(-16) : state.recentLines,
     phase: {
-      kind: 'reaction', priority: 0, emotion, leafId: null, line,
+      kind: 'reaction', priority: 0, emotion, leafId: null, line, startedAt: now,
       stage: line ? 'speech' : 'settle',
       until: now + (line ? speechTime(line) : previewTime[emotion]),
     },
@@ -247,7 +286,8 @@ export function monsteraReducer(state: MonsteraState, action: MonsteraAction): M
         return { ...state, phase: { ...phase, pending: { ...phase.pending, speak: false } } };
       }
       if (phase.kind === 'reaction' && phase.line) {
-        return { ...state, phase: { ...phase, line: null, stage: 'settle', until: action.now + 450 } };
+        const until = Math.max(action.now + 450, phase.startedAt + (quietPoseTime[phase.emotion] ?? 850));
+        return { ...state, phase: { ...phase, line: null, stage: 'settle', until } };
       }
       return state;
     }

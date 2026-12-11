@@ -9,18 +9,25 @@ import '@fontsource/nunito/cyrillic-900.css';
 import { MonsteraRig } from './MonsteraRig';
 import type { Locale } from './types';
 import { useMonstera } from './useMonstera';
+import { useVisitors } from './useVisitors';
+import { VisitorArt } from './VisitorArt';
+import type { VisitorKind } from './visitors';
+import './visitors.css';
 import './preview.css';
 
 const copy = {
   ru: {
     title: 'Монстера Монти',
-    intro: 'Коснитесь листа и посмотрите, как Монти ответит.',
+    intro: 'Погладьте Монти. У этой монстеры есть характер.',
     lab: 'Ботаническая лаборатория',
     garden: 'В сад',
     language: 'Язык лаборатории',
     scene: 'Монти в оранжерее',
     actionTitle: 'Поговорите с Монти',
-    touch: 'Потрогать лист',
+    touch: 'Погладить Монти',
+    visitors: 'Гости оранжереи',
+    visitorsHint: 'Они заглядывают по одному. Можно позвать гостя поближе.',
+    visitorNames: { butterfly: 'Бабочка', ladybug: 'Божья коровка', dragonfly: 'Стрекоза', firefly: 'Светлячок' },
     care: 'Полив не нужен',
     photo: 'Пробный снимок',
     accessory: 'Примерить украшение',
@@ -43,13 +50,16 @@ const copy = {
   },
   en: {
     title: 'Monti the Monstera',
-    intro: 'Touch a leaf and see how Monti responds.',
+    intro: 'Give Monti a gentle pet. This plant has a personality.',
     lab: 'Botanical lab',
     garden: 'Back to garden',
     language: 'Lab language',
     scene: 'Monti in the greenhouse',
     actionTitle: 'Spend time with Monti',
-    touch: 'Touch a leaf',
+    touch: 'Pet Monti',
+    visitors: 'Greenhouse visitors',
+    visitorsHint: 'They drop by one at a time. Invite a little guest closer.',
+    visitorNames: { butterfly: 'Butterfly', ladybug: 'Ladybug', dragonfly: 'Dragonfly', firefly: 'Firefly' },
     care: 'No watering needed',
     photo: 'Demo snapshot',
     accessory: 'Try on a decoration',
@@ -73,6 +83,7 @@ const copy = {
 };
 
 const moods = ['joy', 'laughing', 'sad', 'annoyed', 'surprised', 'thinking', 'dancing'] as const;
+const visitorKinds: VisitorKind[] = ['butterfly', 'ladybug', 'dragonfly', 'firefly'];
 
 export default function MonsteraPreview({ locale, onLocaleChange }: {
   locale: Locale; onLocaleChange: (locale: Locale) => void;
@@ -80,6 +91,13 @@ export default function MonsteraPreview({ locale, onLocaleChange }: {
   const words = copy[locale];
   const monti = useMonstera(locale);
   const sleeping = monti.emotion === 'sleeping';
+  const guests = useVisitors({ paused: monti.motionPaused, reducedMotion: monti.reducedMotion,
+    canLand: monti.canWelcomeVisitor, onLand: () => monti.react('visitor') });
+  const guest = guests.visitor;
+  const guestArt = guest && <g data-testid="greenhouse-visitor" data-kind={guest.kind} data-phase={guest.phase}
+    data-paused={monti.motionPaused} data-reduced-motion={monti.reducedMotion || guest.still} aria-hidden="true">
+    <VisitorArt kind={guest.kind} phase={guest.phase} paused={monti.motionPaused} reducedMotion={monti.reducedMotion || guest.still} />
+  </g>;
 
   return (
     <div className="monstera-preview" lang={locale}>
@@ -102,7 +120,7 @@ export default function MonsteraPreview({ locale, onLocaleChange }: {
         </div>
 
         <div className="monstera-layout">
-          <section className="monstera-scene" aria-label={words.scene} data-emotion={monti.emotion}>
+          <section className="monstera-scene" aria-label={words.scene} data-emotion={monti.emotion} data-visitor={guest?.kind} data-reduced-motion={monti.reducedMotion}>
             <div className="monstera-dialogue" role="status" aria-live="polite" aria-atomic="true">
               {!monti.muted && monti.speech && <p key={monti.speechId}>{monti.speech}</p>}
             </div>
@@ -120,6 +138,10 @@ export default function MonsteraPreview({ locale, onLocaleChange }: {
                 onTouch={(leafId) => monti.react('touch', leafId)}
                 onGaze={monti.setGaze}
                 locale={locale}
+                visitor={guest?.phase === 'landed' ? guestArt : undefined}
+                flyingVisitor={guest && guest.phase !== 'landed' ? <g key={`${guest.id}-${guest.phase}`}
+                  className="greenhouse-visitor-flight" data-phase={guest.phase} data-kind={guest.kind}
+                  data-paused={monti.motionPaused} data-reduced-motion={monti.reducedMotion || guest.still}>{guestArt}</g> : undefined}
               />
             </div>
           </section>
@@ -152,6 +174,15 @@ export default function MonsteraPreview({ locale, onLocaleChange }: {
               <summary>{words.moodTitle}<ChevronDown size={18} aria-hidden="true" /></summary>
               <div className="monstera-moods">
                 {moods.map((mood) => <button type="button" key={mood} disabled={monti.paused} aria-pressed={monti.emotion === mood} onClick={() => monti.showEmotion(mood)}>{words.emotions[mood]}</button>)}
+              </div>
+            </details>
+
+            <details className="monstera-disclosure">
+              <summary>{words.visitors}<ChevronDown size={18} aria-hidden="true" /></summary>
+              <div className="monstera-visitors-controls">
+                <p>{words.visitorsHint}</p>
+                <div className="monstera-actions-grid">{visitorKinds.map(kind => <button type="button" className="monstera-quiet"
+                  key={kind} disabled={monti.paused || !!guest} onClick={() => guests.invite(kind)}>{words.visitorNames[kind]}</button>)}</div>
               </div>
             </details>
 

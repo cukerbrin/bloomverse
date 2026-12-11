@@ -1,7 +1,18 @@
-import type { Interaction, Locale } from './types';
+import type { Emotion, Interaction, Locale } from './types';
 
 export type DialogueLine = { id: string } & Record<Locale, string>;
 type Pair = readonly [en: string, ru: string];
+
+const touchDialogue = [
+  { emotion: 'touch', pair: ['Mmm. I like it when you pet me like that.', 'М-м. Мне нравится, когда ты так меня гладишь.'] },
+  { emotion: 'touch', pair: ['A little softer… yes, that’s lovely.', 'Чуть мягче… да, вот так приятно.'] },
+  { emotion: 'joy', pair: ['Oh, that was lovely. I feel all perked up!', 'Как приятно! Я прямо взбодрилась.'] },
+  { emotion: 'joy', pair: ['One gentle pat and my whole day brightens.', 'Одно лёгкое поглаживание, и день уже светлее.'] },
+  { emotion: 'laughing', pair: ['Ha! I’m ticklish there.', 'Ха! Там мне щекотно.'] },
+  { emotion: 'laughing', pair: ['Oh! That tickled all the way down to my toes.', 'Ой! Щекотно до самых пяток.'] },
+  { emotion: 'annoyed', pair: ['A little space, please.', 'Дай мне чуть-чуть пространства.'] },
+  { emotion: 'annoyed', pair: ['Easy. I like it slow.', 'Потише. Мне нравится, когда не спешат.'] },
+] as const satisfies readonly { emotion: Emotion; pair: Pair }[];
 
 export const dialogue = {
   greeting: [
@@ -14,16 +25,7 @@ export const dialogue = {
     ['Hello! Pick a leaf. They all have opinions.', 'Привет! Выбирай лист. У каждого есть своё мнение.'],
     ['Welcome in. I have exactly one window and several viewpoints.', 'Заходи. У меня ровно одно окно и несколько точек зрения.'],
   ],
-  touch: [
-    ['That leaf says hello back. I checked.', 'Этот лист тоже передаёт привет. Я уточнила.'],
-    ['A small tap, a very elegant little wobble.', 'Лёгкое касание и очень изящное покачивание.'],
-    ['Careful, that one is particularly ticklish.', 'Осторожно, именно этот лист особенно щекотливый.'],
-    ['That leaf has been waiting for its solo.', 'Этот лист давно ждал своей сольной партии.'],
-    ['Oh! I thought that was a very small breeze.', 'Ой! А я подумала, что это совсем маленький ветерок.'],
-    ['I felt that right down to the pot.', 'Я почувствовала это до самого горшка.'],
-    ['Yes, the holes are intentional. The wobble is extra.', 'Да, прорези задуманы. Покачивание идёт в комплекте.'],
-    ['Let’s call that a botanical high five.', 'Будем считать, что это ботаническое «дай пять».'],
-  ],
+  touch: touchDialogue.map(({ pair }) => pair),
   care: [
     ['If the soil still feels damp, waiting is good care.', 'Если грунт ещё влажный, подождать — тоже хороший уход.'],
     ['Sometimes the nicest thing to do is check and leave things be.', 'Иногда лучшая забота — проверить и оставить всё как есть.'],
@@ -74,13 +76,27 @@ export const dialogue = {
     ['My newest leaf is still getting acquainted with the window.', 'Мой самый новый лист ещё знакомится с окном.'],
     ['Look at that soft green. The new leaf is the star today.', 'Какой нежный зелёный! Сегодня новый лист — звезда.'],
   ],
+  visitor: [
+    ['Oh, hello, little visitor.', 'Ой, привет, маленький гость.'],
+    ['Someone just brushed past me. How lovely.', 'Кто-то только что пролетел рядом. Как здорово.'],
+    ['That was a very small surprise.', 'Какой крошечный сюрприз.'],
+    ['I wonder where you came from, little one.', 'Интересно, откуда ты прилетел, малыш?'],
+    ['A guest! I’ll sit still for a moment.', 'Гость! Посижу минутку смирно.'],
+    ['Glad you found my sunny corner.', 'Хорошо, что ты нашёл мой солнечный уголок.'],
+    ['Now that’s a quiet way to say hello.', 'Вот это тихий способ поздороваться.'],
+    ['I think they like this corner, too.', 'Кажется, ему тоже нравится этот уголок.'],
+  ],
 } as const satisfies Record<Interaction, readonly Pair[]>;
 
-export function chooseLine(context: Interaction, recent: readonly string[], entropy: number): DialogueLine {
-  const all = dialogue[context].map(([en, ru], index) => ({ id: `${context}-${index + 1}`, en, ru }));
-  const fresh = all.filter((line) => !recent.includes(line.id));
-  // When a small pool is exhausted, preserve the most recently used half.
-  const pool = fresh.length ? fresh : all.filter((line) => !recent.slice(-4).includes(line.id));
+export function chooseLine(context: Interaction, recent: readonly string[], entropy: number, emotion?: Emotion): DialogueLine {
+  const all = dialogue[context].map(([en, ru], index) => ({ id: `${context}-${index + 1}`, en, ru, mood: context === 'touch' ? touchDialogue[index].emotion : undefined }));
+  const matches = all.filter((line) => emotion === undefined || line.mood === emotion);
+  const available = matches.length ? matches : all;
+  const used = recent.filter((id) => available.some((line) => line.id === id));
+  const fresh = available.filter((line) => !used.includes(line.id));
+  const protectedCount = Math.min(4, available.length - 1);
+  const protectedLines = protectedCount > 0 ? used.slice(-protectedCount) : [];
+  const pool = fresh.length ? fresh : available.filter((line) => !protectedLines.includes(line.id));
   const offset = Math.min(pool.length - 1, Math.max(0, Math.floor(entropy * pool.length)));
   return pool[offset];
 }

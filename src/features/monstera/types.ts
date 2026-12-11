@@ -7,6 +7,6 @@ export const emotions = [
 
 export type Emotion = (typeof emotions)[number];
 
-export type Interaction = 'greeting' | 'touch' | 'care' | 'photo' | 'accessory' | 'return' | 'new-leaf';
+export type Interaction = 'greeting' | 'touch' | 'care' | 'photo' | 'accessory' | 'return' | 'new-leaf' | 'visitor';
 
 export type Gaze = { x: number; y: number };

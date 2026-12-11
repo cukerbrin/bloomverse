@@ -1,0 +1,72 @@
+.greenhouse-visitor-flight {
+  /* The end point matches MONSTERA_VISITOR_ANCHOR in the rig's 600 × 650 viewBox. */
+  --visitor-stop-x: 435px;
+  --visitor-stop-y: 310px;
+  pointer-events: none;
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+.greenhouse-visitor-flight[data-phase='arriving'] { animation: greenhouse-visitor-arrive 4s linear both; }
+.greenhouse-visitor-flight[data-phase='departing'] { animation: greenhouse-visitor-depart 4s linear both; }
+.greenhouse-visitor-flight[data-kind='firefly'] { --visitor-stop-y: 147px; }
+.greenhouse-visitor-flight[data-kind='firefly'][data-phase='arriving'] { animation-name: greenhouse-firefly-arrive; }
+.greenhouse-visitor-flight[data-paused='true'] { animation-play-state: paused; }
+
+.greenhouse-visitor-art { --wing-rate: .46s; --wing-fold: .23; pointer-events: none; }
+.greenhouse-visitor-art[data-kind='ladybug'] { --wing-rate: .28s; --wing-fold: .38; }
+.greenhouse-visitor-art[data-kind='dragonfly'] { --wing-rate: .15s; --wing-fold: .56; }
+.greenhouse-visitor-art[data-kind='firefly'] { --wing-rate: .23s; --wing-fold: .51; }
+.greenhouse-visitor-wing { transform-box: view-box; transform-origin: 0 0; animation: greenhouse-visitor-flutter var(--wing-rate) ease-in-out infinite alternate; }
+.greenhouse-visitor-wing-right { animation-delay: calc(var(--wing-rate) * -.18); }
+.greenhouse-visitor-glow { transform-box: fill-box; transform-origin: center; animation: greenhouse-firefly-glow 2s ease-in-out infinite alternate; }
+.greenhouse-visitor-shadow { display: none; opacity: .26; }
+.greenhouse-visitor-art[data-phase='landed'] .greenhouse-visitor-wing { animation: none; }
+.greenhouse-visitor-art[data-kind='butterfly'][data-phase='landed'] .greenhouse-visitor-wing { transform: scaleX(.68); }
+.greenhouse-visitor-art[data-phase='landed'] .greenhouse-visitor-shadow { display: block; }
+.greenhouse-visitor-art[data-paused='true'] :is(.greenhouse-visitor-wing, .greenhouse-visitor-glow) { animation-play-state: paused; }
+
+.greenhouse-visitor-flight[data-phase][data-reduced-motion='true'] { animation: none; transform: translate(483px, 148px); }
+.greenhouse-visitor-art[data-reduced-motion='true'] :is(.greenhouse-visitor-wing, .greenhouse-visitor-glow) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .greenhouse-visitor-flight[data-kind][data-phase] { animation: none; transform: translate(483px, 148px); }
+  .greenhouse-visitor-art :is(.greenhouse-visitor-wing, .greenhouse-visitor-glow) { animation: none; }
+}
+
+@keyframes greenhouse-visitor-arrive {
+  0% { opacity: 0; transform: translate(-100px, 180px) rotate(20deg); animation-timing-function: ease-out; }
+  12% { opacity: 1; }
+  22% { transform: translate(137px, 159px) rotate(-12deg); animation-timing-function: ease-in-out; }
+  46% { transform: translate(255px, 122px) rotate(22deg); animation-timing-function: ease-in-out; }
+  72% { transform: translate(371px, 201px) rotate(13deg); animation-timing-function: ease-out; }
+  91% { transform: translate(419px, 278px) rotate(-9deg); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: translate(var(--visitor-stop-x), var(--visitor-stop-y)); }
+}
+
+@keyframes greenhouse-firefly-arrive {
+  0% { opacity: 0; transform: translate(-100px, 180px) rotate(7deg); animation-timing-function: ease-out; }
+  12% { opacity: 1; }
+  26% { transform: translate(116px, 135px) rotate(-13deg); animation-timing-function: ease-in-out; }
+  53% { transform: translate(257px, 196px) rotate(12deg); animation-timing-function: ease-in-out; }
+  77% { transform: translate(364px, 117px) rotate(-13deg); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: translate(var(--visitor-stop-x), var(--visitor-stop-y)); }
+}
+
+@keyframes greenhouse-visitor-depart {
+  0% { opacity: 1; transform: translate(var(--visitor-stop-x), var(--visitor-stop-y)); animation-timing-function: ease-out; }
+  27% { transform: translate(474px, 108px) rotate(13deg); animation-timing-function: ease-in-out; }
+  56% { transform: translate(547px, 53px) rotate(-9deg); animation-timing-function: ease-in; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(720px, -70px) rotate(17deg); }
+}
+
+@keyframes greenhouse-visitor-flutter {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(var(--wing-fold)); }
+}
+
+@keyframes greenhouse-firefly-glow {
+  from { opacity: .6; transform: scale(.79); }
+  to { opacity: .99; transform: scale(1.08); }
+}

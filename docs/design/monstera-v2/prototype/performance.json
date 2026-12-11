@@ -1,7 +1,7 @@
 {
   "samples": 179,
-  "medianMs": 6.900000000000546,
-  "p95Ms": 7.100000000000364,
+  "medianMs": 6.900000000001455,
+  "p95Ms": 7.099999999998545,
   "over34ms": 0,
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
   "note": "Desktop Chrome 390px viewport; rAF timing is not a real-phone GPU benchmark."

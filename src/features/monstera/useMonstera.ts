@@ -172,6 +172,7 @@ export function useMonstera(locale: Locale) {
     speechId: showingLine?.id ?? null,
     paused: userPaused,
     motionPaused: userPaused || hidden,
+    canWelcomeVisitor: phase.kind === 'idle' && !userPaused && !hidden,
     reducedMotion,
     systemReducedMotion,
     muted,
