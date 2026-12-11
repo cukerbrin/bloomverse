@@ -1,0 +1,37 @@
+.companion-rig { display: block; width: 100%; height: auto; max-height: 100%; overflow: visible; touch-action: manipulation; }
+.companion-rig [data-part], .companion-rig [data-testid='pot'] { cursor: pointer; }
+.companion-rig [data-part]:focus-visible, .companion-rig [data-testid='pot']:focus-visible { outline: 4px dashed #fff2aa; outline-offset: 3px; }
+.companion-rig .companion-articulated { transform-box: view-box; transform-origin: 300px 400px; }
+.companion-rig[data-character='bella'] .companion-articulated { transform-origin: 300px 475px; }
+.companion-rig[data-character='spike'] .companion-articulated { transform-origin: 300px 398px; }
+.companion-rig[data-character='fred'] .companion-articulated { animation: companion-fred-idle 7s ease-in-out infinite; }
+.companion-rig[data-character='bella'] .companion-articulated { animation: companion-bella-idle 6s ease-in-out infinite; }
+.companion-rig[data-character='spike'] .companion-articulated { animation: companion-spike-idle 8s ease-in-out infinite; }
+.companion-rig[data-character='fred']:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing'],[data-emotion='new-leaf']) .companion-articulated { animation: companion-fred-pet 1.7s ease-in-out both; }
+.companion-rig[data-character='bella']:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing'],[data-emotion='new-leaf']) .companion-articulated { animation: companion-bella-pet 1.7s ease-in-out both; }
+.companion-rig[data-character='spike']:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing'],[data-emotion='new-leaf']) .companion-articulated { animation: companion-spike-pet 1.7s ease-in-out both; }
+.companion-rig:is([data-emotion='thinking'],[data-emotion='surprised']) .companion-articulated { animation: companion-curious 1.4s ease-in-out both; }
+.companion-rig:is([data-emotion='sad'],[data-emotion='annoyed']) .companion-articulated { animation: companion-shy 1.5s ease-in-out both; }
+.companion-rig[data-emotion='dancing'] .companion-articulated { animation: companion-dance 1.5s ease-in-out infinite; }
+.companion-rig[data-emotion='sleeping'] .companion-articulated { animation-duration: 12s; }
+.companion-rig .companion-hearts { pointer-events: none; animation: companion-hearts 1.7s ease-out both; }
+.companion-rig .companion-sleep-marks { pointer-events: none; }
+.companion-eye-aperture { transform-box: view-box; transition: transform 90ms ease-out, opacity 90ms ease-out; }
+.companion-pupil { transition: transform 220ms ease-out; }
+.companion-mouth-motion { transform-box: view-box; transform-origin: var(--mouth-x) var(--mouth-y); }
+.companion-face[data-speaking='true'] .companion-mouth-motion { animation: companion-speaking 340ms ease-in-out infinite alternate; }
+@keyframes companion-speaking { from { transform: scaleY(.72); } to { transform: scaleY(1.04); } }
+@keyframes companion-fred-idle { 0%,100% { transform: rotate(-.25deg); } 50% { transform: rotate(.25deg); } }
+@keyframes companion-bella-idle { 0%,100% { transform: rotate(-.45deg); } 50% { transform: rotate(.45deg); } }
+@keyframes companion-spike-idle { 0%,100% { transform: rotate(-.2deg); } 50% { transform: rotate(.2deg); } }
+@keyframes companion-fred-pet { 0%,100% { transform: rotate(0); } 35% { transform: rotate(1.2deg); } 70% { transform: rotate(-.4deg); } }
+@keyframes companion-bella-pet { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-1.4deg); } 65% { transform: rotate(.7deg); } }
+@keyframes companion-spike-pet { 0%,100% { transform: rotate(0); } 40% { transform: rotate(.8deg); } 70% { transform: rotate(-.3deg); } }
+@keyframes companion-curious { 0%,100% { transform: rotate(0); } 45% { transform: rotate(1deg); } }
+@keyframes companion-shy { 0%,100% { transform: rotate(0); } 40% { transform: rotate(-.8deg); } }
+@keyframes companion-dance { 0%,100% { transform: rotate(-.9deg); } 50% { transform: rotate(.9deg); } }
+@keyframes companion-hearts { 0% { opacity: 0; transform: translateY(4px); } 25%,65% { opacity: .9; } 100% { opacity: 0; transform: translateY(-12px); } }
+.companion-rig[data-paused='true'] * { animation-play-state: paused !important; transition: none !important; }
+.companion-rig[data-reduced-motion='true'] * { animation: none !important; transition: none !important; }
+.companion-rig[data-reduced-motion='true'] .companion-hearts { display: none; }
+@media (prefers-reduced-motion: reduce) { .companion-rig * { animation: none !important; transition: none !important; } .companion-rig .companion-hearts { display: none; } }

@@ -1,0 +1,34 @@
+name: BLOOMVERSE regression checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Gateway, registration and push tests with isolated fixtures
+        run: node --test tests/server-proxy.test.mjs tests/registration.test.mjs tests/push.test.mjs tests/push-worker.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Default build keeps the lab disabled and rooms interactive
+        run: npm run test:e2e -- monstera-disabled.spec.ts living-rooms.spec.ts --grep-invert 'mobile room visitors'
+      - name: Build isolated companion preview
+        run: npm run build
+        env:
+          VITE_MONSTERA_PREVIEW: '1'
+      - name: Local browser regressions without live account fixtures
+        run: npm run test:e2e -- demo.spec.ts concepts.spec.ts greenhouse monstera.spec.ts companions.spec.ts living-rooms.spec.ts
+        env:
+          VITE_MONSTERA_PREVIEW: '1'

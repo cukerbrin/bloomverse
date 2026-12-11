@@ -1,0 +1,54 @@
+.gh-root .gh-social { padding-bottom: 18px; }
+.gh-root .gh-social .gh-page-heading { margin: 0; }
+.gh-root .gh-social-actor { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 9px; padding: 8px 12px; border: 1px solid #8ca578; border-radius: 13px; background: #204e3c; color: #fff0d1; font-size: 13px; font-weight: 900; }
+.gh-root .gh-social-actor select { width: 55%; min-height: 40px; padding: 5px 8px; border: 1px solid #d4b874; border-radius: 9px; background: #fff6df; color: #31513a; font: 900 14px Nunito, sans-serif; }
+.gh-root .gh-social-demo { margin: 0 0 15px; padding: 9px 12px; border-radius: 11px; background: #e1edcc; color: #35553b; font-size: 12px; line-height: 1.35; font-weight: 800; }
+.gh-root .gh-social-title-row { display: flex; align-items: center; justify-content: space-between; color: #fff2d3; }
+.gh-root .gh-social-title-row h2 { margin: 4px 0 11px; color: inherit; font: 700 23px Georgia, serif; }
+.gh-root .gh-social-title-row span { font-size: 13px; font-weight: 900; }
+.gh-root .gh-social-list { display: grid; gap: 9px; }
+.gh-root .gh-social-person { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px; border: 1px solid #fff6de; border-radius: 17px; background: linear-gradient(135deg, #fff9e8, #f5dfb8); box-shadow: 0 3px 0 #a57849, 0 5px 10px #102c1e80; color: #302b1f; }
+.gh-root .gh-social-avatar { display: grid; place-items: center; width: 65px; height: 65px; flex: none; overflow: hidden; border: 2px solid #d5b673; border-radius: 50%; background: var(--gh-environment) center / cover; }
+.gh-root .gh-social-avatar img { width: 110%; height: 110%; object-fit: contain; filter: drop-shadow(0 2px 2px #263b1b88); }
+.gh-root .gh-social-person > div { flex: 1; min-width: 0; }
+.gh-root .gh-social-person strong, .gh-root .gh-social-person small { display: block; }
+.gh-root .gh-social-person small { overflow: hidden; color: #7b6d55; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.gh-root .gh-social-person > a:not(.gh-social-thread-link) { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: #e7edcf; color: #365e3c; }
+.gh-root .gh-social-wide-link { display: flex; align-items: center; gap: 9px; min-height: 50px; margin-top: 15px; padding: 0 14px; border-radius: 14px; background: #ffe8b7; color: #31583a; font-weight: 900; text-decoration: none; }
+.gh-root .gh-social-wide-link svg:last-child { margin-left: auto; }
+.gh-root .gh-social-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: #fff0ca; font-size: 14px; font-weight: 900; text-decoration: none; }
+.gh-root .gh-social-hero { position: relative; height: 270px; overflow: hidden; border: 2px solid #e9c47a; border-radius: 21px; background: var(--gh-environment) center / cover; box-shadow: 0 5px 12px #0b281e99; }
+.gh-root .gh-social-hero::after { position: absolute; inset: 40% 0 0; content: ''; background: linear-gradient(transparent, #173022eb); }
+.gh-root .gh-social-hero img { position: absolute; right: 1%; bottom: -2%; width: 75%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 5px 6px #142b19a0); }
+.gh-root .gh-social-hero div { position: absolute; z-index: 1; bottom: 15px; left: 17px; color: #fff4d4; text-shadow: 0 2px 4px #112318; }
+.gh-root .gh-social-hero h2 { margin: 0; color: inherit; font: 700 32px Georgia, serif; }
+.gh-root .gh-social-hero small { font-weight: 900; }
+.gh-root .gh-social-card, .gh-root .gh-social-conversation { margin-top: 12px; padding: 15px; border: 1px solid #fff5dc; border-radius: 19px; background: linear-gradient(145deg, #fff9e9, #f5dfb8); box-shadow: 0 4px 0 #a47748, 0 7px 14px #102d2080; color: #352d20; }
+.gh-root .gh-social-card p { font-size: 14px; }
+.gh-root .gh-social-buttons { display: grid; gap: 9px; }
+.gh-root .gh-social-buttons button, .gh-root .gh-social-buttons a, .gh-root .gh-social-compose button { display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 46px; padding: 8px; border: 1px solid #b47b2d; border-radius: 12px; background: linear-gradient(#ffe196, #eeb954); box-shadow: 0 3px 0 #ac7937; color: #503915; font: 900 14px Nunito, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+.gh-root .gh-social-buttons a { background: #e4efd1; border-color: #9db684; color: #31583a; box-shadow: 0 3px 0 #91a97b; }
+.gh-root .gh-social button:disabled { opacity: .55; cursor: default; }
+.gh-root .gh-social-block { min-height: 44px; margin-top: 8px; padding: 8px 2px; border: 0; background: transparent; color: #855c48; font: 800 13px Nunito, sans-serif; text-decoration: underline; cursor: pointer; }
+.gh-root .gh-social-note { display: flex; gap: 6px; align-items: center; color: #6b694a; font-size: 13px; }
+.gh-root .gh-social-error { padding: 10px; border-radius: 10px; background: #f9d8c9; color: #813623; font-size: 13px; font-weight: 900; }
+.gh-root .gh-social-subtitle { color: #fff1d4; font-weight: 900; }
+.gh-root .gh-social-thread-link { text-decoration: none; }
+.gh-root .gh-social-conversation { padding: 12px; }
+.gh-root .gh-social-conversation-head { display: flex; align-items: center; gap: 9px; padding-bottom: 10px; border-bottom: 1px solid #dfcda9; color: #302b1f; text-decoration: none; }
+.gh-root .gh-social-conversation-head .gh-social-avatar { width: 52px; height: 52px; }
+.gh-root .gh-social-conversation-head span:nth-child(2) { flex: 1; }
+.gh-root .gh-social-conversation-head strong, .gh-root .gh-social-conversation-head small { display: block; }
+.gh-root .gh-social-conversation-head small { color: #7b6d55; }
+.gh-root .gh-social-messages { display: grid; gap: 10px; min-height: 120px; padding: 12px 0; }
+.gh-root .gh-social-empty { align-self: center; color: #82745e; text-align: center; font-size: 14px; }
+.gh-root .gh-social-message { justify-self: end; width: min(90%, 320px); padding: 10px 12px; border-radius: 15px 15px 3px 15px; background: #dcecc5; color: #293d2b; overflow-wrap: anywhere; }
+.gh-root .gh-social-message p { margin: 0 0 5px; white-space: pre-wrap; font-size: 14px; }
+.gh-root .gh-social-message small { color: #718165; font-size: 10px; }
+.gh-root .gh-social-delete { display: block; min-height: 44px; padding: 0; border: 0; background: transparent; color: #6a795c; font: 800 11px Nunito, sans-serif; cursor: pointer; }
+.gh-root .gh-social-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+.gh-root .gh-social-confirm button { min-height: 44px; padding: 5px 10px; border: 1px solid #afc294; border-radius: 8px; background: #f7f9eb; color: #365b3d; font: 900 12px Nunito, sans-serif; }
+.gh-root .gh-social-compose { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid #dfcda9; font-size: 13px; font-weight: 900; }
+.gh-root .gh-social-compose textarea { width: 100%; box-sizing: border-box; padding: 9px; resize: vertical; border: 1px solid #cdbb98; border-radius: 10px; background: #fffdf7; color: #302b1f; font: 400 14px Nunito, sans-serif; }
+.gh-root .gh-social-compose > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gh-root .gh-social-compose button { padding: 7px 10px; font-size: 12px; }
