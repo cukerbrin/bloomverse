@@ -18,7 +18,12 @@ test('garden, feed and ranking fit mobile and desktop with complete artwork', as
       // CSS visibility includes offscreen lazy images. Bring each artwork into view
       // before asserting decoding, then restore the reviewed screen's heading.
       const artwork = page.locator('.gh-phone img:visible');
-      expect(await artwork.count()).toBeGreaterThan(0);
+      expect(await artwork.count() + await page.getByTestId('room-companion').count()).toBeGreaterThan(0);
+      if (screen.path.startsWith('plant/')) {
+        const character = screen.path.split('/')[1];
+        await expect(page.getByTestId('room-companion')).toHaveAttribute('data-character', character);
+        if (character !== 'monti') await expect(page.getByTestId('face-layers')).toHaveAttribute('visibility', 'visible');
+      }
       for (const image of await artwork.all()) {
         await image.scrollIntoViewIfNeeded();
         await expect.poll(() => image.evaluate(element => element instanceof HTMLImageElement && element.complete && element.naturalWidth > 0)).toBe(true);

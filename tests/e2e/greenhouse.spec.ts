@@ -16,7 +16,8 @@ test('reference greenhouse fits phones and preserves local game interactions', a
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/greenhouse');
     await expect(page.getByRole('heading', { name: 'Привет, Фред!', exact: true })).toBeVisible();
-    await expect.poll(() => page.locator('.gh-fred img').evaluate(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(page.getByTestId('room-companion')).toHaveAttribute('data-character', 'fred');
+    await expect(page.getByTestId('face-layers')).toHaveAttribute('visibility', 'visible');
     await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.getByRole('navigation', { name: 'Меню игры' })).toBeInViewport();

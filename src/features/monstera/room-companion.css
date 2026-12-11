@@ -1,0 +1,16 @@
+.room-companion-art { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; }
+.room-companion-art > svg { width: 100%; height: 100%; object-fit: contain; overflow: visible; }
+.room-companion-art[data-pot='pot_sage'] [data-testid='pot'] { filter: hue-rotate(52deg) saturate(.72); }
+.room-companion-art[data-pot='pot_sun'] [data-testid='pot'] { filter: hue-rotate(14deg) saturate(1.38) brightness(1.18); }
+.room-companion-art .room-companion-decoration { position: absolute; display: grid; place-items: center; left: 55%; right: auto; bottom: 20%; width: 11%; height: auto; aspect-ratio: 1; pointer-events: none; }
+.room-companion-art[data-character='bella'] .room-companion-decoration { left: 50%; bottom: 13%; }
+.room-companion-art[data-character='monti'] .room-companion-decoration { left: 56%; bottom: 12%; }
+.room-companion-art .room-companion-decoration svg { width: 100%; height: 100%; }
+.room-companion-controls { position: relative; z-index: 2; max-width: 100%; padding: 7px 10px; border: 1px solid #c9b379; border-radius: 12px; background: #fff4d8; color: #284d3b; font-size: .8rem; }
+.room-companion-controls summary { cursor: pointer; min-height: 28px; align-content: center; font-weight: 800; }
+.room-companion-controls > div { display: flex; gap: 5px; flex-wrap: wrap; padding-top: 5px; }
+.room-companion-controls button { min-height: 44px; padding: 6px 9px; border: 1px solid #c5b17f; border-radius: 9px; background: #fff9e9; color: #284d3b; font: inherit; cursor: pointer; }
+.room-companion-controls button[aria-pressed='true'] { background: #dbe6c2; }
+.room-companion-controls button:disabled { cursor: default; opacity: .6; }
+.room-companion-controls p { margin: 8px 0 0; line-height: 1.4; }
+.room-companion-controls :focus-visible { outline: 3px solid #284d3b; outline-offset: 2px; }

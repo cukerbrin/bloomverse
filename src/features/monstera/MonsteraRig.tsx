@@ -9,6 +9,7 @@ const leafNames = {
 } as const
 
 type Props = {
+  touchLabel?: string
   emotion: Emotion
   talking: boolean
   blinking: boolean
@@ -25,7 +26,7 @@ type Props = {
   locale: 'ru' | 'en'
 }
 
-export function MonsteraRig({ emotion, talking, blinking, gaze, activeLeaf, responseKey, paused, reducedMotion, accessory, visitor, flyingVisitor, onTouch, onGaze, locale }: Props) {
+export function MonsteraRig({ emotion, talking, blinking, gaze, activeLeaf, responseKey, paused, reducedMotion, accessory, visitor, flyingVisitor, onTouch, onGaze, locale, touchLabel }: Props) {
   const id = useId().replace(/:/g, '')
   const color = (name: string) => `url(#${id}-${name})`
   const sleepy = emotion === 'sleeping' || blinking
@@ -63,7 +64,7 @@ export function MonsteraRig({ emotion, talking, blinking, gaze, activeLeaf, resp
     {MONSTERA_LEAVES.map((leaf) => {
       const style = { '--pivot-x': `${leaf.pivot[0]}px`, '--pivot-y': `${leaf.pivot[1]}px`, '--phase': `${leaf.phase}s` } as CSSProperties
       const isHero = leaf.id === 'hero'
-      return <g key={leaf.id} className={`monstera-leaf monstera-leaf-${leaf.id}`} style={style} data-testid={`leaf-${leaf.id}`} data-leaf={leaf.id} data-active={activeLeaf === leaf.id} role="button" tabIndex={paused ? -1 : 0} aria-disabled={paused} aria-label={locale === 'ru' ? `Коснуться ${leafNames[leaf.id][0]} листа` : `Touch ${leafNames[leaf.id][1]} leaf`} onClick={() => { if (!paused) onTouch(leaf.id) }} onKeyDown={(event) => key(event, leaf.id)}>
+      return <g key={leaf.id} className={`monstera-leaf monstera-leaf-${leaf.id}`} style={style} data-testid={`leaf-${leaf.id}`} data-leaf={leaf.id} data-active={activeLeaf === leaf.id} role="button" tabIndex={paused ? -1 : 0} aria-disabled={paused} aria-label={leaf.id === 'hero' && touchLabel ? touchLabel : locale === 'ru' ? `Коснуться ${leafNames[leaf.id][0]} листа` : `Touch ${leafNames[leaf.id][1]} leaf`} onClick={() => { if (!paused) onTouch(leaf.id) }} onKeyDown={(event) => key(event, leaf.id)}>
         <g key={responseKey} className="monstera-leaf-response" data-testid={`response-${leaf.id}`}><g className={isHero ? "monstera-hero-breath" : undefined}>
         <image href={isHero ? '/monstera/hero-leaf.png' : '/monstera/foliage-leaf.png'} x={leaf.x} y={leaf.y} width={leaf.width} height={leaf.width} transform={leaf.id.endsWith('right') ? `translate(${leaf.x * 2 + leaf.width} 0) scale(-1 1)` : undefined} preserveAspectRatio="xMidYMid meet"/>
         {isHero && <g className="monstera-face" data-testid="face">

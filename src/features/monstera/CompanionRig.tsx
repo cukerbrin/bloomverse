@@ -6,6 +6,7 @@ import './companion-rig.css'
 import { CompanionFace } from './CompanionFace'
 
 export type CompanionRigProps = {
+  touchLabel?: string
   character: CompanionCharacter
   emotion: Emotion
   talking: boolean
@@ -36,7 +37,7 @@ const bottomClips = {
   spike: 'M0 367 H155 Q300 415 445 367 H600 V650 H0 Z',
 } as const
 
-export function CompanionRig({ character, emotion, talking, blinking, gaze, responseKey, paused, reducedMotion, accessory, visitor, flyingVisitor, onTouch, onGaze, locale }: CompanionRigProps) {
+export function CompanionRig({ character, emotion, talking, blinking, gaze, responseKey, paused, reducedMotion, accessory, visitor, flyingVisitor, onTouch, onGaze, locale, touchLabel }: CompanionRigProps) {
   const id = useId().replace(/:/g, '')
   const image = `/greenhouse/${character}.png`
   const anchor = ORIGINAL_VISITOR_ANCHORS[character]
@@ -53,7 +54,7 @@ export function CompanionRig({ character, emotion, talking, blinking, gaze, resp
   }
   return <svg className="companion-rig" viewBox="0 0 600 650" role="group" aria-label={locale === 'ru' ? `Интерактивное растение ${name}` : `Interactive ${character} plant`} data-testid="character-rig" data-character={character} data-art-source={image} data-emotion={emotion} data-talking={talking} data-blinking={blinking} data-paused={paused} data-reduced-motion={reducedMotion} onPointerMove={move} onPointerLeave={() => onGaze({ x: 0, y: 0 })} onClick={(event) => { if (!paused && !(event.target as Element).closest('[data-part]')) onTouch('hero') }}>
     <defs><clipPath id={`${id}-top`}><path d={topClips[character]}/></clipPath><clipPath id={`${id}-base`}><path d={bottomClips[character]}/></clipPath></defs>
-    <g key={responseKey} className={`companion-${character}-head ${character === 'spike' ? 'companion-spike-body' : ''} companion-articulated`} data-part="hero" role="button" tabIndex={paused ? -1 : 0} aria-disabled={paused} aria-label={locale === 'ru' ? `Погладить ${accusative} по центру` : `Pet ${character} in the center`} onKeyDown={keyboard} onClick={(event) => { event.stopPropagation(); if (!paused) onTouch('hero') }}>
+    <g key={responseKey} className={`companion-${character}-head ${character === 'spike' ? 'companion-spike-body' : ''} companion-articulated`} data-part="hero" role="button" tabIndex={paused ? -1 : 0} aria-disabled={paused} aria-label={touchLabel ?? (locale === 'ru' ? `Погладить ${accusative} по центру` : `Pet ${character} in the center`)} onKeyDown={keyboard} onClick={(event) => { event.stopPropagation(); if (!paused) onTouch('hero') }}>
       <image data-testid="original-art" href={image} x="0" y="25" width="600" height="600" clipPath={`url(#${id}-top)`} />
       <CompanionFace character={character} emotion={emotion} blinking={blinking} talking={talking} gaze={gaze} reducedMotion={reducedMotion}/>
       {visitor && <g data-testid="companion-visitor-anchor" transform={`translate(${anchor.x} ${anchor.y})`} pointerEvents="none">{visitor}</g>}

@@ -11,15 +11,16 @@ function publicShell(monstera: boolean): Plugin {
     name: 'bloomverse-public-shell',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const previewAssets = monstera ? [
+      // Shared room art is public in both builds; only the laboratory route is opt-in.
+      const roomAssets = [
         '/monstera/hero-leaf.png', '/monstera/foliage-leaf.png',
         ...['monti', 'fred', 'bella', 'spike'].flatMap(character => [
           `/greenhouse/room-${character}.png`, `/greenhouse/${character}.png`,
         ]),
         ...['fred', 'bella', 'spike'].map(character => `/greenhouse/faces/${character}-skin.png`),
-      ] : [];
-      const artVersion = createHash('sha256').update(previewAssets.map(path => createHash('sha256').update(readFileSync('public' + path)).digest('hex')).join('|')).digest('hex').slice(0, 16);
-      const files = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', ...previewAssets,
+      ];
+      const artVersion = createHash('sha256').update(roomAssets.map(path => createHash('sha256').update(readFileSync('public' + path)).digest('hex')).join('|')).digest('hex').slice(0, 16);
+      const files = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', ...roomAssets,
         ...Object.keys(bundle).filter(name => name.startsWith('assets/')).map(name => '/' + name)];
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: `
 const CACHE = 'bloomverse-shell-' + ${JSON.stringify(artVersion + Object.keys(bundle).sort().join('|'))};
@@ -29,7 +30,7 @@ self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.search) return;
-  const shellRoute = url.pathname === '/' || url.pathname === '/auth' || url.pathname.startsWith('/demo/') ${monstera ? "|| url.pathname === '/labs/monstera' || url.pathname === '/labs/monstera/'" : ''};
+  const shellRoute = url.pathname === '/' || url.pathname === '/auth' || url.pathname.startsWith('/demo/') || url.pathname === '/greenhouse' || url.pathname.startsWith('/greenhouse/') ${monstera ? "|| url.pathname === '/labs/monstera' || url.pathname === '/labs/monstera/'" : ''};
   if (event.request.mode === 'navigate' && shellRoute) {
     event.respondWith(fetch(event.request).catch(() => caches.open(CACHE).then(cache => cache.match('/index.html'))));
   } else if (ASSETS.includes(url.pathname)) {

@@ -26,6 +26,7 @@ import { Profile } from './Profile';
 import { Register } from './Register';
 import { OnlineSettings } from './Settings';
 import './online.css';
+import { RoomFeedbackProvider } from '../monstera/RoomFeedbackProvider';
 
 const pages = [
   { path: 'garden', icon: House },
@@ -201,7 +202,7 @@ function SignedIn({ client, session, shell }: { client: SupabaseClient; session:
   });
   const issue = action.error !== null && <Problem title={copy.serverError} error={action.error} />;
 
-  if (status.data === 'active') return <MemberGarden client={client} session={session} shell={shell} signOut={signOut} issue={issue} />;
+  if (status.data === 'active') return <RoomFeedbackProvider><MemberGarden client={client} session={session} shell={shell} signOut={signOut} issue={issue} /></RoomFeedbackProvider>;
   return (
     <Shell {...shell} signOut={signOut}>
       {issue}

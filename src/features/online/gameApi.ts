@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useRef, useState } from 'react';
 import { readResult, type Avatar, type Species } from './api';
 import { useOnlineAction, useOnlineQuery } from './hooks';
+import { confirmedRoomInteraction, useRoomFeedback } from '../monstera/roomFeedback';
 
 export type GamePlant = {
   id: string;
@@ -97,6 +98,7 @@ export function useGameSnapshot(client: SupabaseClient, plantId?: string) {
 }
 
 export function useGameAction(client: SupabaseClient, plantId?: string) {
+  const feedback = useRoomFeedback();
   const action = useOnlineAction();
   const request = useRef<{ key: string; id: string } | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -114,6 +116,8 @@ export function useGameAction(client: SupabaseClient, plantId?: string) {
       if (response.error) setErrorCode(response.error.code || null);
       result = await readResult<GameResult>(Promise.resolve(response));
       request.current = null;
+      const interaction = confirmedRoomInteraction(name, payload);
+      if (result.ok && interaction) feedback.publish(plantId, interaction);
     });
     return result;
   }

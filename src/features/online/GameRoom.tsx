@@ -1,5 +1,5 @@
 import { Camera } from 'lucide-react';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { GreenhouseIcon, type GreenhouseIconName } from '../greenhouse/GreenhouseIcon';
 import type { Plant } from './api';
@@ -12,32 +12,42 @@ import { gameCopy, type GameCopy } from './gameCopy';
 import { LoadState } from './parts';
 import { PlantVitals } from './PlantVitals';
 import './game.css';
+import { RoomCompanion } from '../monstera/RoomCompanion';
 
-type ScenePlant = Pick<Plant, 'name' | 'avatar' | 'species'>;
+type ScenePlant = Pick<Plant, 'id' | 'name' | 'avatar' | 'species'>;
 
 export function RoomScene({ plant, species, text, game, language, equipped, children, compact = false }: {
   plant: ScenePlant; species: string; text?: string; game: GameCopy; language: OnlineLanguage; equipped?: Wallet['equipped']; children?: ReactNode; compact?: boolean;
 }) {
   const [greeted, setGreeted] = useState(false);
+  // A decoration compliment is temporary; it must not silence subsequent pet dialogue.
+  useEffect(() => {
+    if (!greeted) return;
+    const timer = window.setTimeout(() => setGreeted(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [greeted]);
   const badge = equipped?.badge;
   const favorite = equipped?.badge ?? equipped?.pot ?? equipped?.room;
   const custom = { '--bv-plant-room': 'url(/greenhouse/room-' + plant.avatar + '.png)' } as CSSProperties;
   return (
+    <RoomCompanion key={`${plant.id}:${plant.avatar}`} plantId={plant.id} character={plant.avatar} name={plant.name} locale={language}
+      touchLabel={game.greet} pot={equipped?.pot} badge={badge ? <GiftArtwork itemId={badge}/> : undefined} badgeClass="bv-room-badge bv-room-gift-badge"
+      onTouch={() => setGreeted(true)}>
+    {({ art, speech, controls }) => <>
     <section className={'bv-room' + (compact ? ' bv-room-vitals' : '')} style={custom} data-room={equipped?.room} data-pot={equipped?.pot}>
       <div className="bv-room-title">
         <span>{species}</span>
         <h2>{plant.name}</h2>
         {text && <p>{text}</p>}
-        {greeted && <p role="status" className="bv-room-greet">{favorite ? giftReaction(plant.avatar, favorite, 'equipped', language) : game.greeting}</p>}
+        <p aria-live="polite" className="bv-room-greet">{greeted && favorite ? giftReaction(plant.avatar, favorite, 'equipped', language) : speech ?? game.greeting}</p>
       </div>
-      <button aria-label={game.greet} type="button" className="bv-room-plant" onClick={() => setGreeted((value) => !value)}>
-        <img src={'/greenhouse/' + plant.avatar + '.png'} alt="" />
-        {equipped?.pot && <img src={'/greenhouse/' + plant.avatar + '.png'} alt="" className="bv-room-pot" />}
-        {badge && <span className="bv-room-badge bv-room-gift-badge"><GiftArtwork itemId={badge} /></span>}
-      </button>
+      <div className="bv-room-plant">{art}</div>
       <div aria-hidden="true" className="bv-room-sparks"><span>✦</span><span>✧</span><span>✦</span></div>
       {children}
     </section>
+    {controls}
+    </>}
+    </RoomCompanion>
   );
 }
 

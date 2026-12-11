@@ -17,6 +17,9 @@ import { SocialFriends, SocialFriend, SocialMessages } from './SocialPages';
 import { addedPlantId, greenhouseLimits, hasGreenhousePlant, type GreenhouseSnapshot, type SoilResult, type StorageStatus } from './greenhouseStorage';
 import { updateGreenhouseStorage, useGreenhouseStorage } from './useGreenhouseStorage';
 import './greenhouse.css';
+import { RoomCompanion } from '../monstera/RoomCompanion';
+import { RoomFeedbackProvider } from '../monstera/RoomFeedbackProvider';
+import { useRoomFeedback } from '../monstera/roomFeedback';
 
 const mail = [
   { sender: 'Белла', subject: 'Открытка от Беллы', body: 'Привет! С моей новой полки видно весь сад. Заглядывай в гости!', sprite: 'bella' },
@@ -47,6 +50,7 @@ function updatePlant(plantId: string, change: (current: GreenhouseSnapshot) => G
 }
 
 function useGreenhouse(plantId: string, data: GreenhouseSnapshot) {
+  const feedback = useRoomFeedback();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [greetings, setGreetings] = useState<Partial<Record<string, number>>>({});
 
@@ -59,10 +63,16 @@ function useGreenhouse(plantId: string, data: GreenhouseSnapshot) {
     greetings: greetings[plantId] ?? 0,
     greet: () => setGreetings((current) => ({ ...current, [plantId]: (current[plantId] ?? 0) + 1 })),
     badge: data.badges[plantId] ?? null,
-    setBadge: (badge: GreenhouseDecor | null) => updatePlant(plantId, (current) => (badge === 'moon' && !current.giftOpened) || (current.badges[plantId] ?? null) === badge
-      ? current : { ...current, badges: { ...current.badges, [plantId]: badge } }),
+    setBadge: (badge: GreenhouseDecor | null) => {
+      updatePlant(plantId, (current) => (badge === 'moon' && !current.giftOpened) || (current.badges[plantId] ?? null) === badge
+        ? current : { ...current, badges: { ...current.badges, [plantId]: badge } });
+      if (badge && badge !== data.badges[plantId] && (badge !== 'moon' || data.giftOpened)) feedback.publish(plantId, 'accessory');
+    },
     soil: data.soil[plantId],
-    setSoil: (result: SoilResult) => updatePlant(plantId, (current) => current.soil[plantId] ? current : { ...current, soil: { ...current.soil, [plantId]: result } }),
+    setSoil: (result: SoilResult) => {
+      updatePlant(plantId, (current) => current.soil[plantId] ? current : { ...current, soil: { ...current.soil, [plantId]: result } });
+      if (!data.soil[plantId]) feedback.publish(plantId, 'care');
+    },
   };
 }
 
@@ -145,7 +155,10 @@ function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: Gree
   const replyIndex = game.greetings % replies.length;
   const reply = replyIndex === 0 && plant.sprite === 'bella' ? 'Сегодня ты выглядишь счастливой!' : replies[replyIndex];
 
-  return <>
+  return <RoomCompanion key={`${plant.id}:${plant.sprite}`} plantId={plant.id} character={plant.sprite} name={plant.name} locale="ru"
+    touchLabel={isFred ? 'Поздороваться с Фредом' : `Поздороваться: ${plant.name}`} onTouch={game.greet} suspended={Boolean(game.panel)}
+    badge={game.badge ? <GreenhouseIcon name={game.badge}/> : undefined} badgeClass="gh-fred-badge">
+    {({ art, speech, controls }) => <>
       <header className="gh-hud">
         <div className="gh-brand"><GreenhouseIcon name="brand" /><span>BLOOMVERSE</span></div>
         <div className="gh-wallet">
@@ -157,12 +170,9 @@ function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: Gree
 
       <section className="gh-scene" aria-label={isFred ? 'Комната Фреда' : `Комната растения ${plant.name}`}>
         {linked && <Link to="/greenhouse/garden" state={{ plantId: plant.id }} className="gh-room-back" aria-label="В сад"><ChevronLeft size={23} strokeWidth={2.2} aria-hidden="true" /></Link>}
-        <div className="gh-speech"><h1 title={plant.name}>Привет, {plant.name}!</h1><p aria-live="polite">{reply} <span aria-hidden="true">☀️</span></p></div>
+        <div className="gh-speech"><h1 title={plant.name}>Привет, {plant.name}!</h1><p aria-live="polite">{speech ?? reply} <span aria-hidden="true">☀️</span></p></div>
         <button type="button" className="gh-bell" aria-label="Уведомления" onClick={() => game.setPanel('mail')}><Bell size={24} strokeWidth={1.7} aria-hidden="true" /></button>
-        <button type="button" className="gh-fred" aria-label={isFred ? 'Поздороваться с Фредом' : `Поздороваться: ${plant.name}`} onClick={game.greet}>
-          <img key={`${plant.id}:${game.greetings}`} className={game.greetings ? 'gh-fred-bounce' : undefined} src={plantSprite(plant)} alt="" fetchPriority="high" />
-          {game.badge && <span className="gh-fred-badge"><GreenhouseIcon name={game.badge} /></span>}
-        </button>
+        <div className="gh-fred">{art}</div>
         <div className="gh-scene-light" aria-hidden="true"><span>✧</span><span>✦</span><span>✧</span></div>
       </section>
 
@@ -186,12 +196,18 @@ function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: Gree
           <span><strong>Чемпионат недели</strong><small>Самый счастливый фикус</small></span>
           <ChevronRight className="gh-championship-arrow" strokeWidth={3} aria-hidden="true" />
         </Link>
+        {controls}
       </section>
 
-  </>;
+  </>}
+  </RoomCompanion>;
 }
 
 export default function GreenhouseHome() {
+  return <RoomFeedbackProvider><GreenhouseRoutes/></RoomFeedbackProvider>;
+}
+
+function GreenhouseRoutes() {
   const location = useLocation();
   const section = useMatch('/greenhouse/:section')?.params.section;
   const roomId = useMatch('/greenhouse/plant/:plantId')?.params.plantId;

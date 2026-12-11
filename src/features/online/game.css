@@ -290,3 +290,15 @@
   .bv-place { width: 29px; }
   .bv-share-url { min-width: 0; }
 }
+
+/* Keep long dialogue and counters away from the face on a narrow screen. */
+@media (max-width: 600px) {
+  .bv-room { gap: 9px; }
+  .bv-room-title { width: 100%; }
+  .bv-room-title > span { display: inline; margin-right: 8px; }
+  .bv-room-title h2 { display: inline; font-size: 1.35rem; }
+  .bv-room-vitals .bv-room-title > p:not(.bv-room-greet) { display: none; }
+  .bv-room-plant { position: relative; right: auto; bottom: auto; align-self: center; flex-shrink: 0; width: min(100%, 330px); height: 290px; }
+  .bv-room > .bv-active-picker { width: 100%; }
+  .bv-room-counters { align-self: center; }
+}

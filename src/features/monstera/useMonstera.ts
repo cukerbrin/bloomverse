@@ -35,9 +35,11 @@ type Runtime = {
   muted: boolean;
   lessMotion: boolean;
   lastGazeAt: number;
+  suspended: boolean;
 };
 
 export interface MonsteraControls {
+  suspended?: boolean;
   muted?: boolean;
   lessMotion?: boolean;
   userPaused?: boolean;
@@ -47,7 +49,7 @@ export interface MonsteraControls {
 }
 
 function isPaused(runtime: Runtime) {
-  return runtime.hidden || runtime.userPaused;
+  return runtime.hidden || runtime.userPaused || runtime.suspended;
 }
 
 function elapsed(runtime: Runtime) {
@@ -67,11 +69,18 @@ export function useMonstera(locale: Locale, character: CharacterId = 'monti', pe
   const [muted, setMuted] = useState(controls?.muted ?? false);
   const [lessMotion, setLessMotion] = useState(controls?.lessMotion ?? false);
   const systemReducedMotion = useSyncExternalStore(subscribeMotionPreference, systemMotionPreference, () => false);
+  const suspended = controls?.suspended ?? false;
   const reducedMotion = lessMotion || systemReducedMotion;
   const idleSpeech = !muted && !reducedMotion;
   const runtime = useRef<Runtime>({
-    clock: stoppedClock, hidden: false, hiddenSince: null, userPaused, muted, lessMotion, lastGazeAt: -Infinity,
+    clock: stoppedClock, hidden: false, hiddenSince: null, userPaused, muted, lessMotion, lastGazeAt: -Infinity, suspended,
   });
+
+  useEffect(() => {
+    const session = runtime.current;
+    session.suspended = suspended;
+    session.clock = setPlaybackRunning(session.clock, !isPaused(session), performance.now());
+  }, [suspended]);
 
   useEffect(() => {
     const session = runtime.current;
@@ -91,7 +100,7 @@ export function useMonstera(locale: Locale, character: CharacterId = 'monti', pe
       setHidden(nextHidden);
       if (cameBack) {
         const at = elapsed(session);
-        dispatch(session.userPaused
+        dispatch(isPaused(session)
           ? { type: 'discard', now: at, entropy: entropy() }
           : { type: 'react', event: 'return', now: at, entropy: entropy(), speak: !session.muted, replace: true });
       }
@@ -111,7 +120,7 @@ export function useMonstera(locale: Locale, character: CharacterId = 'monti', pe
   }, []);
 
   useEffect(() => {
-    if (hidden || userPaused) return;
+    if (hidden || userPaused || suspended) return;
     const deadline = scheduledTime(state, !reducedMotion, idleSpeech);
     if (deadline === null) return;
     const dueAt = deadline;
@@ -127,7 +136,7 @@ export function useMonstera(locale: Locale, character: CharacterId = 'monti', pe
       dispatch({ type: 'advance', now, entropy: entropy(), idleMotion: !reducedMotion, idleSpeech: idleSpeech && !session.muted });
     }
     return () => window.clearTimeout(timeout);
-  }, [state, hidden, userPaused, reducedMotion, idleSpeech]);
+  }, [state, hidden, userPaused, suspended, reducedMotion, idleSpeech]);
 
   function react(event: Interaction, leafId?: string, visitorKind?: VisitorKind) {
     const session = runtime.current;
@@ -195,8 +204,8 @@ export function useMonstera(locale: Locale, character: CharacterId = 'monti', pe
     speech: showingLine?.[locale] ?? null,
     speechId: showingLine?.id ?? null,
     paused: userPaused,
-    motionPaused: userPaused || hidden,
-    canWelcomeVisitor: phase.kind === 'idle' && !userPaused && !hidden,
+    motionPaused: userPaused || hidden || suspended,
+    canWelcomeVisitor: phase.kind === 'idle' && !userPaused && !hidden && !suspended,
     reducedMotion,
     systemReducedMotion,
     muted,

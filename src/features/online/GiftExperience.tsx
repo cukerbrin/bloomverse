@@ -1,3 +1,4 @@
+import { RoomCompanion } from '../monstera/RoomCompanion';
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -263,10 +264,9 @@ type GiftExperienceProps = {
   onEquip?: () => Promise<boolean>;
 };
 
-function CelebrationStage({ plant, rewardId, mode, revealed, equipped, applying }: Pick<GiftExperienceProps, 'plant' | 'rewardId' | 'mode'> & {
+function CelebrationStage({ plant, language, rewardId, mode, revealed, equipped, applying }: Pick<GiftExperienceProps, 'plant' | 'language' | 'rewardId' | 'mode'> & {
   revealed: boolean; equipped: boolean; applying: boolean;
 }) {
-  const avatarSrc = '/greenhouse/' + plant.avatar + '.png';
   const badge = equipped && rewardId.startsWith('badge_');
   const pot = equipped && rewardId.startsWith('pot_');
   return (
@@ -281,9 +281,11 @@ function CelebrationStage({ plant, rewardId, mode, revealed, equipped, applying 
       <div className="bv-gift-reward"><GiftArtwork itemId={rewardId} /></div>
       {mode !== 'equip' && <div className="bv-gift-package">{mode === 'gift' ? <GiftParcel /> : <Envelope />}</div>}
       <div className="bv-gift-avatar" data-plant={plant.avatar} data-pot={pot ? rewardId : undefined}>
-        <img src={avatarSrc} alt="" />
-        {pot && <img src={avatarSrc} alt="" className="bv-gift-avatar-pot" />}
-        {badge && <GiftArtwork itemId={rewardId} className="bv-gift-avatar-badge" />}
+        <RoomCompanion key={`${plant.id}:${plant.avatar}`} plantId={plant.id} character={plant.avatar} name={plant.name} locale={language} touchLabel={plant.name} decorative
+          pot={pot ? rewardId : undefined} badge={badge ? <GiftArtwork itemId={rewardId}/> : undefined} badgeClass="bv-gift-avatar-badge"
+          reaction={revealed ? { id: `${rewardId}:${equipped}:${applying}`, interaction: 'accessory', at: 0 } : undefined}>
+          {({ art }) => art}
+        </RoomCompanion>
       </div>
     </div>
   );
@@ -392,7 +394,7 @@ export function GiftExperience({ plant, language, rewardId, rewardLabel, mode, s
           <h2 id={title}>{words[mode]}</h2>
           <button type="button" className="bv-gift-close" aria-label={words.close} onClick={onClose} autoFocus><X size={21} aria-hidden="true" /></button>
         </header>
-        <CelebrationStage plant={plant} rewardId={rewardId} mode={mode} revealed={revealed} equipped={equipped} applying={applying} />
+        <CelebrationStage plant={plant} language={language} rewardId={rewardId} mode={mode} revealed={revealed} equipped={equipped} applying={applying} />
         {!revealed ? (
           <div className="bv-gift-wait">
             <p>{mode === 'postcard' ? words.openingPostcard : words.opening}</p>
