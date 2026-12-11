@@ -20,6 +20,11 @@ for (const companion of companions) {
     await expect(page.getByRole('heading', { name: companion.title })).toBeVisible();
     const rig = page.getByTestId('character-rig');
     await expect(rig).toHaveAttribute('data-character', companion.id);
+    // The detailed hero and its picker portrait must share the approved original.
+    const original = `/greenhouse/${companion.id}.png`;
+    await expect(rig).toHaveAttribute('data-art-source', original);
+    await expect(rig.getByTestId('original-art')).toHaveAttribute('href', original);
+    await expect(page.getByRole('button', { name: companion.name, exact: true }).locator('img')).toHaveAttribute('src', original);
     await page.getByRole('button', { name: companion.pet, exact: true }).click();
     await expect(rig).toHaveAttribute('data-emotion', /touch|joy|laughing|annoyed/);
     expect(await page.locator(companion.part).evaluate(element => getComputedStyle(element).animationName)).not.toBe('none');

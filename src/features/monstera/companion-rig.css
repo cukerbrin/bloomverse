@@ -1,72 +1,32 @@
 .companion-rig { display: block; width: 100%; height: auto; max-height: 100%; overflow: visible; touch-action: manipulation; }
-.companion-rig [data-part] { cursor: pointer; }
-.companion-rig [data-part]:focus-visible { outline: 4px dashed #fff3ae; outline-offset: 5px; }
-.companion-rig .companion-fred-left, .companion-rig .companion-fred-right, .companion-rig .companion-fred-head, .companion-rig .companion-bella-petal-left, .companion-rig .companion-bella-petal-right, .companion-rig .companion-bella-top, .companion-rig .companion-bella-head, .companion-rig .companion-spike-arm-left, .companion-rig .companion-spike-arm-right, .companion-rig .companion-spike-body { transform-box: view-box; transform-origin: 300px 485px; }
-.companion-rig .companion-fred-left { animation: companion-fred-sway 7s ease-in-out infinite; }
-.companion-rig .companion-fred-right { animation: companion-fred-sway 8s -2s ease-in-out infinite reverse; }
-.companion-rig .companion-fred-head { animation: companion-fred-breathe 6s ease-in-out infinite; }
-.companion-rig .companion-bella-petal-left { transform-origin: 270px 360px; animation: companion-petal-left 5s ease-in-out infinite; }
-.companion-rig .companion-bella-petal-right { transform-origin: 330px 360px; animation: companion-petal-right 5.5s -1s ease-in-out infinite; }
-.companion-rig .companion-bella-top { transform-origin: 300px 300px; animation: companion-fred-breathe 5s ease-in-out infinite; }
-.companion-rig .companion-bella-head { animation: companion-fred-breathe 5s -1s ease-in-out infinite; }
-.companion-rig .companion-spike-arm-left { transform-origin: 230px 420px; animation: companion-fred-sway 6s ease-in-out infinite; }
-.companion-rig .companion-spike-arm-right { transform-origin: 370px 420px; animation: companion-fred-sway 6s -3s ease-in-out infinite reverse; }
-.companion-rig .companion-spike-body { animation: companion-fred-breathe 7s ease-in-out infinite; }
-.companion-rig[data-talking='true'] .companion-mouth { transform-box: view-box; transform-origin: 300px 381px; animation: companion-speak .28s ease-in-out infinite alternate; }
-.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing']) .companion-fred-left { animation: companion-fred-embrace-left 1.7s ease-in-out both; }
-.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing']) .companion-fred-right { animation: companion-fred-embrace-right 1.7s ease-in-out both; }
-.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing']) .companion-fred-head { animation: companion-fred-bow 1.7s ease-in-out both; }
-.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing']) .companion-bella-petal-left { animation: companion-fan-left 1.7s ease-in-out both; }
-.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing']) .companion-bella-petal-right { animation: companion-fan-right 1.7s ease-in-out both; }
-.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing']) .companion-bella-head { animation: companion-bella-twirl 1.7s ease-in-out both; }
-.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing']) .companion-spike-arm-left { animation: companion-arm-left 1.7s ease-in-out both; }
-.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing']) .companion-spike-arm-right { animation: companion-arm-right 1.7s ease-in-out both; }
-.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing']) .companion-spike-body { animation: companion-spike-tilt 1.7s ease-in-out both; }
-.companion-rig[data-emotion='annoyed'] :is(.companion-fred-head,.companion-bella-head,.companion-spike-body) { animation: companion-shy 1.5s ease-in-out both; }
-.companion-rig[data-emotion='sleeping'] :is(.companion-fred-left,.companion-fred-right,.companion-fred-head,.companion-bella-petal-left,.companion-bella-petal-right,.companion-bella-head,.companion-spike-arm-left,.companion-spike-arm-right,.companion-spike-body) { animation-duration: 10s; }
-@keyframes companion-fred-sway { 0%,100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
-@keyframes companion-fred-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.006,1.012); } }
-@keyframes companion-petal-left { 0%,100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
-@keyframes companion-petal-right { 0%,100% { transform: rotate(1deg); } 50% { transform: rotate(-1deg); } }
-@keyframes companion-speak { from { transform: scaleY(.55); } to { transform: scaleY(1.05); } }
-@keyframes companion-fred-embrace-left { 0%,100% { transform: rotate(0); } 35% { transform: rotate(8deg); } }
-@keyframes companion-fred-embrace-right { 0%,100% { transform: rotate(0); } 35% { transform: rotate(-8deg); } }
-@keyframes companion-fred-bow { 0%,100% { transform: rotate(0); } 40% { transform: rotate(3deg) translateY(5px); } }
-@keyframes companion-fan-left { 0%,100% { transform: rotate(0); } 35% { transform: rotate(-11deg); } }
-@keyframes companion-fan-right { 0%,100% { transform: rotate(0); } 35% { transform: rotate(11deg); } }
-@keyframes companion-bella-twirl { 0%,100% { transform: rotate(0); } 33% { transform: rotate(-5deg); } 68% { transform: rotate(4deg); } }
-@keyframes companion-arm-left { 0%,100% { transform: rotate(0); } 38% { transform: rotate(12deg); } }
-@keyframes companion-arm-right { 0%,100% { transform: rotate(0); } 38% { transform: rotate(-12deg); } }
-@keyframes companion-spike-tilt { 0%,100% { transform: rotate(0); } 38% { transform: rotate(-4deg); } }
-@keyframes companion-shy { 0%,100% { transform: rotate(0); } 40% { transform: rotate(3deg) translateY(4px); } }
+.companion-rig [data-part], .companion-rig [data-testid='pot'] { cursor: pointer; }
+.companion-rig [data-part]:focus-visible, .companion-rig [data-testid='pot']:focus-visible { outline: 4px dashed #fff2aa; outline-offset: 3px; }
+.companion-rig .companion-articulated { transform-box: view-box; transform-origin: 300px 400px; }
+.companion-rig[data-character='bella'] .companion-articulated { transform-origin: 300px 475px; }
+.companion-rig[data-character='spike'] .companion-articulated { transform-origin: 300px 398px; }
+.companion-rig[data-character='fred'] .companion-articulated { animation: companion-fred-idle 7s ease-in-out infinite; }
+.companion-rig[data-character='bella'] .companion-articulated { animation: companion-bella-idle 6s ease-in-out infinite; }
+.companion-rig[data-character='spike'] .companion-articulated { animation: companion-spike-idle 8s ease-in-out infinite; }
+.companion-rig[data-character='fred']:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing'],[data-emotion='new-leaf']) .companion-articulated { animation: companion-fred-pet 1.7s ease-in-out both; }
+.companion-rig[data-character='bella']:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing'],[data-emotion='new-leaf']) .companion-articulated { animation: companion-bella-pet 1.7s ease-in-out both; }
+.companion-rig[data-character='spike']:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing'],[data-emotion='new-leaf']) .companion-articulated { animation: companion-spike-pet 1.7s ease-in-out both; }
+.companion-rig:is([data-emotion='thinking'],[data-emotion='surprised']) .companion-articulated { animation: companion-curious 1.4s ease-in-out both; }
+.companion-rig:is([data-emotion='sad'],[data-emotion='annoyed']) .companion-articulated { animation: companion-shy 1.5s ease-in-out both; }
+.companion-rig[data-emotion='dancing'] .companion-articulated { animation: companion-dance 1.5s ease-in-out infinite; }
+.companion-rig[data-emotion='sleeping'] .companion-articulated { animation-duration: 12s; }
+.companion-rig .companion-hearts { pointer-events: none; animation: companion-hearts 1.7s ease-out both; }
+.companion-rig .companion-sleep-marks { pointer-events: none; }
+@keyframes companion-fred-idle { 0%,100% { transform: rotate(-.25deg); } 50% { transform: rotate(.25deg); } }
+@keyframes companion-bella-idle { 0%,100% { transform: rotate(-.45deg); } 50% { transform: rotate(.45deg); } }
+@keyframes companion-spike-idle { 0%,100% { transform: rotate(-.2deg); } 50% { transform: rotate(.2deg); } }
+@keyframes companion-fred-pet { 0%,100% { transform: rotate(0); } 35% { transform: rotate(1.2deg); } 70% { transform: rotate(-.4deg); } }
+@keyframes companion-bella-pet { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-1.4deg); } 65% { transform: rotate(.7deg); } }
+@keyframes companion-spike-pet { 0%,100% { transform: rotate(0); } 40% { transform: rotate(.8deg); } 70% { transform: rotate(-.3deg); } }
+@keyframes companion-curious { 0%,100% { transform: rotate(0); } 45% { transform: rotate(1deg); } }
+@keyframes companion-shy { 0%,100% { transform: rotate(0); } 40% { transform: rotate(-.8deg); } }
+@keyframes companion-dance { 0%,100% { transform: rotate(-.9deg); } 50% { transform: rotate(.9deg); } }
+@keyframes companion-hearts { 0% { opacity: 0; transform: translateY(4px); } 25%,65% { opacity: .9; } 100% { opacity: 0; transform: translateY(-12px); } }
 .companion-rig[data-paused='true'] * { animation-play-state: paused !important; transition: none !important; }
 .companion-rig[data-reduced-motion='true'] * { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) { .companion-rig * { animation: none !important; transition: none !important; } }
-/* Visitor curiosity and each gallery emotion have their own articulated poses. */
-.companion-rig .companion-fred-crown { transform-box: view-box; transform-origin: 300px 260px; animation: companion-fred-sway 8s -1s ease-in-out infinite; }
-.companion-rig:is([data-emotion='thinking'],[data-emotion='surprised']) .companion-fred-head { animation: companion-curious-fred 1.3s ease-in-out both; }
-.companion-rig:is([data-emotion='thinking'],[data-emotion='surprised']) .companion-bella-head { animation: companion-curious-bella 1.3s ease-in-out both; }
-.companion-rig:is([data-emotion='thinking'],[data-emotion='surprised']) .companion-spike-body { animation: companion-curious-spike 1.3s ease-in-out both; }
-.companion-rig[data-emotion='surprised'] [data-testid='eyes'] { transform-box: view-box; transform-origin: 300px 335px; transform: scale(1.08); }
-.companion-rig[data-emotion='sad'] :is(.companion-fred-head,.companion-bella-head,.companion-spike-body) { animation: companion-sad-bow 1.5s ease-in-out both; }
-.companion-rig[data-emotion='sad'] :is(.companion-fred-left,.companion-bella-petal-left,.companion-spike-arm-left) { animation: companion-droop-left 1.5s ease-in-out both; }
-.companion-rig[data-emotion='sad'] :is(.companion-fred-right,.companion-bella-petal-right,.companion-spike-arm-right) { animation: companion-droop-right 1.5s ease-in-out both; }
-.companion-rig[data-emotion='dancing'] :is(.companion-fred-left,.companion-bella-petal-left,.companion-spike-arm-left) { animation: companion-dance-left 1s ease-in-out infinite; }
-.companion-rig[data-emotion='dancing'] :is(.companion-fred-right,.companion-bella-petal-right,.companion-spike-arm-right) { animation: companion-dance-right 1s ease-in-out infinite; }
-.companion-rig[data-emotion='dancing'] :is(.companion-fred-head,.companion-bella-head,.companion-spike-body) { animation: companion-dance-head 1.3s ease-in-out infinite; }
-.companion-rig[data-emotion='new-leaf'] :is(.companion-fred-left,.companion-bella-petal-left,.companion-spike-arm-left) { animation: companion-fan-left 1.7s ease-in-out 2; }
-.companion-rig[data-emotion='new-leaf'] :is(.companion-fred-right,.companion-bella-petal-right,.companion-spike-arm-right) { animation: companion-fan-right 1.7s ease-in-out 2; }
-.companion-rig[data-emotion='new-leaf'] :is(.companion-fred-head,.companion-bella-head,.companion-spike-body) { animation: companion-new-leaf 1.7s ease-in-out 2; }
-@keyframes companion-curious-fred { 0%,100% { transform: rotate(0); } 45% { transform: rotate(5deg); } }
-@keyframes companion-curious-bella { 0%,100% { transform: rotate(0); } 45% { transform: rotate(-6deg) translateY(-4px); } }
-@keyframes companion-curious-spike { 0%,100% { transform: rotate(0); } 45% { transform: rotate(4deg) translateY(-3px); } }
-@keyframes companion-sad-bow { 0%,100% { transform: rotate(0); } 45% { transform: rotate(3deg) translateY(9px); } }
-@keyframes companion-droop-left { 0%,100% { transform: rotate(0); } 45% { transform: rotate(-6deg); } }
-@keyframes companion-droop-right { 0%,100% { transform: rotate(0); } 45% { transform: rotate(6deg); } }
-@keyframes companion-dance-left { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(6deg); } }
-@keyframes companion-dance-right { 0%,100% { transform: rotate(8deg); } 50% { transform: rotate(-6deg); } }
-@keyframes companion-dance-head { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
-@keyframes companion-new-leaf { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-9px); } }
-.companion-rig[data-paused='true'] * { animation-play-state: paused !important; transition: none !important; }
-.companion-rig[data-reduced-motion='true'] * { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) { .companion-rig * { animation: none !important; transition: none !important; } }
+.companion-rig[data-reduced-motion='true'] .companion-hearts { display: none; }
+@media (prefers-reduced-motion: reduce) { .companion-rig * { animation: none !important; transition: none !important; } .companion-rig .companion-hearts { display: none; } }

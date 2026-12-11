@@ -17,7 +17,7 @@ Build BLOOMVERSE, a mobile-first social game about real ornamental houseplants. 
 - Reward timely care and checking, including deciding NOT to water. No points for repeated watering. Happiness is a game score, never a health diagnosis.
 - Weekly photo; no loss of historical XP for missed check-ins. Freshness/ranking rules in spec.
 - Hearts, XP, coins, and votes are different systems. No paid votes, real-money conversion, self-voting, or client-side authority. Account-level limits and atomic idempotent writes.
-- Original cozy botanical art; reference design principles only, no copied assets or mascots. English/Russian localization and accessible mobile UI.
+- Original cozy botanical art; reference design principles only, no copied assets or mascots. Preserve approved art when rigging. For Fred, Bella and Spike, use the same original portrait for the selector thumbnail and the animated hero, keeping its silhouette, texture, face, accessories and pot. Keep the approved Monstera rig. English/Russian localization and accessible mobile UI.
 
 ## Security gates
 - Protect user data with RLS, server-side authorization and input validation. Apply server authority to all MVP progression and social mutations. Test cross-account direct API access, concurrency and role escalation. Keep service-role secrets server-only.

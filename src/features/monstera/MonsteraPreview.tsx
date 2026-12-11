@@ -2,13 +2,14 @@ import {
   ArrowLeft, Camera, ChevronDown, Eye, EyeOff, Hand, Leaf, Moon, Pause, Play, Sparkles, Sprout, Sun,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/cyrillic-700.css';
 import '@fontsource/nunito/latin-900.css';
 import '@fontsource/nunito/cyrillic-900.css';
 import { MonsteraRig } from './MonsteraRig';
 import { CompanionRig } from './CompanionRig';
+import { ORIGINAL_VISITOR_ANCHORS } from './originalRig';
 import { cheerfulDialogue } from './cheerfulDialogue';
 import type { CharacterId, Locale, PersonalityId } from './types';
 import { useMonstera, type MonsteraControls } from './useMonstera';
@@ -158,6 +159,10 @@ function CompanionScene({ locale, character, personality, controls }: { locale: 
   const guests = useVisitors({ paused: monti.motionPaused, reducedMotion: monti.reducedMotion,
     canLand: monti.canWelcomeVisitor, onLand: (kind) => monti.react('visitor', undefined, kind) });
   const guest = guests.visitor;
+  const landing = character === 'monti' ? { x: 435, y: 310 } : ORIGINAL_VISITOR_ANCHORS[character];
+  const flightStyle = guest?.kind !== 'firefly' ? {
+    '--visitor-stop-x': `${landing.x}px`, '--visitor-stop-y': `${landing.y}px`,
+  } as CSSProperties : undefined;
   const guestArt = guest && <g data-testid="greenhouse-visitor" data-kind={guest.kind} data-phase={guest.phase}
     data-paused={monti.motionPaused} data-reduced-motion={monti.reducedMotion || guest.still} aria-hidden="true">
     <VisitorArt kind={guest.kind} phase={guest.phase} paused={monti.motionPaused} reducedMotion={monti.reducedMotion || guest.still} />
@@ -187,6 +192,7 @@ function CompanionScene({ locale, character, personality, controls }: { locale: 
                 visitor={guest?.phase === 'landed' ? guestArt : undefined}
                 flyingVisitor={guest && guest.phase !== 'landed' ? <g key={`${guest.id}-${guest.phase}`}
                   className="greenhouse-visitor-flight" data-phase={guest.phase} data-kind={guest.kind}
+                  style={flightStyle}
                   data-paused={monti.motionPaused} data-reduced-motion={monti.reducedMotion || guest.still}>{guestArt}</g> : undefined}
               />
             </div>
