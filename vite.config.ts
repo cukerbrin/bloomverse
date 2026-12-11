@@ -11,7 +11,12 @@ function publicShell(monstera: boolean): Plugin {
     name: 'bloomverse-public-shell',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const previewAssets = monstera ? ['/monstera/hero-leaf.png', '/monstera/foliage-leaf.png', '/greenhouse/room-monti.png'] : [];
+      const previewAssets = monstera ? [
+        '/monstera/hero-leaf.png', '/monstera/foliage-leaf.png',
+        ...['monti', 'fred', 'bella', 'spike'].flatMap(character => [
+          `/greenhouse/room-${character}.png`, `/greenhouse/${character}.png`,
+        ]),
+      ] : [];
       const artVersion = createHash('sha256').update(previewAssets.map(path => createHash('sha256').update(readFileSync('public' + path)).digest('hex')).join('|')).digest('hex').slice(0, 16);
       const files = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', ...previewAssets,
         ...Object.keys(bundle).filter(name => name.startsWith('assets/')).map(name => '/' + name)];

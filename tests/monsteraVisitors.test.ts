@@ -116,7 +116,7 @@ describe('Greenhouse visitor playback', () => {
 
     act(() => result.current.invite('firefly'));
     expect(result.current.visitor).toMatchObject({ kind: 'firefly', phase: 'arriving', still: true });
-    expect(onLand).not.toHaveBeenCalled();
+    expect(onLand).toHaveBeenCalledExactlyOnceWith('firefly');
     tick(2_999);
     expect(result.current.visitor?.kind).toBe('firefly');
     tick(1);
@@ -124,13 +124,30 @@ describe('Greenhouse visitor playback', () => {
 
     act(() => result.current.invite('ladybug'));
     expect(result.current.visitor).toMatchObject({ kind: 'ladybug', phase: 'landed', still: true });
-    expect(onLand).toHaveBeenCalledTimes(1);
+    expect(onLand).toHaveBeenCalledTimes(2);
+    expect(onLand).toHaveBeenLastCalledWith('ladybug');
     rerender(false);
     expect(result.current.visitor?.still).toBe(true);
     tick(3_000);
     expect(result.current.visitor).toBeNull();
     unmount();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('acknowledges a passing firefly once but never disturbs an unavailable plant', () => {
+    const onLand = vi.fn();
+    const { result, rerender, unmount } = renderHook((canLand: boolean) => useVisitors({
+      paused: false, reducedMotion: false, canLand, onLand,
+    }), { initialProps: true, wrapper: Strict });
+    act(() => result.current.invite('firefly'));
+    tick(4_000);
+    expect(onLand).toHaveBeenCalledExactlyOnceWith('firefly');
+    tick(4_000);
+    rerender(false);
+    act(() => result.current.invite('firefly'));
+    tick(4_000);
+    expect(onLand).toHaveBeenCalledTimes(1);
+    unmount();
   });
 
   it('rechecks landing permission after visual changes during flight', () => {

@@ -24,11 +24,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Default build keeps Monstera preview disabled
         run: npm run test:e2e -- monstera-disabled.spec.ts
-      - name: Build isolated Monstera preview
+      - name: Build isolated companion preview
         run: npm run build
         env:
           VITE_MONSTERA_PREVIEW: '1'
       - name: Local browser regressions without live account fixtures
-        run: npm run test:e2e -- demo.spec.ts concepts.spec.ts greenhouse monstera.spec.ts
+        run: npm run test:e2e -- demo.spec.ts concepts.spec.ts greenhouse monstera.spec.ts companions.spec.ts
         env:
           VITE_MONSTERA_PREVIEW: '1'

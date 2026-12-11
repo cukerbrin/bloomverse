@@ -62,6 +62,20 @@
 .monstera-title > span { display: inline-flex; align-items: center; gap: 7px; color: #f4d391; font-size: .82rem; font-weight: 900; }
 .monstera-title h1 { color: #fff2cb; font-size: clamp(2.12rem, 5vw, 4.14rem); line-height: .95; text-wrap: balance; }
 .monstera-title p { max-width: 50ch; color: #edeed6; font-size: clamp(.92rem, 2vw, 1.05rem); line-height: 1.35; }
+.companion-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 620px; margin-bottom: 24px; }
+.companion-picker button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 62px; padding: 4px 10px; border: 1px solid #8c9d68; border-radius: 18px; background: #244b38; color: #fff1c9; font-weight: 900; box-shadow: 0 3px #0b241b; }
+.companion-picker button[aria-pressed='true'] { background: linear-gradient(#fff0bc,#e9c87c); color: #24412d; border-color: #ffe5a3; }
+.companion-picker img { width: 46px; height: 48px; object-fit: contain; }
+.companion-personality { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 20px; }
+.companion-personality label { color: #f3d594; font-size: .86rem; }
+.companion-personality select { min-height: 44px; max-width: 100%; border: 1px solid #a6b47e; border-radius: 12px; padding: 7px 34px 7px 12px; color: #fff4da; background: #244536; font: inherit; font-size: .86rem; }
+.companion-personality small { color: #d2dcbf; font-size: .8rem; }
+.companion-dialogue-library { margin-bottom: 20px; }
+.companion-dialogue-library ol { max-height: 320px; overflow-y: auto; padding: 4px 16px 16px 34px; color: #eee6cd; font-size: .9rem; line-height: 1.5; }
+.companion-dialogue-library li + li { margin-top: 8px; }
+.monstera-scene[data-character='fred'] { --companion-room: url('/greenhouse/room-fred.png'); }
+.monstera-scene[data-character='bella'] { --companion-room: url('/greenhouse/room-bella.png'); }
+.monstera-scene[data-character='spike'] { --companion-room: url('/greenhouse/room-spike.png'); }
 .monstera-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 19rem); align-items: start; gap: clamp(14px, 2.3vw, 24px); }
 
 .monstera-scene {
@@ -82,7 +96,7 @@
   content: '';
   transition: filter 2.4s ease;
   background: linear-gradient(180deg, #10271a80, transparent 30%, transparent 72%, #47321766),
-    url('/greenhouse/room-monti.png') center 55% / cover no-repeat;
+    var(--companion-room, url('/greenhouse/room-monti.png')) center 55% / cover no-repeat;
 }
 .monstera-scene[data-emotion='sleeping']::before { filter: saturate(.78) brightness(.73); }
 .monstera-scene[data-visitor='firefly']::before { filter: saturate(.82) brightness(.7); }
@@ -180,6 +194,10 @@
 .monstera-visitors-controls p { color: #dddcc0; font-size: .8rem; line-height: 1.4; margin-bottom: 10px; }
 
 @media (max-width: 760px) {
+  .companion-picker { gap: 6px; margin-bottom: 20px; }
+  .companion-picker button { flex-direction: column; gap: 0; padding: 4px; font-size: .8rem; border-radius: 14px; }
+  .companion-picker img { width: 44px; height: 44px; }
+  .companion-personality small { flex-basis: 100%; }
   .monstera-layout { grid-template-columns: minmax(0, 1fr); }
   .monstera-scene { min-height: clamp(330px, 97vw, 515px); border-radius: 19px; }
   .monstera-character { inset: 18% 2% 5%; }

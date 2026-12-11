@@ -5,6 +5,7 @@ test('flag-off route does not fetch prototype code or art', async ({ page }) => 
   page.on('request', request => requested.push(new URL(request.url()).pathname));
   await page.goto('/labs/monstera');
   await expect(page.getByRole('heading', { name: 'Лаборатория монстеры недоступна' })).toBeVisible();
-  expect(requested.some(path => /MonsteraPreview|\/monstera\/|room-monti/.test(path))).toBe(false);
+  expect(requested.some(path => /MonsteraPreview|\/monstera\/|\/greenhouse\/(?:room-)?(?:monti|fred|bella|spike)\.png/.test(path))).toBe(false);
   await expect(page.locator('.monstera-rig')).toHaveCount(0);
+  await expect(page.getByTestId('character-rig')).toHaveCount(0);
 });

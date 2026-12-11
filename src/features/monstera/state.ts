@@ -1,11 +1,14 @@
-import { chooseLine, type DialogueLine } from './dialogue';
-import type { Emotion, Gaze, Interaction } from './types';
+import type { DialogueLine } from './dialogue';
+import { personalities, selectPersonalityLine } from './personalities';
+import type { CharacterId, Emotion, Gaze, Interaction, PersonalityId } from './types';
+import type { VisitorKind } from './visitors';
 
 type ReactionRequest = {
   event: Interaction;
   entropy: number;
   speak: boolean;
   leafId?: string;
+  visitorKind?: VisitorKind;
 };
 
 type ReactionPhase = {
@@ -17,6 +20,7 @@ type ReactionPhase = {
   until: number;
   stage: 'pose' | 'speech' | 'settle';
   line: DialogueLine | null;
+  keepIdleDeadline?: boolean;
 };
 
 type Phase = { kind: 'idle' } | { kind: 'sleeping' } | {
@@ -26,11 +30,14 @@ type Phase = { kind: 'idle' } | { kind: 'sleeping' } | {
 } | ReactionPhase;
 
 export type MonsteraState = {
+  character: CharacterId;
+  personality: PersonalityId;
   phase: Phase;
   gaze: Gaze;
   blinkUntil: number | null;
   nextBlinkAt: number;
   nextGazeAt: number;
+  nextIdleLineAt: number;
   nextSpeechAt: number;
   recentLines: readonly string[];
   lastInteraction: Partial<Record<Interaction, number>>;
@@ -42,11 +49,12 @@ export type MonsteraState = {
 
 export type MonsteraAction =
   | ({ type: 'react'; now: number; replace?: boolean } & ReactionRequest)
-  | { type: 'advance'; now: number; entropy: number; idleMotion: boolean }
+  | { type: 'advance'; now: number; entropy: number; idleMotion: boolean; idleSpeech?: boolean }
   | { type: 'gaze'; gaze: Gaze; now: number }
   | { type: 'preview'; emotion: Emotion; now: number; entropy: number; speak: boolean }
   | { type: 'sleep'; now: number }
   | { type: 'discard'; now: number; entropy: number }
+  | { type: 'defer-idle'; now: number; entropy: number }
   | { type: 'silence'; now: number };
 
 const patterns: Record<Interaction, { emotion: Emotion; priority: number; cooldown: number; poseTime: number }> = {
@@ -78,32 +86,30 @@ const quietPoseTime: Partial<Record<Emotion, number>> = {
 
 const centered: Gaze = { x: 0, y: 0 };
 const wakeTime = 820;
-const touchWindow = 1_450;
-const touchThreshold = 4;
-const boundaryRest = 1_700;
-const boundaryCooldown = 10_000;
 
-export const initialMonsteraState: MonsteraState = {
-  phase: { kind: 'idle' },
-  gaze: centered,
-  blinkUntil: null,
-  nextBlinkAt: 2_700,
-  nextGazeAt: 4_600,
-  nextSpeechAt: 0,
-  recentLines: [],
-  lastInteraction: {},
-  recentTouches: [],
-  lastBoundaryAt: null,
-  reactionSequence: 0,
-  accessory: false,
-};
-
-function blinkInterval(entropy: number) {
-  return 2_300 + Math.round(3_500 * entropy);
+export function createMonsteraState(character: CharacterId = 'monti', personality: PersonalityId = 'native'): MonsteraState {
+  const pace = personalities[character].idle;
+  return {
+    character, personality, phase: { kind: 'idle' }, gaze: centered, blinkUntil: null,
+    nextBlinkAt: pace.blinkMin + 400, nextGazeAt: pace.gazeMin + 1_100, nextIdleLineAt: 57_000, nextSpeechAt: 0,
+    recentLines: [], lastInteraction: {}, recentTouches: [], lastBoundaryAt: null, reactionSequence: 0, accessory: false,
+  };
 }
 
-function gazeInterval(entropy: number) {
-  return 3_500 + Math.round(3_900 * entropy);
+export const initialMonsteraState = createMonsteraState();
+
+function blinkInterval(character: CharacterId, entropy: number) {
+  const { blinkMin, blinkRange } = personalities[character].idle;
+  return blinkMin + Math.round(blinkRange * entropy);
+}
+
+function gazeInterval(character: CharacterId, entropy: number) {
+  const { gazeMin, gazeRange } = personalities[character].idle;
+  return gazeMin + Math.round(gazeRange * entropy);
+}
+
+function idleSpeechInterval(entropy: number) {
+  return 45_000 + Math.round(45_000 * entropy);
 }
 
 function idle(state: MonsteraState, now: number, entropy: number): MonsteraState {
@@ -112,34 +118,43 @@ function idle(state: MonsteraState, now: number, entropy: number): MonsteraState
     phase: { kind: 'idle' },
     gaze: centered,
     blinkUntil: null,
-    nextBlinkAt: now + blinkInterval(entropy),
-    nextGazeAt: now + gazeInterval(1 - entropy),
+    nextBlinkAt: now + blinkInterval(state.character, entropy),
+    nextGazeAt: now + gazeInterval(state.character, 1 - entropy),
+    nextIdleLineAt: now + idleSpeechInterval(entropy),
   };
 }
 
 function touchResponse(state: MonsteraState, now: number, elapsed: number, entropy: number): { state: MonsteraState; emotion: Emotion | null } {
+  const { cooldown, burstWindow, burstThreshold, boundaryRest, boundaryCooldown, affection, delight, reluctance } = personalities[state.character].touch;
   const sinceBoundary = state.lastBoundaryAt === null ? Infinity : now - state.lastBoundaryAt;
   if (sinceBoundary < boundaryRest) return { state, emotion: null };
 
-  const recentTouches = [...state.recentTouches.filter((at) => now - at <= touchWindow), now].slice(-touchThreshold);
+  const recentTouches = [...state.recentTouches.filter((at) => now - at <= burstWindow), now].slice(-burstThreshold);
   const next = { ...state, recentTouches };
   const canSetBoundary = sinceBoundary >= boundaryCooldown;
-  const rapid = canSetBoundary && recentTouches.length === touchThreshold && elapsed >= 260;
-  if (!rapid && elapsed < patterns.touch.cooldown) return { state: next, emotion: null };
-  if (rapid || (canSetBoundary && entropy > .95)) {
+  const rapid = canSetBoundary && recentTouches.length === burstThreshold && elapsed >= 260;
+  if (!rapid && elapsed < cooldown) return { state: next, emotion: null };
+  if (rapid || (canSetBoundary && entropy > reluctance)) {
     return { state: { ...next, recentTouches: [], lastBoundaryAt: now }, emotion: 'annoyed' };
   }
-  if (entropy > .78) return { state: next, emotion: 'laughing' };
-  return { state: next, emotion: entropy > .48 ? 'joy' : 'touch' };
+  if (entropy > delight) return { state: next, emotion: 'laughing' };
+  return { state: next, emotion: entropy > affection ? 'joy' : 'touch' };
 }
 
-function visitorEmotion(entropy: number): Emotion {
+const cheerfulVisitor: Record<VisitorKind, Emotion> = {
+  butterfly: 'touch', ladybug: 'laughing', dragonfly: 'surprised', firefly: 'joy',
+};
+
+function visitorEmotion(state: MonsteraState, entropy: number, kind?: VisitorKind): Emotion {
+  if (kind) {
+    return state.personality === 'cheerful' ? cheerfulVisitor[kind] : personalities[state.character].visitor[kind];
+  }
   if (entropy < .4) return 'thinking';
   return entropy < .72 ? 'surprised' : 'touch';
 }
 
 function reactNow(state: MonsteraState, request: ReactionRequest, now: number): MonsteraState {
-  const { event, entropy, speak, leafId } = request;
+  const { event, entropy, speak, leafId, visitorKind } = request;
   const { priority, cooldown, poseTime, emotion } = patterns[event];
   const last = state.lastInteraction[event];
   if (state.phase.kind === 'reaction' && state.phase.priority > priority) return state;
@@ -148,9 +163,13 @@ function reactNow(state: MonsteraState, request: ReactionRequest, now: number): 
   const touch = event === 'touch' ? touchResponse(state, now, elapsed, entropy) : null;
   if (touch ? touch.emotion === null : elapsed < cooldown) return touch?.state ?? state;
 
-  const expression = touch?.emotion ?? (event === 'visitor' ? visitorEmotion(entropy) : emotion);
+  const gesture = touch?.emotion ?? (event === 'visitor' ? visitorEmotion(state, entropy, visitorKind) : emotion);
   const speaks = speak && now >= state.nextSpeechAt && (event !== 'visitor' || entropy < .22);
-  const line = speaks ? chooseLine(event, state.recentLines, entropy, touch?.emotion ?? undefined) : null;
+  const line = speaks ? selectPersonalityLine({
+    character: state.character, personality: state.personality, context: event,
+    recent: state.recentLines, entropy, emotion: touch?.emotion ?? undefined, visitorKind,
+  }) : null;
+  const expression = line?.emotion ?? gesture;
   const duration = line ? (expression === 'annoyed' ? 280 : poseTime) : Math.max(poseTime, quietPoseTime[expression] ?? 850);
   return {
     ...(touch?.state ?? state),
@@ -164,6 +183,7 @@ function reactNow(state: MonsteraState, request: ReactionRequest, now: number): 
       leafId: event === 'touch' ? leafId ?? 'hero' : null,
       stage: line ? 'pose' : 'settle',
       line,
+      keepIdleDeadline: event === 'visitor' && line === null,
       startedAt: now,
       until: now + duration,
     },
@@ -171,11 +191,11 @@ function reactNow(state: MonsteraState, request: ReactionRequest, now: number): 
 }
 
 function react(state: MonsteraState, action: Extract<MonsteraAction, { type: 'react' }>): MonsteraState {
-  const { event, now, replace, entropy, speak, leafId } = action;
+  const { event, now, replace, entropy, speak, leafId, visitorKind } = action;
   if (event === 'visitor' && state.phase.kind !== 'idle') return state;
   if (event === 'accessory') state = { ...state, accessory: !state.accessory };
   const passive = event === 'greeting' || event === 'return';
-  const pending: ReactionRequest = { event, entropy, speak, leafId };
+  const pending: ReactionRequest = { event, entropy, speak, leafId, visitorKind };
   if (state.phase.kind === 'sleeping') {
     return passive ? state : { ...state, phase: { kind: 'waking', until: now + wakeTime, pending } };
   }
@@ -198,7 +218,7 @@ function speechTime(line: DialogueLine) {
   return Math.min(4_450, Math.max(1_900, 850 + Math.max(line.en.length, line.ru.length) * 37));
 }
 
-function advance(state: MonsteraState, { now, entropy, idleMotion }: Extract<MonsteraAction, { type: 'advance' }>): MonsteraState {
+function advance(state: MonsteraState, { now, entropy, idleMotion, idleSpeech }: Extract<MonsteraAction, { type: 'advance' }>): MonsteraState {
   const { phase } = state;
   if (phase.kind === 'sleeping') return state;
   if (phase.kind === 'waking') {
@@ -220,29 +240,54 @@ function advance(state: MonsteraState, { now, entropy, idleMotion }: Extract<Mon
     if (phase.stage === 'speech') {
       return { ...state, phase: { ...phase, stage: 'settle', until: now + (phase.emotion === 'annoyed' ? 220 : 520) } };
     }
-    return idle(state, now, entropy);
+    const settled = idle(state, now, entropy);
+    if (!phase.keepIdleDeadline) return settled;
+    const nextIdleLineAt = state.nextIdleLineAt > now ? state.nextIdleLineAt : now + 2_800 + Math.round(1_600 * entropy);
+    return { ...settled, nextIdleLineAt };
+  }
+  if (idleSpeech && state.personality === 'cheerful' && now >= state.nextIdleLineAt) {
+    return sayIdleLine(state, now, entropy);
   }
   if (!idleMotion) return state;
 
   let updated = state;
   if (state.blinkUntil !== null && now >= state.blinkUntil) {
-    updated = { ...updated, blinkUntil: null, nextBlinkAt: now + blinkInterval(entropy) };
+    updated = { ...updated, blinkUntil: null, nextBlinkAt: now + blinkInterval(state.character, entropy) };
   } else if (state.blinkUntil === null && now >= state.nextBlinkAt) {
     updated = { ...updated, blinkUntil: now + 125 };
   }
   if (now >= state.nextGazeAt) {
-    const choices = gazeChoices.filter((gaze) => gaze !== state.gaze);
+    const scale = personalities[state.character].idle.gazeScale;
+    const choices = gazeChoices.map(({ x, y }) => ({ x: x * scale, y: y * scale }))
+      .filter(({ x, y }) => x !== state.gaze.x || y !== state.gaze.y);
     const selection = choices[Math.min(choices.length - 1, Math.floor(entropy * choices.length))];
-    return { ...updated, gaze: selection, nextGazeAt: now + gazeInterval(entropy) };
+    return { ...updated, gaze: selection, nextGazeAt: now + gazeInterval(state.character, entropy) };
   }
   return updated;
+}
+
+function sayIdleLine(state: MonsteraState, now: number, entropy: number): MonsteraState {
+  const nextIdleLineAt = now + idleSpeechInterval(entropy);
+  if (now - state.nextIdleLineAt > 1_000 || now < state.nextSpeechAt) return { ...state, nextIdleLineAt };
+  const line = selectPersonalityLine({ character: state.character, personality: state.personality, context: 'idle', recent: state.recentLines, entropy });
+  if (!line) return { ...state, nextIdleLineAt };
+  return {
+    ...state, nextIdleLineAt, blinkUntil: null, nextSpeechAt: now + 2_450,
+    recentLines: [...state.recentLines, line.id].slice(-16),
+    phase: {
+      kind: 'reaction', priority: 0, emotion: line.emotion ?? 'talking', leafId: null,
+      startedAt: now, until: now + speechTime(line), stage: 'speech', line,
+    },
+  };
 }
 
 function preview(state: MonsteraState, { emotion, now, entropy, speak }: Extract<MonsteraAction, { type: 'preview' }>): MonsteraState {
   if (emotion === 'idle') return idle(state, now, entropy);
   if (emotion === 'sleeping') return { ...state, phase: { kind: 'sleeping' }, blinkUntil: null, gaze: centered };
   if (emotion === 'waking') return { ...state, phase: { kind: 'waking', until: now + wakeTime, pending: null }, blinkUntil: null, gaze: centered };
-  const line = emotion === 'talking' && speak ? chooseLine('greeting', state.recentLines, entropy) : null;
+  const line = emotion === 'talking' && speak ? selectPersonalityLine({
+    character: state.character, personality: state.personality, context: 'greeting', recent: state.recentLines, entropy,
+  }) : null;
   return {
     ...state,
     blinkUntil: null,
@@ -280,6 +325,8 @@ export function monsteraReducer(state: MonsteraState, action: MonsteraAction): M
         : { ...state, phase: { kind: 'sleeping' }, blinkUntil: null, gaze: centered };
     case 'discard':
       return state.phase.kind === 'sleeping' ? state : idle(state, action.now, action.entropy);
+    case 'defer-idle':
+      return state.personality === 'cheerful' ? { ...state, nextIdleLineAt: action.now + idleSpeechInterval(action.entropy) } : state;
     case 'silence': {
       const { phase } = state;
       if (phase.kind === 'waking' && phase.pending) {
@@ -294,11 +341,14 @@ export function monsteraReducer(state: MonsteraState, action: MonsteraAction): M
   }
 }
 
-export function scheduledTime(state: MonsteraState, idleMotion: boolean): number | null {
+export function scheduledTime(state: MonsteraState, idleMotion: boolean, idleSpeech = false): number | null {
   const { phase } = state;
   if (phase.kind === 'reaction' || phase.kind === 'waking') return phase.until;
-  if (phase.kind === 'sleeping' || !idleMotion) return null;
-  return Math.min(state.blinkUntil ?? state.nextBlinkAt, state.nextGazeAt);
+  if (phase.kind === 'sleeping') return null;
+  const nextMotion = idleMotion ? Math.min(state.blinkUntil ?? state.nextBlinkAt, state.nextGazeAt) : Infinity;
+  const nextLine = idleSpeech && state.personality === 'cheerful' ? state.nextIdleLineAt : Infinity;
+  const next = Math.min(nextMotion, nextLine);
+  return Number.isFinite(next) ? next : null;
 }
 
 type PlaybackClock = { elapsed: number; since: number | null };

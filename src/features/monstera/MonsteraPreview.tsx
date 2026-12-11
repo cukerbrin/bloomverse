@@ -2,13 +2,16 @@ import {
   ArrowLeft, Camera, ChevronDown, Eye, EyeOff, Hand, Leaf, Moon, Pause, Play, Sparkles, Sprout, Sun,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/cyrillic-700.css';
 import '@fontsource/nunito/latin-900.css';
 import '@fontsource/nunito/cyrillic-900.css';
 import { MonsteraRig } from './MonsteraRig';
-import type { Locale } from './types';
-import { useMonstera } from './useMonstera';
+import { CompanionRig } from './CompanionRig';
+import { cheerfulDialogue } from './cheerfulDialogue';
+import type { CharacterId, Locale, PersonalityId } from './types';
+import { useMonstera, type MonsteraControls } from './useMonstera';
 import { useVisitors } from './useVisitors';
 import { VisitorArt } from './VisitorArt';
 import type { VisitorKind } from './visitors';
@@ -85,14 +88,75 @@ const copy = {
 const moods = ['joy', 'laughing', 'sad', 'annoyed', 'surprised', 'thinking', 'dancing'] as const;
 const visitorKinds: VisitorKind[] = ['butterfly', 'ladybug', 'dragonfly', 'firefly'];
 
+const cast = {
+  monti: { ru: 'Монти', en: 'Monti', title: ['Монстера Монти', 'Monti the Monstera'], touch: 'Монти', nature: ['Любопытный путешественник', 'Curious explorer'], intro: ['Погладьте Монти. У этой монстеры есть характер.', 'Give Monti a gentle pet. This plant has a personality.'] },
+  fred: { ru: 'Фред', en: 'Fred', title: ['Фикус Фред', 'Fred the Ficus'], touch: 'Фреда', nature: ['Спокойный философ', 'Thoughtful philosopher'], intro: ['Неторопливые объятия и маленькие открытия у окна.', 'Unhurried cuddles and little discoveries by the window.'] },
+  bella: { ru: 'Белла', en: 'Bella', title: ['Орхидея Белла', 'Bella the Orchid'], touch: 'Беллу', nature: ['Артистичная звезда', 'Expressive star'], intro: ['Лепестки нараспашку. Каждая встреча — маленькая премьера.', 'Petals wide open. Every meeting is a little premiere.'] },
+  spike: { ru: 'Спайк', en: 'Spike', title: ['Кактус Спайк', 'Spike the Cactus'], touch: 'Спайка', nature: ['Независимый бунтарь', 'Independent rebel'], intro: ['Колючий снаружи. Тёплый к тем, кто не торопит.', 'Prickly outside. Warm with those who take their time.'] },
+} as const;
+const castIds: CharacterId[] = ['monti', 'fred', 'bella', 'spike'];
+
 export default function MonsteraPreview({ locale, onLocaleChange }: {
   locale: Locale; onLocaleChange: (locale: Locale) => void;
 }) {
+  const [character, setCharacter] = useState<CharacterId>('monti');
+  const [voices, setVoices] = useState<Record<CharacterId, PersonalityId>>({ monti: 'native', fred: 'native', bella: 'native', spike: 'native' });
+  const [muted, setMuted] = useState(false);
+  const [lessMotion, setLessMotion] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const controls: MonsteraControls = { muted, lessMotion, userPaused, onMutedChange: setMuted, onLessMotionChange: setLessMotion, onPausedChange: setUserPaused };
   const words = copy[locale];
-  const monti = useMonstera(locale);
+  const profile = cast[character];
+  const langIndex = locale === 'ru' ? 0 : 1;
+  return <div className="monstera-preview" lang={locale} data-character={character}>
+    <header className="monstera-top"><div className="monstera-top-inner">
+      <Link to="/greenhouse" className="monstera-back"><ArrowLeft size={17} aria-hidden="true" />{words.garden}</Link>
+      <span className="monstera-wordmark">BLOOMVERSE</span>
+      <div className="monstera-language" role="group" aria-label={words.language}>
+        <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => onLocaleChange('ru')}>RU</button>
+        <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => onLocaleChange('en')}>EN</button>
+      </div>
+    </div></header>
+    <main id="main-content" className="monstera-main" tabIndex={-1}>
+      <div className="companion-picker" role="group" aria-label={locale === 'ru' ? 'Выбрать растение' : 'Choose a plant'}>
+        {castIds.map(id => <button type="button" key={id} aria-pressed={character === id} onClick={() => setCharacter(id)}>
+          <img src={`/greenhouse/${id}.png`} alt="" /><span>{cast[id][locale]}</span>
+        </button>)}
+      </div>
+      <div className="monstera-title">
+        <span><Sprout size={16} aria-hidden="true" />{words.lab} · {voices[character] === 'cheerful' ? (locale === 'ru' ? 'Весельчак' : 'Jokester') : profile.nature[langIndex]}</span>
+        <h1>{profile.title[langIndex]}</h1><p>{profile.intro[langIndex]}</p>
+      </div>
+      <div className="companion-personality">
+        <label htmlFor="companion-personality">{locale === 'ru' ? 'Характер' : 'Personality'}</label>
+        <select id="companion-personality" value={voices[character]} onChange={e => setVoices(previous => ({ ...previous, [character]: e.target.value as PersonalityId }))}>
+          <option value="native">{profile.nature[langIndex]}</option><option value="cheerful">{locale === 'ru' ? 'Весельчак' : 'Jokester'}</option>
+        </select>
+        <small>{voices[character] === 'cheerful'
+          ? (locale === 'ru' ? '50 фраз · добрый юмор и редкие шутки в спокойные моменты' : '50 lines · kind humor and occasional quiet-time jokes')
+          : (locale === 'ru' ? 'Собственные привычки, жесты и реплики' : 'Distinct habits, gestures and dialogue')}</small>
+      </div>
+      {voices[character] === 'cheerful' && <details className="monstera-disclosure companion-dialogue-library">
+        <summary>{locale === 'ru' ? 'Посмотреть все 50 фраз' : 'Read all 50 lines'}<ChevronDown size={18} aria-hidden="true" /></summary>
+        <ol>{cheerfulDialogue.map(line => <li key={line.id}>{line[locale]}</li>)}</ol>
+      </details>}
+      <CompanionScene key={`${character}:${voices[character]}`} locale={locale} character={character} personality={voices[character]} controls={controls} />
+    </main>
+  </div>;
+}
+
+function CompanionScene({ locale, character, personality, controls }: { locale: Locale; character: CharacterId; personality: PersonalityId; controls: MonsteraControls }) {
+  const profile = cast[character];
+  const words = { ...copy[locale],
+    scene: locale === 'ru' ? `${profile.ru} в оранжерее` : `${profile.en} in the greenhouse`,
+    actionTitle: locale === 'ru' ? `В гостях у ${character === 'monti' ? 'Монти' : character === 'fred' ? 'Фреда' : character === 'bella' ? 'Беллы' : 'Спайка'}` : `Spend time with ${profile.en}`,
+    touch: locale === 'ru' ? `Погладить ${profile.touch}` : `Pet ${profile.en}`,
+  };
+  const monti = useMonstera(locale, character, personality, controls);
+  const Rig = character === 'monti' ? MonsteraRig : CompanionRig;
   const sleeping = monti.emotion === 'sleeping';
   const guests = useVisitors({ paused: monti.motionPaused, reducedMotion: monti.reducedMotion,
-    canLand: monti.canWelcomeVisitor, onLand: () => monti.react('visitor') });
+    canLand: monti.canWelcomeVisitor, onLand: (kind) => monti.react('visitor', undefined, kind) });
   const guest = guests.visitor;
   const guestArt = guest && <g data-testid="greenhouse-visitor" data-kind={guest.kind} data-phase={guest.phase}
     data-paused={monti.motionPaused} data-reduced-motion={monti.reducedMotion || guest.still} aria-hidden="true">
@@ -100,32 +164,14 @@ export default function MonsteraPreview({ locale, onLocaleChange }: {
   </g>;
 
   return (
-    <div className="monstera-preview" lang={locale}>
-      <header className="monstera-top">
-        <div className="monstera-top-inner">
-          <Link to="/greenhouse" className="monstera-back"><ArrowLeft size={17} aria-hidden="true" />{words.garden}</Link>
-          <span className="monstera-wordmark">BLOOMVERSE</span>
-          <div className="monstera-language" role="group" aria-label={words.language}>
-            <button type="button" lang="ru" aria-label="Русский" aria-pressed={locale === 'ru'} onClick={() => onLocaleChange('ru')}>RU</button>
-            <button type="button" lang="en" aria-label="English" aria-pressed={locale === 'en'} onClick={() => onLocaleChange('en')}>EN</button>
-          </div>
-        </div>
-      </header>
-
-      <main id="main-content" className="monstera-main" tabIndex={-1}>
-        <div className="monstera-title">
-          <span><Sprout size={16} aria-hidden="true" />{words.lab}</span>
-          <h1>{words.title}</h1>
-          <p>{words.intro}</p>
-        </div>
-
-        <div className="monstera-layout">
-          <section className="monstera-scene" aria-label={words.scene} data-emotion={monti.emotion} data-visitor={guest?.kind} data-reduced-motion={monti.reducedMotion}>
+        <div className="monstera-layout" data-personality={personality}>
+          <section className="monstera-scene" aria-label={words.scene} data-character={character} data-emotion={monti.emotion} data-visitor={guest?.kind} data-reduced-motion={monti.reducedMotion}>
             <div className="monstera-dialogue" role="status" aria-live="polite" aria-atomic="true">
               {!monti.muted && monti.speech && <p key={monti.speechId}>{monti.speech}</p>}
             </div>
             <div className="monstera-character">
-              <MonsteraRig
+              <Rig
+                character={character === 'monti' ? 'fred' : character}
                 emotion={monti.emotion}
                 talking={monti.talking}
                 blinking={monti.blinking}
@@ -200,7 +246,5 @@ export default function MonsteraPreview({ locale, onLocaleChange }: {
             </details>
           </aside>
         </div>
-      </main>
-    </div>
   );
 }

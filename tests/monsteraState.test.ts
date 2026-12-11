@@ -2,14 +2,16 @@ import { act, renderHook } from '@testing-library/react';
 import { createElement, StrictMode, type PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseLine, dialogue } from '../src/features/monstera/dialogue';
+import { nativeDialogues, selectPersonalityLine } from '../src/features/monstera/personalities';
 import {
-  initialMonsteraState, monsteraReducer, playbackTime, scheduledTime, setPlaybackRunning,
+  createMonsteraState, initialMonsteraState, monsteraReducer, playbackTime, scheduledTime, setPlaybackRunning,
   stoppedClock, type MonsteraState,
 } from '../src/features/monstera/state';
-import type { Interaction } from '../src/features/monstera/types';
+import type { CharacterId, Interaction } from '../src/features/monstera/types';
+import type { VisitorKind } from '../src/features/monstera/visitors';
 import { useMonstera } from '../src/features/monstera/useMonstera';
 
-function react(state: MonsteraState, event: Interaction, now = 0, options: { leafId?: string; replace?: boolean; entropy?: number; speak?: boolean } = {}) {
+function react(state: MonsteraState, event: Interaction, now = 0, options: { leafId?: string; replace?: boolean; entropy?: number; speak?: boolean; visitorKind?: VisitorKind } = {}) {
   return monsteraReducer(state, { type: 'react', event, now, entropy: .5, speak: true, ...options });
 }
 
@@ -187,6 +189,115 @@ describe('scripted localization', () => {
   });
 });
 
+describe('expanded companions and selectable personality', () => {
+  const cast = ['fred', 'bella', 'spike'] as const;
+
+  it('uses independent touch expressions and timing for the native cast', () => {
+    const [fred, bella, spike] = cast.map((character) => createMonsteraState(character));
+    const starts = [fred, bella, spike].map((state) => react(state, 'touch', 0, { entropy: .65 }));
+    expect(starts.map((state) => state.phase)).toMatchObject([
+      { emotion: 'touch', line: { id: 'fred-touch-touch-2' } },
+      { emotion: 'laughing', line: { id: 'bella-touch-laughing-2' } },
+      { emotion: 'joy', line: { id: 'spike-touch-joy-2' } },
+    ]);
+    expect(react(starts[0], 'touch', 620).reactionSequence).toBe(1);
+    expect(react(starts[1], 'touch', 620).reactionSequence).toBe(2);
+    expect(react(starts[2], 'touch', 620).reactionSequence).toBe(1);
+    expect(new Set([fred.nextBlinkAt, bella.nextBlinkAt, spike.nextBlinkAt]).size).toBe(3);
+  });
+
+  it('provides 50 or more unique bilingual pairs per native companion across all contexts', () => {
+    const allEnglish: string[] = [];
+    const allRussian: string[] = [];
+    for (const character of cast) {
+      const { touch, visitor, ...ordinary } = nativeDialogues[character];
+      const entries = [...Object.values(ordinary).flat(), ...Object.values(touch).flat(), ...Object.values(visitor).flat()];
+      expect(Object.keys(ordinary)).toHaveLength(6);
+      expect(Object.keys(touch)).toHaveLength(4);
+      expect(Object.keys(visitor)).toHaveLength(5);
+      expect(entries.length).toBeGreaterThanOrEqual(50);
+      expect(entries.every(([en, ru]) => /[a-z]/i.test(en) && /[а-яё]/i.test(ru))).toBe(true);
+      allEnglish.push(...entries.map(([en]) => en));
+      allRussian.push(...entries.map(([, ru]) => ru));
+    }
+    expect(new Set(allEnglish).size).toBe(allEnglish.length);
+    expect(new Set(allRussian).size).toBe(allRussian.length);
+  });
+
+  it('changes both the pose and line with a character and visitor kind while preserving care priority and sleep', () => {
+    const visit = (character: CharacterId, visitorKind: VisitorKind) => react(
+      createMonsteraState(character), 'visitor', 0, { visitorKind, entropy: .12 },
+    );
+    const fred = visit('fred', 'butterfly');
+    const bella = visit('bella', 'butterfly');
+    const spike = visit('spike', 'dragonfly');
+    expect(fred.phase).toMatchObject({ emotion: 'thinking', line: { id: 'fred-visitor-butterfly-1' } });
+    expect(bella.phase).toMatchObject({ emotion: 'joy', line: { id: 'bella-visitor-butterfly-1' } });
+    expect(spike.phase).toMatchObject({ emotion: 'annoyed', line: { id: 'spike-visitor-dragonfly-1' } });
+    expect(visit('spike', 'ladybug').phase).toMatchObject({ emotion: 'joy', line: { id: 'spike-visitor-ladybug-1' } });
+    const caredFor = react(bella, 'care', 200);
+    expect(react(caredFor, 'visitor', 3_200, { visitorKind: 'firefly' })).toBe(caredFor);
+    const asleep = monsteraReducer(spike, { type: 'sleep', now: 400 });
+    expect(react(asleep, 'visitor', 4_000, { visitorKind: 'ladybug' })).toBe(asleep);
+  });
+
+  it('selects a cheerful voice independently of the companion and keeps the touch and visitor context', () => {
+    const cheerful = createMonsteraState('spike', 'cheerful');
+    const native = createMonsteraState('spike', 'native');
+    expect(react(cheerful, 'greeting').phase).not.toEqual(react(native, 'greeting').phase);
+    const line = selectPersonalityLine({ character: 'spike', personality: 'cheerful', context: 'touch', emotion: 'annoyed', recent: [], entropy: .5 });
+    expect(line).toMatchObject({ emotion: 'annoyed' });
+    const visitor = selectPersonalityLine({ character: 'fred', personality: 'cheerful', context: 'visitor', visitorKind: 'firefly', recent: [], entropy: .5 });
+    expect(visitor).toMatchObject({ visitorKind: 'firefly' });
+  });
+
+  it('uses the cheerful visitor expression both with a matching line and with muted text', () => {
+    const cheerful = createMonsteraState('spike', 'cheerful');
+    const visitorKind = 'dragonfly';
+    const spoken = react(cheerful, 'visitor', 0, { visitorKind, entropy: .12 });
+    expect(spoken.phase).toMatchObject({ emotion: 'surprised', line: { visitorKind, emotion: 'surprised' } });
+    expect(react(cheerful, 'visitor', 0, { visitorKind, entropy: .12, speak: false }).phase).toMatchObject({
+      emotion: 'surprised', line: null,
+    });
+    expect(react(createMonsteraState('spike'), 'visitor', 0, { visitorKind, entropy: .12 }).phase).toMatchObject({
+      emotion: 'annoyed',
+    });
+  });
+
+  it('only plays a cheerful idle line on time when enabled and keeps it interruptible', () => {
+    const cheerful = createMonsteraState('bella', 'cheerful');
+    const native = createMonsteraState('bella', 'native');
+    const now = cheerful.nextIdleLineAt;
+    const tick = { type: 'advance', now, entropy: .5, idleMotion: false, idleSpeech: true } as const;
+    expect(scheduledTime(native, false, true)).toBeNull();
+    expect(scheduledTime(cheerful, false, true)).toBe(now);
+    expect(monsteraReducer(cheerful, { ...tick, idleSpeech: false })).toBe(cheerful);
+    expect(monsteraReducer(cheerful, { ...tick, now: now + 3_000 }).phase.kind).toBe('idle');
+    const speaking = monsteraReducer(cheerful, tick);
+    expect(speaking.phase).toMatchObject({ kind: 'reaction', stage: 'speech', priority: 0 });
+    expect(react(speaking, 'new-leaf', now + 220).phase).toMatchObject({ emotion: 'new-leaf' });
+    const guest = react(cheerful, 'visitor', now - 100, { visitorKind: 'firefly' });
+    expect(monsteraReducer(guest, tick)).toBe(guest);
+  });
+
+  it('preserves the upcoming cheerful line across an earlier quiet visit and briefly defers it when the visit overlaps', () => {
+    const cheerful = createMonsteraState('fred', 'cheerful');
+    const original = cheerful.nextIdleLineAt;
+    const visitorKind = 'ladybug';
+    const options = { visitorKind, entropy: .5, speak: false } as const;
+    const early = advance(react(cheerful, 'visitor', original - 2_000, options));
+    expect(early.nextIdleLineAt).toBe(original);
+
+    const lateVisit = react(cheerful, 'visitor', original - 450, options);
+    const overlap = advance(lateVisit);
+    const wait = overlap.nextIdleLineAt - (scheduledTime(lateVisit, true) ?? 0);
+    expect(wait).toBeGreaterThan(2_000);
+    expect(wait).toBeLessThan(5_000);
+    const line = monsteraReducer(overlap, { type: 'advance', now: overlap.nextIdleLineAt, entropy: .5, idleMotion: false, idleSpeech: true });
+    expect(line.phase).toMatchObject({ kind: 'reaction', stage: 'speech', priority: 0 });
+  });
+});
+
 describe('Monstera playback lifecycle', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }));
   afterEach(() => {
@@ -265,5 +376,31 @@ describe('Monstera playback lifecycle', () => {
     expect(result.current.canWelcomeVisitor).toBe(true);
     expect(result.current.speech).toBeNull();
     unmount();
+  });
+
+  it('reuses player settings on a remount without greeting or background timers while paused', () => {
+    const settings = { muted: false, lessMotion: false, userPaused: false };
+    const onMutedChange = (value: boolean) => { settings.muted = value; };
+    const onLessMotionChange = (value: boolean) => { settings.lessMotion = value; };
+    const onPausedChange = (value: boolean) => { settings.userPaused = value; };
+    const initial = renderHook(() => useMonstera('en', 'fred', 'native', {
+      ...settings, onMutedChange, onLessMotionChange, onPausedChange,
+    }), { wrapper: Strict });
+    act(() => {
+      initial.result.current.toggleMuted();
+      initial.result.current.toggleReducedMotion();
+      initial.result.current.togglePause();
+    });
+    expect(settings).toEqual({ muted: true, lessMotion: true, userPaused: true });
+    initial.unmount();
+
+    const switched = renderHook(() => useMonstera('en', 'bella', 'cheerful', settings), { wrapper: Strict });
+    expect(switched.result.current).toMatchObject({ emotion: 'idle', muted: true, reducedMotion: true, paused: true });
+    expect(vi.getTimerCount()).toBe(0);
+    tick(3_000);
+    act(() => switched.result.current.togglePause());
+    tick(3_000);
+    expect(switched.result.current).toMatchObject({ emotion: 'idle', speech: null, paused: false });
+    switched.unmount();
   });
 });

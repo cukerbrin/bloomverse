@@ -1,8 +1,9 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  initialMonsteraState, monsteraReducer, playbackTime, scheduledTime, setPlaybackRunning, stoppedClock,
+  createMonsteraState, monsteraReducer, playbackTime, scheduledTime, setPlaybackRunning, stoppedClock,
 } from './state';
-import type { Emotion, Gaze, Interaction, Locale } from './types';
+import type { CharacterId, Emotion, Gaze, Interaction, Locale, PersonalityId } from './types';
+import type { VisitorKind } from './visitors';
 
 const mediaQuery = '(prefers-reduced-motion: reduce)';
 const returnThreshold = 30_000;
@@ -32,8 +33,18 @@ type Runtime = {
   hiddenSince: number | null;
   userPaused: boolean;
   muted: boolean;
+  lessMotion: boolean;
   lastGazeAt: number;
 };
+
+export interface MonsteraControls {
+  muted?: boolean;
+  lessMotion?: boolean;
+  userPaused?: boolean;
+  onMutedChange?(value: boolean): void;
+  onLessMotionChange?(value: boolean): void;
+  onPausedChange?(value: boolean): void;
+}
 
 function isPaused(runtime: Runtime) {
   return runtime.hidden || runtime.userPaused;
@@ -47,16 +58,19 @@ function entropy() {
   return Math.random();
 }
 
-export function useMonstera(locale: Locale) {
-  const [state, dispatch] = useReducer(monsteraReducer, initialMonsteraState);
+export function useMonstera(locale: Locale, character: CharacterId = 'monti', personality: PersonalityId = 'native', controls?: MonsteraControls) {
+  const [state, dispatch] = useReducer(monsteraReducer, { character, personality }, (identity) =>
+    createMonsteraState(identity.character, identity.personality),
+  );
   const [hidden, setHidden] = useState(tabHidden);
-  const [userPaused, setUserPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const [lessMotion, setLessMotion] = useState(false);
+  const [userPaused, setUserPaused] = useState(controls?.userPaused ?? false);
+  const [muted, setMuted] = useState(controls?.muted ?? false);
+  const [lessMotion, setLessMotion] = useState(controls?.lessMotion ?? false);
   const systemReducedMotion = useSyncExternalStore(subscribeMotionPreference, systemMotionPreference, () => false);
   const reducedMotion = lessMotion || systemReducedMotion;
+  const idleSpeech = !muted && !reducedMotion;
   const runtime = useRef<Runtime>({
-    clock: stoppedClock, hidden: false, hiddenSince: null, userPaused: false, muted: false, lastGazeAt: -Infinity,
+    clock: stoppedClock, hidden: false, hiddenSince: null, userPaused, muted, lessMotion, lastGazeAt: -Infinity,
   });
 
   useEffect(() => {
@@ -84,13 +98,13 @@ export function useMonstera(locale: Locale) {
     }
 
     document.addEventListener('visibilitychange', onVisibilityChange);
-    const introduction = window.setTimeout(() => {
+    const introduction = isPaused(session) ? null : window.setTimeout(() => {
       if (!isPaused(session)) {
         dispatch({ type: 'react', event: 'greeting', now: elapsed(session), entropy: entropy(), speak: !session.muted });
       }
     }, 55);
     return () => {
-      window.clearTimeout(introduction);
+      if (introduction !== null) window.clearTimeout(introduction);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       session.clock = setPlaybackRunning(session.clock, false, performance.now());
     };
@@ -98,7 +112,7 @@ export function useMonstera(locale: Locale) {
 
   useEffect(() => {
     if (hidden || userPaused) return;
-    const deadline = scheduledTime(state, !reducedMotion);
+    const deadline = scheduledTime(state, !reducedMotion, idleSpeech);
     if (deadline === null) return;
     const dueAt = deadline;
     const session = runtime.current;
@@ -110,15 +124,15 @@ export function useMonstera(locale: Locale) {
         timeout = window.setTimeout(tick, Math.max(1, Math.ceil(dueAt - now)));
         return;
       }
-      dispatch({ type: 'advance', now, entropy: entropy(), idleMotion: !reducedMotion });
+      dispatch({ type: 'advance', now, entropy: entropy(), idleMotion: !reducedMotion, idleSpeech: idleSpeech && !session.muted });
     }
     return () => window.clearTimeout(timeout);
-  }, [state, hidden, userPaused, reducedMotion]);
+  }, [state, hidden, userPaused, reducedMotion, idleSpeech]);
 
-  function react(event: Interaction, leafId?: string) {
+  function react(event: Interaction, leafId?: string, visitorKind?: VisitorKind) {
     const session = runtime.current;
     if (isPaused(session)) return;
-    dispatch({ type: 'react', event, leafId, now: elapsed(session), entropy: entropy(), speak: !session.muted });
+    dispatch({ type: 'react', event, leafId, visitorKind, now: elapsed(session), entropy: entropy(), speak: !session.muted });
   }
 
   function showEmotion(emotion: Emotion) {
@@ -146,17 +160,27 @@ export function useMonstera(locale: Locale) {
     session.userPaused = !session.userPaused;
     session.clock = setPlaybackRunning(session.clock, !isPaused(session), performance.now());
     setUserPaused(session.userPaused);
+    controls?.onPausedChange?.(session.userPaused);
   }
 
   function toggleMuted() {
     const session = runtime.current;
     session.muted = !session.muted;
-    if (session.muted) dispatch({ type: 'silence', now: elapsed(session) });
+    const now = elapsed(session);
+    if (session.muted) dispatch({ type: 'silence', now });
+    dispatch({ type: 'defer-idle', now, entropy: entropy() });
     setMuted(session.muted);
+    controls?.onMutedChange?.(session.muted);
   }
 
   function toggleReducedMotion() {
-    if (!systemReducedMotion) setLessMotion((value) => !value);
+    if (!systemReducedMotion) {
+      const session = runtime.current;
+      session.lessMotion = !session.lessMotion;
+      dispatch({ type: 'defer-idle', now: elapsed(session), entropy: entropy() });
+      setLessMotion(session.lessMotion);
+      controls?.onLessMotionChange?.(session.lessMotion);
+    }
   }
 
   const { phase } = state;

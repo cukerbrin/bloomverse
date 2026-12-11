@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef } from 'react';
 import { playbackTime, setPlaybackRunning, stoppedClock } from './state';
 import { createVisitorSchedule, nextVisitorDeadline, visitorReducer, type VisitorKind } from './visitors';
 
-type VisitorOptions = { paused: boolean; reducedMotion: boolean; canLand: boolean; onLand: () => void };
+type VisitorOptions = { paused: boolean; reducedMotion: boolean; canLand: boolean; onLand: (kind: VisitorKind) => void };
 
 export function useVisitors({ paused, reducedMotion, canLand, onLand }: VisitorOptions) {
   const [schedule, dispatch] = useReducer(visitorReducer, undefined, () => createVisitorSchedule(Math.random()));
@@ -35,9 +35,11 @@ export function useVisitors({ paused, reducedMotion, canLand, onLand }: VisitorO
   }, [deadline, paused, canLand, reducedMotion]);
 
   useEffect(() => {
-    if (visitor?.phase !== 'landed' || visitor.id === lastLanding.current) return;
+    // Fireflies pass overhead; acknowledge them at the turn of their flight.
+    const encounter = visitor?.phase === 'landed' || (visitor?.kind === 'firefly' && (visitor.phase === 'departing' || visitor.still));
+    if (!visitor || !encounter || visitor.id === lastLanding.current) return;
     lastLanding.current = visitor.id;
-    if (!paused && canLand) onLand();
+    if (!paused && canLand) onLand(visitor.kind);
   }, [visitor, paused, canLand, onLand]);
 
   function invite(kind?: VisitorKind) {
