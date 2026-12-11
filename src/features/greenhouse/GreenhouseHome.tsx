@@ -127,7 +127,7 @@ function GreenhouseDialog({ game, panel, plant, storageError }: { game: Greenhou
       {panel === 'mail' && <>
         <Link className="gh-dialog-button" to="/greenhouse/messages" state={{ plantId: plant.id }} onClick={() => game.setPanel(null)}>Перейти к сообщениям</Link>
         <div className="gh-message-list">{mail.map((letter, index) => <details key={letter.subject} className="gh-dialog-card" onToggle={(event) => { if (event.currentTarget.open) game.markRead(index); }}>
-          <summary><span className={`gh-avatar gh-ranking-avatar gh-plant-card-${letter.sprite}`}><img src={`/greenhouse/${letter.sprite}.png`} alt="" /></span><span><strong>{letter.subject}</strong><small>{letter.sender}</small></span>{!game.read.includes(index) && <span className="gh-message-new">Новое</span>}</summary>
+          <summary onClick={() => game.markRead(index)}><span className={`gh-avatar gh-ranking-avatar gh-plant-card-${letter.sprite}`}><img src={`/greenhouse/${letter.sprite}.png`} alt="" /></span><span><strong>{letter.subject}</strong><small>{letter.sender}</small></span>{!game.read.includes(index) && <span className="gh-message-new">Новое</span>}</summary>
           <p>{letter.body}</p>
         </details>)}</div>
         <section className="gh-gift gh-dialog-card" aria-label="Подарок от Беллы">

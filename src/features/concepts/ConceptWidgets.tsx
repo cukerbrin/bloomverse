@@ -84,7 +84,7 @@ export function ConceptPanel({ play, panel }: { play: ConceptPlay; panel: PanelI
     <header><ConceptIcon name={panels[panel].icon} /><div><small>Предпросмотр</small><h2 id={headingId}>{title}</h2></div><button autoFocus type="button" className="cx-dialog-close cx-press" aria-label="Закрыть" onClick={() => dialog.current?.close()}><X size={21} aria-hidden="true" /></button></header>
     {panel === 'mail' && <div className="cx-message-list">
       {messages.map((message, index) => <details key={message.subject} onToggle={(event) => { if (event.currentTarget.open) play.markRead(index); }}>
-        <summary><Resident resident={message.sender} /><span><strong>{message.subject}</strong><small>{message.sender.name}</small></span>{!play.readMail.includes(index) && <span className="cx-new-mail">Новое</span>}</summary><p>{play.character.name}, привет! {message.body}</p>
+        <summary onClick={() => play.markRead(index)}><Resident resident={message.sender} /><span><strong>{message.subject}</strong><small>{message.sender.name}</small></span>{!play.readMail.includes(index) && <span className="cx-new-mail">Новое</span>}</summary><p>{play.character.name}, привет! {message.body}</p>
       </details>)}
     </div>}
     {panel === 'gift' && <div className="cx-gift-result">
