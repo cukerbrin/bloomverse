@@ -20,6 +20,14 @@ test('articulated leaves, dialogue, costume, keyboard and sleep without garden w
   await page.keyboard.press('Enter');
   await expect(leaf).toHaveAttribute('data-active', 'true');
   await expect(leaf.locator('.monstera-leaf-response')).toHaveCSS('animation-name', 'monstera-touch');
+  // An accepted second touch must restart only the response layer, not idle motion.
+  const response = await leaf.locator('.monstera-leaf-response').elementHandle();
+  await page.waitForTimeout(650);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => response!.evaluate(element => element.isConnected)).toBe(false);
+  await page.waitForTimeout(650);
+  await page.getByRole('button', { name: 'Потрогать лист', exact: true }).click();
+  await expect(page.getByTestId('leaf-hero')).toHaveAttribute('data-active', 'true');
   await page.getByRole('button', { name: 'Примерить украшение' }).click();
   await expect(page.getByTestId('accessory')).toBeVisible();
   await page.getByRole('button', { name: 'Уложить спать' }).click();

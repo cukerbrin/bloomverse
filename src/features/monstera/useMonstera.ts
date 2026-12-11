@@ -167,6 +167,7 @@ export function useMonstera(locale: Locale) {
     blinking: !reducedMotion && state.blinkUntil !== null,
     gaze: reducedMotion ? centeredGaze : state.gaze,
     activeLeaf: phase.kind === 'reaction' ? phase.leafId : null,
+    responseKey: state.reactionSequence,
     speech: showingLine?.[locale] ?? null,
     speechId: showingLine?.id ?? null,
     paused: userPaused,

@@ -41,6 +41,17 @@ describe('Monstera reactions', () => {
     expect(react(first, 'touch', 565, { leafId: 'right' }).phase).toMatchObject({ leafId: 'right' });
   });
 
+  it('targets the hero leaf by default and issues a new key for an accepted repeat on the same leaf', () => {
+    const first = react(initialMonsteraState, 'touch', 0);
+    expect(first.phase).toMatchObject({ leafId: 'hero' });
+    expect(first.reactionSequence).toBe(1);
+
+    expect(react(first, 'touch', 549).reactionSequence).toBe(1);
+    const repeat = react(first, 'touch', 550, { leafId: 'hero' });
+    expect(repeat.phase).toMatchObject({ leafId: 'hero' });
+    expect(repeat.reactionSequence).toBe(2);
+  });
+
   it('bounds dialogue and leaves a short subtitle hold with no talking', () => {
     const pose = react(initialMonsteraState, 'greeting');
     expect(pose.phase).toMatchObject({ kind: 'reaction', stage: 'pose' });

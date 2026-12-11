@@ -61,8 +61,8 @@ npm run preview -- --port 4175
 
 ## Проверки и ограничения
 
-`npm run check`: TypeScript + ESLint + **71/71 Vitest** + build пройдены.
-Новые 14 тестов покрывают state machine, 56 локализованных пар, cooldown,
+`npm run check`: TypeScript + ESLint + **72/72 Vitest** + build пройдены.
+Новые 15 тестов покрывают state machine, 56 локализованных пар, cooldown,
 приоритеты, StrictMode, паузу, background/return и очистку таймеров.
 
 Изолированные Node-тесты gateway/registration/push/worker: **29/29** пройдены.
@@ -71,7 +71,7 @@ Chrome E2E: 35/36 с первого прогона; прежний тест пу
 флаге 1. Повтор всего `demo.spec.ts`: **5/5** прошли; все **36** сценариев
 flagged build проверены успешно с учётом этого повтора. Дополнительно **1/1**
 `monstera-disabled.spec.ts` прошёл на отдельной сборке с флагом 0.
-Online E2E с реальными аккаунтами/БД не запускались.
+После исправления повторного касания одного листа заново прошли полный check (72 теста) и 3/3 Monstera E2E. Online E2E с реальными аккаунтами/БД не запускались.
 
 `scripts/monstera-review.mjs` воспроизводит снимки и 179 интервалов rAF в
 desktop Chrome, viewport 390×844. [Сырые результаты](prototype/performance.json).

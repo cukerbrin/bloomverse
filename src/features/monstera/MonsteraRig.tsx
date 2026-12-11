@@ -14,6 +14,7 @@ type Props = {
   blinking: boolean
   gaze: { x: number; y: number }
   activeLeaf: string | null
+  responseKey: number
   paused: boolean
   reducedMotion: boolean
   accessory: boolean
@@ -22,7 +23,7 @@ type Props = {
   locale: 'ru' | 'en'
 }
 
-export function MonsteraRig({ emotion, talking, blinking, gaze, activeLeaf, paused, reducedMotion, accessory, onTouch, onGaze, locale }: Props) {
+export function MonsteraRig({ emotion, talking, blinking, gaze, activeLeaf, responseKey, paused, reducedMotion, accessory, onTouch, onGaze, locale }: Props) {
   const id = useId().replace(/:/g, '')
   const color = (name: string) => `url(#${id}-${name})`
   const sleepy = emotion === 'sleeping' || blinking
@@ -59,7 +60,7 @@ export function MonsteraRig({ emotion, talking, blinking, gaze, activeLeaf, paus
       const style = { '--pivot-x': `${leaf.pivot[0]}px`, '--pivot-y': `${leaf.pivot[1]}px`, '--phase': `${leaf.phase}s` } as CSSProperties
       const isHero = leaf.id === 'hero'
       return <g key={leaf.id} className={`monstera-leaf monstera-leaf-${leaf.id}`} style={style} data-testid={`leaf-${leaf.id}`} data-leaf={leaf.id} data-active={activeLeaf === leaf.id} role="button" tabIndex={paused ? -1 : 0} aria-disabled={paused} aria-label={locale === 'ru' ? `Коснуться ${leafNames[leaf.id][0]} листа` : `Touch ${leafNames[leaf.id][1]} leaf`} onClick={() => { if (!paused) onTouch(leaf.id) }} onKeyDown={(event) => key(event, leaf.id)}>
-        <g className="monstera-leaf-response" data-testid={`response-${leaf.id}`}><g className={isHero ? "monstera-hero-breath" : undefined}>
+        <g key={activeLeaf === leaf.id ? responseKey : 'rest'} className="monstera-leaf-response" data-testid={`response-${leaf.id}`}><g className={isHero ? "monstera-hero-breath" : undefined}>
         <image href={isHero ? '/monstera/hero-leaf.png' : '/monstera/foliage-leaf.png'} x={leaf.x} y={leaf.y} width={leaf.width} height={leaf.width} transform={leaf.id.endsWith('right') ? `translate(${leaf.x * 2 + leaf.width} 0) scale(-1 1)` : undefined} preserveAspectRatio="xMidYMid meet"/>
         {isHero && <g className="monstera-face" data-testid="face">
           <ellipse cx="211" cy="377" rx="30" ry="17" fill={color('blush')}/><ellipse cx="390" cy="375" rx="30" ry="17" fill={color('blush')}/>
@@ -94,6 +95,7 @@ export function MonsteraRig({ emotion, talking, blinking, gaze, activeLeaf, paus
     <g data-testid="pot"><path d="M131 494 Q137 600 188 615 Q300 644 413 615 Q466 600 470 494Z" fill={color('pot')} stroke="#783507" strokeWidth="4"/><path d="M143 524 Q151 586 182 599" fill="none" stroke="#f6bd6e" strokeOpacity=".48" strokeWidth="8" strokeLinecap="round"/><path d="M129 490 Q129 476 144 470 Q300 496 456 470 Q471 476 471 490 L468 510 Q300 530 132 510Z" fill={color('rim')} stroke="#b68b4e" strokeWidth="3"/><path d="M144 483 Q300 505 456 483" fill="none" stroke="#fff4c9" strokeOpacity=".8" strokeWidth="4"/><g transform="translate(300 554)" fill="#e6d994" stroke="#96843d" strokeWidth="2"><path d="M0 29 Q-1 2 -27 -6 Q-29 12 -2 17 M0 29 Q0 0 27 -9 Q29 10 2 15"/><path d="M0 29 Q0 12 0 7" fill="none" strokeWidth="5" strokeLinecap="round"/></g></g>
   </svg>
 }
+
 
 
 

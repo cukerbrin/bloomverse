@@ -113,6 +113,7 @@ export default function MonsteraPreview({ locale, onLocaleChange }: {
                 blinking={monti.blinking}
                 gaze={monti.gaze}
                 activeLeaf={monti.activeLeaf}
+                responseKey={monti.responseKey}
                 paused={monti.motionPaused}
                 reducedMotion={monti.reducedMotion}
                 accessory={monti.accessory}

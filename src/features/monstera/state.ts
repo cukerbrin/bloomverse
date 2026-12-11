@@ -33,6 +33,7 @@ export type MonsteraState = {
   nextSpeechAt: number;
   recentLines: readonly string[];
   lastInteraction: Partial<Record<Interaction, number>>;
+  reactionSequence: number;
   accessory: boolean;
 };
 
@@ -78,6 +79,7 @@ export const initialMonsteraState: MonsteraState = {
   nextSpeechAt: 0,
   recentLines: [],
   lastInteraction: {},
+  reactionSequence: 0,
   accessory: false,
 };
 
@@ -118,11 +120,12 @@ function reactNow(state: MonsteraState, request: ReactionRequest, now: number): 
     ...state,
     blinkUntil: null,
     lastInteraction: { ...state.lastInteraction, [event]: now },
+    reactionSequence: state.reactionSequence + 1,
     phase: {
       kind: 'reaction',
       emotion: event === 'touch' ? touchEmotion(entropy) : emotion,
       priority,
-      leafId: event === 'touch' ? leafId ?? null : null,
+      leafId: event === 'touch' ? leafId ?? 'hero' : null,
       stage: line ? 'pose' : 'settle',
       line,
       until: now + (line ? poseTime : Math.max(poseTime, 850)),
