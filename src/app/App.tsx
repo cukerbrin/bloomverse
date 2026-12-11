@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { Droplets, Home, Leaf, LockKeyhole, Sprout, Trophy, UserRound, UsersRound, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom';
@@ -17,6 +17,9 @@ import { SettingsPage } from '../features/demo/SettingsPage';
 const ConceptRoute = lazy(() => import('../features/concepts/ConceptRoute'));
 const GreenhouseHome = lazy(() => import('../features/greenhouse/GreenhouseHome'));
 const OnlineGarden = lazy(() => import('../features/online/OnlineGarden'));
+const MonsteraPreview = import.meta.env.VITE_MONSTERA_PREVIEW === '1'
+  ? lazy(() => import('../features/monstera/MonsteraPreview'))
+  : null;
 
 const navItems = [
   { to: 'garden', label: 'garden', icon: Home },
@@ -163,9 +166,17 @@ export function App() {
   const location = useLocation();
   const previousPath = useRef(location.pathname);
   const isRussianPreview = /^\/(concepts|greenhouse)(?:\/|$)/.test(location.pathname);
+  const isMonsteraPath = /^\/labs\/monstera\/?$/i.test(location.pathname);
+  const [monsteraLocale, setMonsteraLocale] = useState<'ru' | 'en'>('ru');
   const [state, dispatch] = useReducer(demoReducer, INITIAL_DEMO_STATE);
 
-  useEffect(() => { document.documentElement.lang = isRussianPreview ? 'ru' : i18n.language; }, [i18n.language, isRussianPreview]);
+  const documentLanguage = isMonsteraPath && MonsteraPreview
+    ? monsteraLocale
+    : isRussianPreview || isMonsteraPath ? 'ru' : i18n.language;
+  const skipLabel = isRussianPreview || (isMonsteraPath && documentLanguage === 'ru')
+    ? 'К основному содержанию'
+    : isMonsteraPath ? 'Skip to main content' : t('skip');
+  useEffect(() => { document.documentElement.lang = documentLanguage; }, [documentLanguage]);
 
   useEffect(() => {
     if (location.hash) {
@@ -181,13 +192,24 @@ export function App() {
 
   return (
     <DemoContext.Provider value={{ state, dispatch }}>
-      <a href="#main-content" className="skip-link">{isRussianPreview ? 'К основному содержанию' : t('skip')}</a>
+      <a href="#main-content" className="skip-link">{skipLabel}</a>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/auth" element={<Navigate to="/online" replace />} />
         <Route path="/online/*" element={<Suspense fallback={<main id="main-content">{t('onlineLoading', { defaultValue: 'Loading the online garden…' })}</main>}><OnlineGarden /></Suspense>} />
         <Route path="/concepts/*" element={<Suspense fallback={<main id="main-content">Загружается концепт…</main>}><ConceptRoute /></Suspense>} />
         <Route path="/greenhouse/*" element={<Suspense fallback={<main id="main-content">Загружается сад…</main>}><GreenhouseHome /></Suspense>} />
+        <Route path="/labs/monstera" element={MonsteraPreview
+          ? <Suspense fallback={<main id="main-content" tabIndex={-1}>{monsteraLocale === 'ru' ? 'Открываем оранжерею…' : 'Opening the greenhouse…'}</main>}>
+            <MonsteraPreview locale={monsteraLocale} onLocaleChange={setMonsteraLocale} />
+          </Suspense>
+          : <main id="main-content" tabIndex={-1} className="public-main">
+            <section className="panel empty-state">
+              <h1>Лаборатория монстеры недоступна</h1>
+              <p>Предпросмотр выключен в этой сборке.</p>
+              <Link to="/greenhouse" className="button secondary">В сад</Link>
+            </section>
+          </main>} />
         <Route path="/demo" element={<DemoShell />}>
           <Route index element={<Navigate to="garden" replace />} />
           <Route path="garden" element={<GardenPage />} />

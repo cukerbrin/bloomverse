@@ -76,7 +76,8 @@ test('shell caches only public build files and supports an honest offline visit'
     return (await Promise.all(names.filter(name => name.startsWith('bloomverse-shell-')).map(async name => (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)))).flat();
   });
   expect(keys.length).toBeGreaterThan(0);
-  expect(keys.every(path => path === '/' || path === '/index.html' || path === '/icon.svg' || path === '/manifest.webmanifest' || path.startsWith('/assets/'))).toBe(true);
+  const previewArt = process.env.VITE_MONSTERA_PREVIEW === '1' ? ['/monstera/hero-leaf.png', '/monstera/foliage-leaf.png', '/greenhouse/room-monti.png'] : [];
+  expect(keys.every(path => path === '/' || path === '/index.html' || path === '/icon.svg' || path === '/manifest.webmanifest' || path.startsWith('/assets/') || previewArt.includes(path))).toBe(true);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'My garden', exact: true })).toBeVisible();

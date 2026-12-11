@@ -1,0 +1,46 @@
+.monstera-rig { display: block; width: 100%; height: auto; max-height: 100%; overflow: visible; touch-action: manipulation; }
+.monstera-rig .monstera-leaf { cursor: pointer; transform-box: view-box; transform-origin: var(--pivot-x) var(--pivot-y); animation: monstera-leaf-sway 5.8s ease-in-out infinite; animation-delay: var(--phase); }
+.monstera-rig .monstera-leaf-rear-right { animation-duration: 6.7s; animation-name: monstera-leaf-sway-reverse; }
+.monstera-rig .monstera-leaf-front-left { animation-duration: 4.9s; animation-name: monstera-leaf-sway-reverse; }
+.monstera-rig .monstera-leaf-front-right { animation-duration: 5.4s; }
+.monstera-rig .monstera-leaf-hero { animation-duration: 7s; animation-name: monstera-leaf-hero; }
+.monstera-rig[data-paused='true'] .monstera-leaf { animation-play-state: paused; }
+.monstera-rig .monstera-leaf:focus { outline: none; }
+.monstera-rig .monstera-leaf:focus-visible .monstera-hit { stroke: #fff2a6; stroke-width: 5; stroke-dasharray: 8 5; }
+.monstera-rig .monstera-leaf[data-active='true'] .monstera-hit { stroke: #fff4bd; stroke-opacity: .8; stroke-width: 4; }
+.monstera-rig .monstera-face { pointer-events: none; }
+.monstera-rig .monstera-eyes, .monstera-rig .monstera-brows, .monstera-rig .monstera-mouth { transition: transform .25s ease; transform-box: view-box; transform-origin: 300px 350px; }
+.monstera-rig[data-emotion='surprised'] .monstera-eyes { transform: scaleY(1.12); }
+.monstera-rig[data-emotion='surprised'] .monstera-brows { transform: translateY(-9px); }
+.monstera-rig[data-emotion='thinking'] .monstera-brows { transform: rotate(-3deg); }
+.monstera-rig[data-emotion='annoyed'] .monstera-brows { transform: translateY(6px) rotate(2deg); }
+.monstera-rig[data-emotion='sad'] .monstera-brows { transform: translateY(5px); }
+.monstera-rig[data-emotion='sleeping'] .monstera-mouth { transform: translateY(-2px) scale(.8); }
+.monstera-rig[data-emotion='dancing'] .monstera-leaf { animation-duration: 2s; }
+@keyframes monstera-leaf-sway { 0%,100% { transform: rotate(-1.3deg); } 50% { transform: rotate(1.3deg); } }
+@keyframes monstera-leaf-sway-reverse { 0%,100% { transform: rotate(1.2deg); } 50% { transform: rotate(-1.2deg); } }
+@keyframes monstera-leaf-hero { 0%,100% { transform: rotate(-.45deg); } 50% { transform: rotate(.45deg); } }
+@media (prefers-reduced-motion: reduce) { .monstera-rig .monstera-leaf { animation: none; } .monstera-rig .monstera-eyes, .monstera-rig .monstera-brows, .monstera-rig .monstera-mouth { transition: none; } }
+.monstera-rig[data-reduced-motion='true'] .monstera-leaf { animation: none; }
+.monstera-rig[data-reduced-motion='true'] .monstera-eyes, .monstera-rig[data-reduced-motion='true'] .monstera-brows, .monstera-rig[data-reduced-motion='true'] .monstera-mouth { transition: none; }
+/* Nested articulation keeps each response independent of its idle sway. */
+.monstera-rig .monstera-leaf-response, .monstera-rig .monstera-hero-breath { transform-box: view-box; transform-origin: var(--pivot-x) var(--pivot-y); }
+.monstera-rig .monstera-hero-breath { animation: monstera-breathe 4.8s ease-in-out infinite; }
+.monstera-rig .monstera-leaf[data-active='true'] .monstera-leaf-response { animation: monstera-touch 680ms cubic-bezier(.2,.7,.3,1) both; }
+.monstera-rig .monstera-leaf-rear-right[data-active='true'] .monstera-leaf-response, .monstera-rig .monstera-leaf-front-right[data-active='true'] .monstera-leaf-response { animation-name: monstera-touch-right; }
+.monstera-rig[data-talking='true'] .monstera-mouth { transform-origin: 300px 381px; animation: monstera-speaking 260ms ease-in-out infinite alternate; }
+.monstera-rig[data-emotion='sleeping'] .monstera-leaf { animation-duration: 11s; }
+.monstera-rig[data-emotion='sleeping'] .monstera-hero-breath { animation-duration: 8s; }
+.monstera-rig[data-emotion='waking'] .monstera-leaf-response { animation: monstera-wake 900ms ease-out both; }
+.monstera-rig[data-emotion='joy'] .monstera-leaf-response, .monstera-rig[data-emotion='new-leaf'] .monstera-leaf-response { animation: monstera-celebrate 900ms ease-in-out 2; }
+.monstera-rig[data-emotion='joy'] .monstera-stems, .monstera-rig[data-emotion='new-leaf'] .monstera-stems { transform-box: view-box; transform-origin: 300px 510px; animation: monstera-stems-lift 900ms ease-in-out 2; }
+.monstera-rig[data-paused='true'] * { animation-play-state: paused !important; transition: none !important; }
+.monstera-rig[data-reduced-motion='true'] * { animation: none !important; transition: none !important; }
+@keyframes monstera-touch { 0%,100% { transform: rotate(0deg); } 22% { transform: rotate(-7deg); } 52% { transform: rotate(3deg); } 75% { transform: rotate(-1deg); } }
+@keyframes monstera-touch-right { 0%,100% { transform: rotate(0deg); } 22% { transform: rotate(7deg); } 52% { transform: rotate(-3deg); } 75% { transform: rotate(1deg); } }
+@keyframes monstera-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.008, 1.012); } }
+@keyframes monstera-speaking { from { transform: scaleY(.55); } to { transform: scaleY(1.05); } }
+@keyframes monstera-wake { 0% { transform: rotate(-2deg) scaleY(.96); } 60% { transform: rotate(2deg) scaleY(1.025); } 100% { transform: rotate(0) scaleY(1); } }
+@keyframes monstera-celebrate { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes monstera-stems-lift { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
+@media (prefers-reduced-motion: reduce) { .monstera-rig * { animation: none !important; transition: none !important; } }

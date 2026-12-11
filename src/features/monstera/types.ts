@@ -1,0 +1,12 @@
+export type Locale = 'ru' | 'en';
+
+export const emotions = [
+  'idle', 'greeting', 'talking', 'laughing', 'joy', 'sad', 'annoyed',
+  'surprised', 'sleeping', 'waking', 'dancing', 'touch', 'thinking', 'new-leaf',
+] as const;
+
+export type Emotion = (typeof emotions)[number];
+
+export type Interaction = 'greeting' | 'touch' | 'care' | 'photo' | 'accessory' | 'return' | 'new-leaf';
+
+export type Gaze = { x: number; y: number };
