@@ -109,6 +109,10 @@ const fred = {
     ['There’s a fresh patch of light if you’d like it.', 'Появилось новое светлое пятно. Устраивайся, если хочешь.'],
     ['I was halfway through a pleasant pause. Shall we share it?', 'Я остановился на приятной паузе. Разделим её?'],
   ],
+  bloom: [
+    ['A flower knows when its moment has come.', 'Цветок сам знает, когда наступает его время.'],
+    ['Let’s keep this bloom between the pages.', 'Сохраним это цветение между страницами.'],
+  ],
   'new-leaf': [
     ['A new leaf. It found its moment all by itself.', 'Новый лист сам нашёл подходящий момент.'],
     ['There’s a little more green in the room today.', 'Сегодня в комнате стало чуть больше зелени.'],
@@ -206,6 +210,10 @@ const spike = {
     ['Here we are again. The view is holding up nicely.', 'Вот мы и снова здесь. Вид держится на редкость хорошо.'],
     ['Good to see you. The floorboard only squeaks on the left.', 'Рад тебя видеть. Половица скрипит только слева.'],
   ],
+  bloom: [
+    ['A flower! My opening night!', 'Цветок! Сегодня моя премьера!'],
+    ['Did you save my grand entrance?', 'Мой выход записан в дневник?'],
+  ],
   'new-leaf': [
     ['New growth. Clearly my plan of standing still is working.', 'Новый прирост. Похоже, мой план стоять на месте работает.'],
     ['Well, look at that. A new green bit with excellent posture.', 'Вот так штука. Новая зелёная деталь с отличной осанкой.'],
@@ -302,6 +310,10 @@ const bella = {
     ['A lovely moment to make another entrance.', 'Прекрасное мгновение для ещё одного выхода.'],
     ['Hello again. I’m trying the late-afternoon version of myself.', 'Снова привет. Примеряю на себя образ позднего дня.'],
     ['Good to see you. I have room for one more chair.', 'Рада тебя видеть. Здесь найдётся место ещё для одного кресла.'],
+  ],
+  bloom: [
+    ['A bloom. Yes, I have a soft side.', 'Цветение. Ладно, я тоже бываю нежным.'],
+    ['Even my spines are proud of that flower.', 'Даже колючки гордятся этим цветком.'],
   ],
   'new-leaf': [
     ['An entrance from my newest leaf, ladies and gentlemen!', 'Дамы и господа, на сцене мой новый лист!'],

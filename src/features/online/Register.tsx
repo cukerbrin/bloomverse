@@ -1,9 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getPasswordIssue } from './api';
 import type { OnlineCopy } from './copy';
 import { Problem, WelcomeCard } from './parts';
+import { pilotEvent } from './pilot';
 
 const invitePattern = /^[A-Za-z0-9_-]{43}$/;
 type RegisterError = 'passwordLength' | 'passwordTooLong' | 'passwordMismatch' | 'registerRejected' | 'registerLater' | 'registerRate';
@@ -27,10 +28,12 @@ export function Register({ client, copy }: { client: SupabaseClient; copy: Onlin
   const [status, setStatus] = useState<'ready' | 'creating' | 'signing-in' | 'created'>('ready');
   const [error, setError] = useState<RegisterError>();
   const sending = useRef(false);
+  const [uncertain, setUncertain] = useState(false);
+  useEffect(() => { pilotEvent('registration_started'); }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current || !agrees) return;
+    if (sending.current || !agrees || uncertain) return;
     const passwordIssue = getPasswordIssue(password);
     if (passwordIssue) {
       setError(passwordIssue);
@@ -63,16 +66,19 @@ export function Register({ client, copy }: { client: SupabaseClient; copy: Onlin
           signal: AbortSignal.timeout(30_000),
         });
       } catch {
+        setUncertain(true);
         setError('registerLater');
         setStatus('ready');
         return;
       }
       if (response.status !== 201) {
+        setUncertain(response.status >= 500);
         setError(response.status === 429 ? 'registerRate' : response.status >= 500 || response.status === 404 ? 'registerLater' : 'registerRejected');
         setStatus('ready');
         return;
       }
 
+      pilotEvent('registration_succeeded');
       setStatus('signing-in');
       clearInviteFragment();
       setTypedCode('');
@@ -97,6 +103,7 @@ export function Register({ client, copy }: { client: SupabaseClient; copy: Onlin
     <WelcomeCard registration>
       <h1>{copy.accountCreated}</h1>
       <p role="status">{copy.autoSignInFailed}</p>
+      <p>{copy.hostHelp}</p>
       <Link className="bv-button bv-primary bv-auth-switch" to="/online" replace>{copy.signIn}</Link>
     </WelcomeCard>
   );
@@ -120,7 +127,7 @@ export function Register({ client, copy }: { client: SupabaseClient; copy: Onlin
               className="bv-text-button"
               type="button"
               disabled={busy}
-              onClick={() => { navigate({ pathname: location.pathname, search: location.search }, { replace: true }); setError(undefined); }}
+              onClick={() => { navigate({ pathname: location.pathname, search: location.search }, { replace: true }); setError(undefined); setUncertain(false); }}
             >{copy.useAnotherInvitation}</button>
           </div>
         ) : (
@@ -136,9 +143,13 @@ export function Register({ client, copy }: { client: SupabaseClient; copy: Onlin
         </div>
         <label className="bv-check"><input type="checkbox" checked={agrees} onChange={(event) => setAgrees(event.target.checked)} aria-describedby="registration-rules" required />{copy.rulesCheck}</label>
         {error && <Problem title={copy[error]} error="" />}
-        <button className="bv-button bv-primary" type="submit" disabled={busy || !agrees}>{busy ? copy.creatingAccount : copy.createAccount}</button>
+        {(error === 'registerLater' || error === 'registerRejected' || error === 'registerRate') && <p>{copy.hostHelp}</p>}
+        {uncertain ? <>
+          <Link className="bv-button bv-primary" to="/online" replace>{copy.tryLogin}</Link>
+          <button type="button" className="bv-text-button" onClick={() => { setUncertain(false); setError(undefined); }}>{copy.retryRegistration}</button>
+        </> : <button className="bv-button bv-primary" type="submit" disabled={busy || !agrees}>{busy ? copy.creatingAccount : copy.createAccount}</button>}
       </form>
-      {!busy && <Link className="bv-button bv-secondary bv-auth-switch" to="/online" replace>{copy.signIn}</Link>}
+      {!busy && !uncertain && <Link className="bv-button bv-secondary bv-auth-switch" to="/online" replace>{copy.signIn}</Link>}
     </WelcomeCard>
   );
 }

@@ -8,11 +8,13 @@ import type { OnlineCopy, OnlineLanguage } from './copy';
 import { useOnlineAction, useOnlineQuery } from './hooks';
 import { Problem, RefreshButton, ScreenHeading } from './parts';
 import { addOnlinePhoto, deleteOnlinePhoto, editOnlinePhoto, getOnlinePhotoBlob, listOnlinePhotos, OnlinePhotoError, type OnlinePhoto } from './PhotoApi';
+import { useRoomFeedback } from '../monstera/roomFeedback';
 import './photos.css';
 
 const strings = {
   en: {
     title: 'Photo history', intro: 'Keep dated photos of your plant and compare how it has changed.', missing: 'Add a plant to start a photo history.',
+    processing: 'Preparing and saving your private photo…', savedPrivate: 'Saved privately. Open your garden to see your plant’s reaction.', retry: 'Your selection is still here. Check the file or try saving again.',
     titleAdd: 'Add a photo', date: 'Photo date', caption: 'Caption (optional)', file: 'Choose a photo', submit: 'Save photo',
     types: 'JPEG, PNG or WebP. New photos start private.', loading: 'Loading photos…', empty: 'No photos yet.', error: 'Could not complete the photo action.',
     invalid: 'Choose a readable JPEG, PNG or WebP image up to 12 MB.', limit: 'The photo limit was reached. Try again later or remove a photo if the album is full.',
@@ -23,6 +25,7 @@ const strings = {
   },
   ru: {
     title: 'Фотоистория', intro: 'Сохраняйте снимки растения с датами и сравнивайте изменения.', missing: 'Добавьте растение, чтобы начать фотоисторию.',
+    processing: 'Обрабатываем и сохраняем приватное фото…', savedPrivate: 'Фото сохранено. Оно видно только вам. Загляните в сад за реакцией растения.', retry: 'Выбранный файл остался в форме. Проверьте его или повторите сохранение.',
     titleAdd: 'Добавить фото', date: 'Дата снимка', caption: 'Подпись (необязательно)', file: 'Выбрать фото', submit: 'Сохранить фото',
     types: 'JPEG, PNG или WebP. Новые фото видны только вам.', loading: 'Загружаем фотографии…', empty: 'Снимков пока нет.', error: 'Не удалось выполнить действие с фотографией.',
     invalid: 'Выберите читаемое изображение JPEG, PNG или WebP до 12 МБ.', limit: 'Достигнут лимит фотографий. Попробуйте позже или удалите снимок, если альбом заполнен.',
@@ -89,6 +92,8 @@ function PhotoImage({ client, photo, text, eager = false }: { client: SupabaseCl
 }
 
 function AddPhoto({ client, plantId, text, copy, saved }: { client: SupabaseClient; plantId: string; text: Text; copy: OnlineCopy; saved: () => void }) {
+  const { publish } = useRoomFeedback();
+  const [uploaded, setUploaded] = useState(false);
   const [date, setDate] = useState(today);
   const [caption, setCaption] = useState('');
   const [file, setFile] = useState<File>();
@@ -101,22 +106,27 @@ function AddPhoto({ client, plantId, text, copy, saved }: { client: SupabaseClie
     <form className="bv-form" onSubmit={event => {
       event.preventDefault();
       if (!file) return;
+      setUploaded(false);
       void action.run(async () => {
         const prepared = await processGreenhousePhoto(file);
         if (!prepared.ok) throw new Error(text.invalid);
         try {
-          await addOnlinePhoto(client, { plantId, date, caption, inputBase64: prepared.image.jpeg.split(',')[1] });
+          const photo = await addOnlinePhoto(client, { plantId, date, caption, inputBase64: prepared.image.jpeg.split(',')[1] });
+          if (photo.id && photo.plantId === plantId) publish(plantId, 'photo', photo.id);
         } catch (error) { throw photoFailure(error, text); }
         setFile(undefined);
         setCaption('');
         if (input.current) input.current.value = '';
+        setUploaded(true);
         saved();
       });
     }}>
-      <label>{text.file}<input ref={input} type="file" accept={GREENHOUSE_PHOTO_INPUT_ACCEPT} required disabled={action.busy} onChange={event => setFile(event.target.files?.[0])} /></label>
+      <label>{text.file}<input ref={input} type="file" accept={GREENHOUSE_PHOTO_INPUT_ACCEPT} required disabled={action.busy} onChange={event => { setUploaded(false); action.setError(null); setFile(event.target.files?.[0]); }} /></label>
       <div className="bv-form-grid"><label>{text.date}<input type="date" required min="1900-01-01" max="9999-12-31" value={date} onChange={event => setDate(event.target.value)} disabled={action.busy} /></label>
       <label>{text.caption}<input maxLength={100} value={caption} onChange={event => setCaption(event.target.value)} disabled={action.busy} /></label></div>
-      {action.error !== null && <Problem title={action.error || text.error} error="" />}
+      {action.busy && <p role="status">{text.processing}</p>}
+      {uploaded && !action.busy && <p role="status" className="bv-success">{text.savedPrivate} <Link to="/online/garden">{copy.toGarden}</Link></p>}
+      {action.error !== null && <><Problem title={action.error || text.error} error="" /><p>{text.retry}</p></>}
       <button className="bv-button bv-primary bv-align-start" type="submit" disabled={action.busy || !file || !date}><ImagePlus size={17} aria-hidden="true" />{action.busy ? copy.saving : text.submit}</button>
     </form>
   </section>;
@@ -176,7 +186,7 @@ function Album({ client, activePlant, language, copy }: Props & { activePlant: P
 
   return <div className="bv-stack">
     <ScreenHeading title={text.title} tools={<RefreshButton copy={copy} pending={album.pending} onClick={album.refresh} />}>{activePlant.name} · {text.intro}</ScreenHeading>
-    <AddPhoto client={client} plantId={activePlant.id} text={text} copy={copy} saved={album.refresh} />
+    <AddPhoto key={activePlant.id} client={client} plantId={activePlant.id} text={text} copy={copy} saved={album.refresh} />
     {album.pending && album.data === undefined && <p className="bv-well" role="status">{text.loading}</p>}
     {album.error !== undefined && <Problem title={text.error} error="" />}
     {album.data && !photos.length && <p className="bv-well">{text.empty}</p>}

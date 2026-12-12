@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const key = 'bloomverse.greenhouse.v1';
 const consent = 'Заменить текущий сад данными из копии';
 
-test('a downloaded garden restores in a separate browser context only after confirmation', async ({ page, browser }, testInfo) => {
+test('a downloaded garden restores in a separate browser context only after confirmation', async ({ page, browser, baseURL }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/greenhouse/garden');
   await page.getByRole('button', { name: 'Добавить растение', exact: true }).click();
@@ -37,10 +37,10 @@ test('a downloaded garden restores in a separate browser context only after conf
   expect(backup.format).toBe('bloomverse.greenhouse.backup');
   expect(backup.snapshot).toEqual(JSON.parse(original!));
 
-  const target = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const target = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   const restored = await target.newPage();
   try {
-    await restored.goto('http://127.0.0.1:4173/greenhouse/profile/fred');
+    await restored.goto('/greenhouse/profile/fred');
     await restored.getByRole('button', { name: 'Новая запись', exact: true }).click();
     await restored.getByLabel('Заметка', { exact: true }).fill('Прежний сад остаётся до подтверждения.');
     await restored.getByRole('button', { name: 'Сохранить запись', exact: true }).click();

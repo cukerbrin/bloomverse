@@ -1,3 +1,4 @@
+import { pilotEvent } from './pilot';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useRef, useState } from 'react';
 import { readResult, type Avatar, type Species } from './api';
@@ -117,6 +118,7 @@ export function useGameAction(client: SupabaseClient, plantId?: string) {
       result = await readResult<GameResult>(Promise.resolve(response));
       request.current = null;
       const interaction = confirmedRoomInteraction(name, payload);
+      if (result.ok && name === 'care') pilotEvent('first_care_confirmed');
       if (result.ok && interaction) feedback.publish(plantId, interaction);
     });
     return result;

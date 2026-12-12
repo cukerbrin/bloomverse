@@ -51,7 +51,7 @@ async function onlineFixture(page: Page) {
         snapshot.wallet.owned.push('badge_moon');
       } else if (payload.p_action === 'equip') {
         snapshot.wallet.equipped.badge = payload.p_payload.itemId;
-      } else unexpected.push('action:' + payload.p_action);
+      } else if (payload.p_action !== 'journal') unexpected.push('action:' + payload.p_action);
       return route.fulfill({ json: { ok: true, xp: payload.p_action === 'care' ? 20 : 0 } });
     }
     unexpected.push(path);
@@ -164,6 +164,60 @@ test('local rooms reload offline with detailed face art and saved care', async (
   await page.getByRole('button', { name: 'Уход', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Почва влажная', exact: true })).toHaveCount(0);
   await context.setOffline(false);
+});
+
+test('photo feedback follows confirmed upload only, belongs to the right plant and plays once', async ({page}) => {
+  const fixture = await onlineFixture(page);
+  let allow = false;
+  let attempts = 0;
+  await page.route('**/api/beta/photos*', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [] });
+    attempts++;
+    return allow ? route.fulfill({ status:201, json: { id:'one-receipt', plantId:fixture.plants[0].id } })
+      : route.fulfill({status:503,json:{}});
+  });
+  await page.goto('/online/photos');
+  await page.getByRole('button',{name:'English', exact:true}).click();
+  const upload = async () => {
+    await page.locator('input[type=file]').setInputFiles(join(process.cwd(),'public','online-icon-192.png'));
+    await page.getByRole('button',{name:'Save photo',exact:true}).click();
+  };
+  const home = () => page.locator('.bv-nav a[href="/online/garden"]').click();
+  const photos = () => page.locator('.bv-game-tiles a[href="/online/photos"]').click();
+  await upload();
+  await expect(page.locator('.bv-photo-form [role=alert]')).toBeVisible();
+  await home();
+  const hero = page.getByTestId('room-companion');
+  await expect(hero).toHaveAttribute('data-emotion','greeting');
+  allow = true;
+  await photos();
+  await upload();
+  await expect(page.getByRole('button',{name:'Save photo',exact:true})).toBeDisabled();
+  await expect.poll(()=>attempts).toBe(2);
+  await expect(page.locator('input[type=file]')).toHaveValue('');
+  await page.locator('.bv-photo-form [role=status] a').click();
+  await expect(hero).toHaveAttribute('data-emotion','surprised');
+  await page.getByRole('button',{name:'Say hello', exact:true}).click();
+  await expect(page.locator('.bv-room-greet')).toHaveText(/picture|frame|plant with|square|pot and I|still life|album/i);
+  await photos();
+  await home();
+  await expect(hero).toHaveAttribute('data-emotion','greeting');
+  expect(fixture.unexpected).toEqual([]);
+});
+
+test('a diary bloom has a flower line, never a leaf announcement', async ({page}) => {
+  const fixture = await onlineFixture(page);
+  await page.goto('/online/garden');
+  await page.getByRole('button',{name:'English',exact:true}).click();
+  await page.locator('.bv-game-tiles a[href*="/care/"]').click();
+  const diary = page.locator('.bv-diary');
+  await diary.locator('select').selectOption('bloom');
+  await diary.locator('textarea').fill('Fixture bloom');
+  await diary.locator('button[type=submit]').click();
+  await expect(diary.getByRole('status')).toBeVisible();
+  await page.locator('.bv-nav a[href="/online/garden"]').click();
+  await expect(page.locator('.bv-room-greet')).toHaveText(/flower|bloom/i);
+  expect(fixture.unexpected).toEqual([]);
 });
 
 test.describe('mobile room visitors', () => {

@@ -33,13 +33,13 @@ export function RoomScene({ plant, species, text, game, language, equipped, chil
     <RoomCompanion key={`${plant.id}:${plant.avatar}`} plantId={plant.id} character={plant.avatar} name={plant.name} locale={language}
       touchLabel={game.greet} pot={equipped?.pot} badge={badge ? <GiftArtwork itemId={badge}/> : undefined} badgeClass="bv-room-badge bv-room-gift-badge"
       onTouch={() => setGreeted(true)}>
-    {({ art, speech, controls }) => <>
+    {({ art, speech, controls, confirmed, muted }) => <>
     <section className={'bv-room' + (compact ? ' bv-room-vitals' : '')} style={custom} data-room={equipped?.room} data-pot={equipped?.pot}>
       <div className="bv-room-title">
         <span>{species}</span>
         <h2>{plant.name}</h2>
         {text && <p>{text}</p>}
-        <p aria-live="polite" className="bv-room-greet">{greeted && favorite ? giftReaction(plant.avatar, favorite, 'equipped', language) : speech ?? game.greeting}</p>
+        <p aria-live="polite" className="bv-room-greet">{!confirmed && !muted && greeted && favorite ? giftReaction(plant.avatar, favorite, 'equipped', language) : speech ?? game.greeting}</p>
       </div>
       <div className="bv-room-plant">{art}</div>
       <div aria-hidden="true" className="bv-room-sparks"><span>✦</span><span>✧</span><span>✦</span></div>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">BLOOMVERSE</string>
+    <string name="demo_title">Растение на домашнем экране</string>
+    <string name="hint">Добавьте BLOOMVERSE из списка виджетов. Демо использует локальных персонажей и работает офлайн.</string>
+    <string name="widget_instance">Виджет №%1$d</string>
+    <string name="hourly">Фразы каждый час</string>
+    <string name="timing">Android может отложить обновление для экономии заряда. Фразы видны внутри виджета.</string>
+    <string name="save">Сохранить</string>
+    <string name="empty">Пока нет виджетов.</string>
+    <string name="plant_accessibility">%1$s. Открыть настройки виджета</string>
+    <string name="unknown">Выберите растение в настройках виджета</string>
+</resources>

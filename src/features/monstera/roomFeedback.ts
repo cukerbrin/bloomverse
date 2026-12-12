@@ -6,7 +6,7 @@ export type RoomPreferences = { muted: boolean; lessMotion: boolean; userPaused:
 export const roomPreferences: RoomPreferences = { muted: false, lessMotion: false, userPaused: false };
 export const RoomFeedbackContext = createContext<{
   pending: Record<string, RoomReaction>;
-  publish: (plantId: string, interaction: Interaction) => void;
+  publish: (plantId: string, interaction: Interaction, resultId?: string) => void;
   acknowledge: (plantId: string, eventId: string) => void;
   preferences: RoomPreferences;
   prefer: (key: keyof RoomPreferences, value: boolean) => void;
@@ -19,6 +19,7 @@ export function confirmedRoomInteraction(action: string, payload: Record<string,
   if (action === 'care') return 'care';
   if (action === 'equip' && typeof payload.itemId === 'string') return 'accessory';
   if (action === 'package' || action === 'gift_open') return 'accessory';
-  if (action === 'journal' && (payload.kind === 'leaf' || payload.kind === 'bloom')) return 'new-leaf';
+  if (action === 'journal' && payload.kind === 'leaf') return 'new-leaf';
+  if (action === 'journal' && payload.kind === 'bloom') return 'bloom';
   return undefined;
 }

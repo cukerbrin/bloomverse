@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "characters": [
+    {
+      "id": "fred",
+      "name": {
+        "ru": "Фред",
+        "en": "Fred"
+      },
+      "lines": [
+        {
+          "ru": "Куда спешить? Я уже на месте.",
+          "en": "Why rush? I'm already here."
+        },
+        {
+          "ru": "Утро выросло на целый час.",
+          "en": "Morning grew an hour taller."
+        },
+        {
+          "ru": "Я дочитал солнечное пятно.",
+          "en": "I just finished reading a sunbeam."
+        },
+        {
+          "ru": "А у тени есть корни?",
+          "en": "Do shadows have roots?"
+        },
+        {
+          "ru": "Тишина мне к лицу.",
+          "en": "Quiet suits me."
+        },
+        {
+          "ru": "Думаю в два листа.",
+          "en": "Two leaves are better than one."
+        },
+        {
+          "ru": "Окно — это книга без обложки.",
+          "en": "A window is a book without a cover."
+        },
+        {
+          "ru": "Записал мысль на листочке.",
+          "en": "I took a little leaf note."
+        },
+        {
+          "ru": "Во сне я был дубом.",
+          "en": "I was an oak in my dream."
+        },
+        {
+          "ru": "Мне идёт задумчивость.",
+          "en": "I wear my thoughts well."
+        },
+        {
+          "ru": "Нашёл покой. Он под горшком.",
+          "en": "Found my peace under the pot."
+        },
+        {
+          "ru": "Мой план на вечер — расти.",
+          "en": "My evening plan is to grow."
+        }
+      ]
+    },
+    {
+      "id": "bella",
+      "name": {
+        "ru": "Белла",
+        "en": "Bella"
+      },
+      "lines": [
+        {
+          "ru": "Мой лучший ракурс? Все!",
+          "en": "My best angle? All of them!"
+        },
+        {
+          "ru": "И лучик света на поклон!",
+          "en": "A bow for the sunbeam!"
+        },
+        {
+          "ru": "Лепестки готовы к премьере.",
+          "en": "Petals ready for opening night."
+        },
+        {
+          "ru": "Бал на подоконнике?",
+          "en": "A windowsill ball?"
+        },
+        {
+          "ru": "Я репетирую весну.",
+          "en": "I'm rehearsing for spring."
+        },
+        {
+          "ru": "Пусть звёзды подождут.",
+          "en": "The stars can wait."
+        },
+        {
+          "ru": "Розовый — тоже настроение.",
+          "en": "Pink is a mood."
+        },
+        {
+          "ru": "Тсс! Мой выход.",
+          "en": "Shh! I'm on."
+        },
+        {
+          "ru": "Поклон налево, улыбка направо.",
+          "en": "Bow left, smile right."
+        },
+        {
+          "ru": "Танцую вальс с тенью.",
+          "en": "Waltzing with my shadow."
+        },
+        {
+          "ru": "Мой наряд сшит из света.",
+          "en": "My gown is made of light."
+        },
+        {
+          "ru": "Ещё один лепесток на бис!",
+          "en": "One more petal for the encore!"
+        }
+      ]
+    },
+    {
+      "id": "spike",
+      "name": {
+        "ru": "Спайк",
+        "en": "Spike"
+      },
+      "lines": [
+        {
+          "ru": "Я не колючий. Я с узором.",
+          "en": "Not prickly. Patterned."
+        },
+        {
+          "ru": "Обнимаю на расстоянии.",
+          "en": "Long-distance hugs."
+        },
+        {
+          "ru": "Мой цветок? Так и задумано.",
+          "en": "The flower? Part of the plan."
+        },
+        {
+          "ru": "Всё под контролем. Почти.",
+          "en": "Everything's under control. Mostly."
+        },
+        {
+          "ru": "Мягкий свет. Одобряю.",
+          "en": "Soft light. Approved."
+        },
+        {
+          "ru": "Колючки тоже отдыхают.",
+          "en": "Spines need breaks too."
+        },
+        {
+          "ru": "Цветок у меня за главного.",
+          "en": "The flower is in charge."
+        },
+        {
+          "ru": "Я улыбаюсь. Внутри.",
+          "en": "I'm smiling. Inside."
+        },
+        {
+          "ru": "У меня сегодня острый ум.",
+          "en": "Feeling sharp today."
+        },
+        {
+          "ru": "Уют? Ладно, пусть будет.",
+          "en": "Cozy? Fine, I'll take it."
+        },
+        {
+          "ru": "Подвинулся на миллиметр.",
+          "en": "I moved a whole millimeter."
+        },
+        {
+          "ru": "Секрет мягкости под замком.",
+          "en": "My soft side is classified."
+        }
+      ]
+    },
+    {
+      "id": "monti",
+      "name": {
+        "ru": "Монти",
+        "en": "Monti"
+      },
+      "lines": [
+        {
+          "ru": "Окно вижу. Курс на запад!",
+          "en": "Window in sight. Head west!"
+        },
+        {
+          "ru": "За шторой целый материк.",
+          "en": "A continent behind the curtain!"
+        },
+        {
+          "ru": "Нашёл островок солнца!",
+          "en": "Found an island of sunlight!"
+        },
+        {
+          "ru": "Лист поднят. Отплываем?",
+          "en": "Leaf sail up. Ready to go?"
+        },
+        {
+          "ru": "Тень похожа на карту.",
+          "en": "My shadow looks like a map."
+        },
+        {
+          "ru": "Следующая остановка — Луна.",
+          "en": "Next stop, the Moon."
+        },
+        {
+          "ru": "По жилкам бегут тропинки.",
+          "en": "My veins are tiny trails."
+        },
+        {
+          "ru": "Я капитан подоконника!",
+          "en": "Captain of the windowsill!"
+        },
+        {
+          "ru": "Взял в поход запасную тень.",
+          "en": "I packed a spare shadow."
+        },
+        {
+          "ru": "Отсюда до кухни три джунгля.",
+          "en": "Three jungles to the kitchen."
+        },
+        {
+          "ru": "Ветер, расскажи про море.",
+          "en": "Wind, tell me about the sea."
+        },
+        {
+          "ru": "Горшок на якоре. Я дома.",
+          "en": "Pot anchored. I'm home."
+        }
+      ]
+    }
+  ]
+}

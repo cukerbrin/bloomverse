@@ -53,11 +53,22 @@ describe('room cosmetic feedback', () => {
     expect(fresh.result.current.pending).toEqual({});
   });
 
+  it('plays each photo receipt once even after acknowledgement, scoped to its plant', () => {
+    const { result } = renderHook(useRoomFeedback, { wrapper: RoomFeedbackProvider });
+    act(() => result.current.publish('one', 'photo', 'receipt'));
+    act(() => result.current.acknowledge('one', result.current.pending.one.id));
+    act(() => result.current.publish('one', 'photo', 'receipt'));
+    expect(result.current.pending.one).toBeUndefined();
+    act(() => result.current.publish('two', 'photo', 'receipt'));
+    expect(result.current.pending.two.interaction).toBe('photo');
+  });
+
   it('does not animate unequip, spending or unrelated social actions', () => {
     expect(confirmedRoomInteraction('equip', { itemId: null })).toBeUndefined();
     expect(confirmedRoomInteraction('buy', { itemId: 'badge_star' })).toBeUndefined();
     expect(confirmedRoomInteraction('heart', { targetId: 'friend' })).toBeUndefined();
     expect(confirmedRoomInteraction('journal', { kind: 'watering' })).toBeUndefined();
+    expect(confirmedRoomInteraction('journal', { kind: 'bloom' })).toBe('bloom');
     expect(confirmedRoomInteraction('journal', { kind: 'leaf' })).toBe('new-leaf');
     expect(confirmedRoomInteraction('gift_open', { giftId: 'gift' })).toBe('accessory');
   });

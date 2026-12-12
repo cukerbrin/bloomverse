@@ -93,6 +93,7 @@ function GardenData({ copy, client, onDelete }: Pick<CommunityProps, 'client' | 
       })}><Download size={17} aria-hidden="true" />{copy.exportData}</button>
       {exportAction.error !== null && <Problem title={copy.serverError} error={exportAction.error} />}
       <hr />
+      <details className="bv-account-help"><summary>{copy.closeTitle}</summary><p>{copy.closeInfo}</p></details>
       <p>{copy.deleteBody}</p>
       {deleted && <p className="bv-success" role="status">{copy.dataDeleted}</p>}
       {confirming

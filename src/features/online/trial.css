@@ -1,0 +1,41 @@
+.bv-trial {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  min-height: 460px;
+  background: linear-gradient(#10372335, transparent 60%, #28170c88), url('/greenhouse/room-monti.png') center 58% / cover;
+  padding: 14px;
+  overflow: hidden;
+}
+.bv-trial-tag, .bv-trial-pause {
+  grid-area: 1/1;
+  justify-self: start;
+  align-self: start;
+  padding: 6px 12px;
+  border-radius: 18px;
+  background: #12382df2;
+  color: #fff6d9;
+  font-size: .85rem;
+  font-weight: 800;
+  z-index: 1;
+}
+.bv-trial-pause { justify-self: end; border: 1px solid #ffe5a5; cursor: pointer; min-height: 38px; }
+.bv-trial-rig { position: absolute; bottom: 60px; width: 94%; display: flex; align-items: flex-end; justify-content: center; height: calc(100% - 150px); }
+.bv-trial-still { height: calc(100% - 100px); }
+.bv-trial-bubble { grid-area: 2/1; z-index: 1; align-self: start; margin-top: 6px; text-align: center; max-width: 340px; padding: 10px 16px; border-radius: 20px 20px 20px 5px; background: #fff6de; color: #193e2d; line-height: 1.25; box-shadow: 0 3px 10px #331d1155; pointer-events: none; }
+.bv-trial-bubble:empty { visibility: hidden; }
+.bv-trial .bv-trial-start { grid-area: 3/1; z-index: 1; min-height: 45px; padding: 9px 18px; color: #34240d; background: linear-gradient(#ffe6a2,#ffc452); border-radius: 25px; border: 1px solid #fff1ad; box-shadow: 0 3px #955224, 0 6px 14px #32180760; font: inherit; font-weight: 900; cursor: pointer; }
+.bv-trial button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.bv-trial-invite { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; margin-top: 8px; }
+.bv-trial-invite a, .bv-account-help summary { color: #254c36; font-weight: 900; text-decoration: underline; cursor: pointer; padding: 10px 0; }
+.bv-account-help { margin-top: 12px; }
+@media (max-width: 760px) {
+  .bv-trial { min-height: 337px; padding: 9px; }
+  .bv-trial-invite { font-size: .9rem; margin-top: 1px; }
+  .bv-trial-invite a { min-height: 42px; display: inline-flex; align-items: center; }
+  .bv-trial-bubble { font-size: .9rem; }
+  .bv-trial + .bv-welcome-content { padding: 19px; }
+  .bv-trial + .bv-welcome-content h1 { font-size: 1.45rem; }
+}

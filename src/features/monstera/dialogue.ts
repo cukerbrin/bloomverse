@@ -66,6 +66,15 @@ export const dialogue = {
     ['It’s a good moment to sit with the leaves.', 'Хороший момент, чтобы посидеть среди листьев.'],
     ['The afternoon light is doing something interesting.', 'Посмотри, как интересно ложится дневной свет.'],
   ],
+  bloom: [
+    ['A new stop on our trail. Flower lookout!', 'Новая остановка на маршруте. Цветочная смотровая!'],
+    ['A flower belongs on the cover of our logbook.', 'Такому цветку место на обложке журнала экспедиции.'],
+    ['A bloom worth a detour!', 'Ради такого цветка я готов свернуть с тропы!'],
+    ['Today our expedition smells like a garden.', 'Сегодня наша экспедиция пахнет садом.'],
+    ['A flower for the captain’s hat!', 'Цветок для капитанской шляпы!'],
+    ['A bloom! Let’s mark it on our map.', 'Цветение! Отметим его на нашей карте.'],
+    ['A flower on our expedition!', 'В нашей экспедиции появился цветок!'],
+  ],
   'new-leaf': [
     ['A new leaf! It took its time and then made an entrance.', 'Новый лист! Не торопился, зато эффектно появился.'],
     ['That little curl is going to need its own portrait.', 'Этому маленькому завитку нужен отдельный портрет.'],

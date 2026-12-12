@@ -1,3 +1,4 @@
+import { pilotEvent } from './pilot';
 import { LockKeyhole, Plus, Sprout, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,6 +35,7 @@ function NewPlant({ client, copy, close, created }: Pick<CommunityProps, 'client
             p_name: name.trim(), p_species: species, p_avatar: avatar,
           }));
           setName('');
+          pilotEvent('first_plant_created');
           created(id);
         });
       }}>

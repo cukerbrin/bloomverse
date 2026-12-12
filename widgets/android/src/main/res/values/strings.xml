@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">BLOOMVERSE</string>
+    <string name="demo_title">Plant on your home screen</string>
+    <string name="hint">Add BLOOMVERSE from your launcher’s widget picker. This demo uses local plants and works offline.</string>
+    <string name="widget_instance">Widget #%1$d</string>
+    <string name="hourly">Hourly phrases</string>
+    <string name="timing">Android may delay updates to save battery. Phrases appear inside the widget.</string>
+    <string name="save">Save</string>
+    <string name="empty">No widgets yet.</string>
+    <string name="plant_accessibility">%1$s. Open widget settings</string>
+    <string name="unknown">Choose a plant in widget settings</string>
+</resources>

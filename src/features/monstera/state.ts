@@ -12,6 +12,7 @@ type ReactionRequest = {
 };
 
 type ReactionPhase = {
+  source?: Interaction;
   kind: 'reaction';
   emotion: Emotion;
   priority: number;
@@ -64,6 +65,7 @@ const patterns: Record<Interaction, { emotion: Emotion; priority: number; cooldo
   photo: { emotion: 'surprised', priority: 40, cooldown: 1_350, poseTime: 700 },
   accessory: { emotion: 'thinking', priority: 40, cooldown: 650, poseTime: 780 },
   care: { emotion: 'joy', priority: 50, cooldown: 1_550, poseTime: 780 },
+  bloom: { emotion: 'joy', priority: 60, cooldown: 2_100, poseTime: 900 },
   'new-leaf': { emotion: 'new-leaf', priority: 60, cooldown: 2_100, poseTime: 1_250 },
   visitor: { emotion: 'thinking', priority: 5, cooldown: 3_000, poseTime: 880 },
 };
@@ -179,6 +181,7 @@ function reactNow(state: MonsteraState, request: ReactionRequest, now: number): 
     phase: {
       kind: 'reaction',
       emotion: expression,
+      source: event,
       priority,
       leafId: event === 'touch' ? leafId ?? 'hero' : null,
       stage: line ? 'pose' : 'settle',

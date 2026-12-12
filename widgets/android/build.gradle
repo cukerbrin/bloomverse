@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+}
+
+android {
+    namespace 'org.bloomverse.widget'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'org.bloomverse.widget.demo'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/widgetAssets')
+}
+
+
+tasks.register('syncWidgetAssets', Sync) {
+    from('../shared') {
+        include 'catalog.json', 'art/*.png', 'art/*.jpg'
+    }
+    into layout.buildDirectory.dir('generated/widgetAssets')
+}
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('syncWidgetAssets')
+}

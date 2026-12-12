@@ -168,7 +168,7 @@ describe('idle timing and pausing', () => {
 });
 
 describe('scripted localization', () => {
-  it('has distinct localized pairs in all eight contexts', () => {
+  it('has distinct localized pairs in all nine contexts', () => {
     const all = Object.values(dialogue).flat();
     expect(all.length).toBeGreaterThanOrEqual(50);
     expect(new Set(all.map(([en]) => en)).size).toBe(all.length);
@@ -212,7 +212,8 @@ describe('expanded companions and selectable personality', () => {
     for (const character of cast) {
       const { touch, visitor, ...ordinary } = nativeDialogues[character];
       const entries = [...Object.values(ordinary).flat(), ...Object.values(touch).flat(), ...Object.values(visitor).flat()];
-      expect(Object.keys(ordinary)).toHaveLength(6);
+      expect(Object.keys(ordinary)).toHaveLength(7);
+      expect(ordinary.bloom.length).toBeGreaterThan(0);
       expect(Object.keys(touch)).toHaveLength(4);
       expect(Object.keys(visitor)).toHaveLength(5);
       expect(entries.length).toBeGreaterThanOrEqual(50);

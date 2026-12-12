@@ -201,6 +201,7 @@ export function useMonstera(locale: Locale, character: CharacterId = 'monti', pe
     gaze: reducedMotion ? centeredGaze : state.gaze,
     activeLeaf: phase.kind === 'reaction' ? phase.leafId : null,
     responseKey: state.reactionSequence,
+    confirmed: phase.kind === 'reaction' && ['photo', 'care', 'bloom', 'new-leaf'].includes(phase.source ?? ''),
     speech: showingLine?.[locale] ?? null,
     speechId: showingLine?.id ?? null,
     paused: userPaused,

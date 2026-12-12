@@ -14,7 +14,7 @@ type Props = {
   plantId: string; character: CharacterId; name: string; locale: Locale; touchLabel: string;
   badge?: ReactNode; badgeClass?: string; pot?: string; suspended?: boolean; decorative?: boolean;
   reaction?: RoomReaction; onTouch?: () => void;
-  children: (view: { art: ReactNode; speech: string | null; controls: ReactNode; speaking: boolean }) => ReactNode;
+  children: (view: { art: ReactNode; speech: string | null; controls: ReactNode; speaking: boolean; confirmed: boolean; muted: boolean }) => ReactNode;
 };
 
 // The caller keys this by real plant identity, not only avatar: no state leaks between two ficuses.
@@ -65,5 +65,5 @@ export function RoomCompanion({ plantId, character, name, locale, touchLabel, ba
     </div>
     <p>{ru ? 'Бабочки, божьи коровки, стрекозы и светлячки иногда заглядывают по одному.' : 'Butterflies, ladybugs, dragonflies and fireflies occasionally drop by, one at a time.'}</p>
   </details>;
-  return children({ art, speech: pet.speech, speaking: pet.talking, controls });
+  return children({ art, speech: pet.speech, speaking: pet.talking, confirmed: pet.confirmed, muted: pet.muted, controls });
 }

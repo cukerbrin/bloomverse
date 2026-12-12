@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const storageKey = 'bloomverse.greenhouse.v1';
 const illustration = resolve('public/greenhouse/fred.png');
 
-test('dated photos are recompressed, compared, persisted and transferred with a backup', async ({ page, browser }, testInfo) => {
+test('dated photos are recompressed, compared, persisted and transferred with a backup', async ({ page, browser, baseURL }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/greenhouse/profile/fred');
   await page.getByRole('link', { name: 'Фотоистория', exact: true }).click();
@@ -64,21 +64,21 @@ test('dated photos are recompressed, compared, persisted and transferred with a 
   const file = testInfo.outputPath('garden-with-photos.json');
   await download.saveAs(file);
   expect(JSON.parse(await readFile(file, 'utf8')).snapshot.photos.fred).toEqual(photos);
-  const other = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const other = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   try {
     const target = await other.newPage();
-    await target.goto('http://127.0.0.1:4173/greenhouse/backup');
+    await target.goto('/greenhouse/backup');
     await target.getByLabel('Выбрать файл копии', { exact: true }).setInputFiles(file);
     await target.getByRole('checkbox', { name: 'Заменить текущий сад данными из копии', exact: true }).check();
     await target.getByRole('button', { name: 'Восстановить сад', exact: true }).click();
     await expect(target.getByText('Сад восстановлен', { exact: true })).toBeVisible();
-    await target.goto('http://127.0.0.1:4173/greenhouse/photos/fred');
+    await target.goto('/greenhouse/photos/fred');
     await expect(target.locator('.gh-photo-item')).toHaveCount(2);
     await expect.poll(() => target.locator('.gh-photo-open img').evaluateAll(images => images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
     expect(await target.evaluate(key => JSON.parse(localStorage.getItem(key)!).photos.fred, storageKey)).toEqual(photos);
     await target.reload();
     await expect(target.locator('.gh-photo-item')).toHaveCount(2);
-    await target.goto('http://127.0.0.1:4173/greenhouse/photos/bella');
+    await target.goto('/greenhouse/photos/bella');
     await expect(target.locator('.gh-photo-item')).toHaveCount(0);
   } finally { await other.close(); }
 });

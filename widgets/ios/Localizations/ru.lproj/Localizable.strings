@@ -1,0 +1,16 @@
+"Widget setup" = "Настройка виджета";
+"BLOOMVERSE companion" = "Питомец BLOOMVERSE";
+"Create a named setup in BLOOMVERSE, then choose it here." = "Создайте настройку с названием в BLOOMVERSE и выберите её здесь.";
+"A quiet plant companion for your Home Screen." = "Растение для домашнего экрана.";
+"Open BLOOMVERSE to set up a companion." = "Откройте BLOOMVERSE, чтобы выбрать питомца.";
+"Offline demo with four sample companions." = "Демо с четырьмя питомцами. Работает без интернета.";
+"Add the BLOOMVERSE widget from the Home Screen gallery. Edit the widget and select a named setup. Create a different setup for each widget you want to control separately." = "Добавьте виджет BLOOMVERSE из галереи домашнего экрана. В меню редактирования виджета выберите настройку. Чтобы управлять виджетами раздельно, создайте отдельную настройку для каждого.";
+"Widget storage is unavailable. Check the App Group configuration." = "Хранилище виджетов недоступно. Проверьте настройку App Group.";
+"Widget setups" = "Настройки виджетов";
+"New setup" = "Новая настройка";
+"Name" = "Название";
+"Companion" = "Питомец";
+"Create setup" = "Создать настройку";
+"Hourly phrases" = "Фразы каждый час";
+"Text changes inside the widget. No sound or notifications." = "Текст меняется в виджете. Без звука и уведомлений.";
+"This setup is no longer available." = "Эта настройка больше недоступна.";

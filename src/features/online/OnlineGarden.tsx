@@ -26,6 +26,8 @@ import { Profile } from './Profile';
 import { Register } from './Register';
 import { OnlineSettings } from './Settings';
 import './online.css';
+import { Trial } from './Trial';
+import { pilotEvent } from './pilot';
 import { RoomFeedbackProvider } from '../monstera/RoomFeedbackProvider';
 
 const pages = [
@@ -91,10 +93,9 @@ function SignIn({ client, copy }: { client: SupabaseClient; copy: OnlineCopy }) 
   const action = useOnlineAction();
 
   return (
-    <WelcomeCard>
-        <h1>{copy.navigation}</h1>
-        <p>{copy.intro}</p>
-        <p>{copy.inviteOnly}</p>
+    <WelcomeCard art={<Trial copy={copy} locale={copy === onlineCopy.ru ? 'ru' : 'en'} />}>
+        <h1>{copy.intro}</h1>
+        <div className="bv-trial-invite"><span>{copy.inviteHint}</span><Link to="/online/register">{copy.signUp}</Link></div>
         <form className="bv-form" onSubmit={async (event) => {
           event.preventDefault();
           await action.run(async () => {
@@ -108,7 +109,7 @@ function SignIn({ client, copy }: { client: SupabaseClient; copy: OnlineCopy }) 
           {action.error !== null && <Problem title={copy.authError} error={action.error} />}
           <button className="bv-button bv-primary" type="submit" disabled={action.busy}>{action.busy ? copy.signingIn : copy.signIn}</button>
         </form>
-        <Link className="bv-button bv-secondary bv-auth-switch" to="/online/register">{copy.signUp}</Link>
+        <details className="bv-account-help"><summary>{copy.recovery}</summary><p>{copy.hostHelp}</p></details>
     </WelcomeCard>
   );
 }
@@ -202,6 +203,7 @@ function SignedIn({ client, session, shell }: { client: SupabaseClient; session:
   });
   const issue = action.error !== null && <Problem title={copy.serverError} error={action.error} />;
 
+  useEffect(() => { if (status.data === 'active') pilotEvent('return_seen'); }, [status.data]);
   if (status.data === 'active') return <RoomFeedbackProvider><MemberGarden client={client} session={session} shell={shell} signOut={signOut} issue={issue} /></RoomFeedbackProvider>;
   return (
     <Shell {...shell} signOut={signOut}>
