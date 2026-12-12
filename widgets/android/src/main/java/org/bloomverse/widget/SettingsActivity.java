@@ -1,13 +1,21 @@
 package org.bloomverse.widget;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.ViewGroup;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Toast;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -22,6 +30,11 @@ public final class SettingsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        showEditors();
+    }
+
+    private void showEditors() {
         boolean configuring = AppWidgetManager.ACTION_APPWIDGET_CONFIGURE.equals(getIntent().getAction());
         int requestedId = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID);
@@ -77,6 +90,8 @@ public final class SettingsActivity extends Activity {
             return;
         }
         WidgetState state = WidgetState.load(this, id);
+        boolean usesLink = LinkStore.usesLink(this, id);
+        LinkStore.Link link = usesLink ? LinkStore.load(this, id) : null;
         ArrayList<String> names = new ArrayList<>();
         int selected = 0;
         for (Catalog.Plant plant : plants) {
@@ -91,7 +106,7 @@ public final class SettingsActivity extends Activity {
         spinner.setAdapter(adapter);
         spinner.setSelection(selected);
         spinner.setMinimumHeight(dp(48));
-        editor.addView(spinner);
+        if (!usesLink) editor.addView(spinner);
 
         Switch phrases = new Switch(this);
         phrases.setText(R.string.hourly);
@@ -120,7 +135,85 @@ public final class SettingsActivity extends Activity {
                 }
             }
         });
-        editor.addView(save);
+        if (!usesLink) editor.addView(save);
+        if (!configuring && state != null) addLinkEditor(editor, id, link, usesLink);
+    }
+
+
+    private void addLinkEditor(LinearLayout editor, int id, LinkStore.Link link, boolean usesLink) {
+        if (link != null) {
+            addText(editor, getString(R.string.link_connected, link.origin.toString()), 16);
+            if (!LinkStore.canRender(this, id, link, System.currentTimeMillis())) {
+                addText(editor, getString(R.string.link_expired), 14);
+            }
+            addAction(editor, R.string.link_refresh, !LinkActions.busy(id), () -> {
+                LinkActions.refresh(this, id, this::linkResult);
+                showEditors();
+            });
+            addAction(editor, R.string.link_forget, !LinkActions.busy(id), () ->
+                new AlertDialog.Builder(this).setMessage(R.string.link_forget_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.link_forget, (dialog, which) -> {
+                        LinkActions.forget(this, id, this::linkResult);
+                        showEditors();
+                    }).show());
+            return;
+        }
+
+        if (usesLink) {
+            addText(editor, getString(R.string.link_neutral), 16);
+            addAction(editor, R.string.link_use_demo, !LinkActions.busy(id), () -> {
+                LinkStore.delete(this, id);
+                showEditors();
+            });
+        }
+
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setSaveEnabled(false);
+        input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        input.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(512) });
+        input.setHint(R.string.link_hint);
+        editor.addView(input);
+        addAction(editor, R.string.link_review, !LinkActions.busy(id), () -> {
+            LinkRules.Invitation invitation = LinkRules.parse(input.getText().toString());
+            if (invitation == null) {
+                input.setError(getString(R.string.link_input_invalid));
+                return;
+            }
+            new AlertDialog.Builder(this).setTitle(R.string.link_connect_title)
+                .setMessage(getString(R.string.link_confirm, invitation.origin.toString()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.link_connect, (dialog, which) -> {
+                    input.getText().clear();
+                    LinkActions.claim(this, id, invitation, this::linkResult);
+                    showEditors();
+                }).show();
+        });
+        if (LinkActions.busy(id)) addText(editor, getString(R.string.link_checking), 14);
+    }
+
+    private void addAction(LinearLayout parent, int label, boolean enabled, Runnable handler) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setEnabled(enabled);
+        button.setOnClickListener(view -> handler.run());
+        parent.addView(button);
+    }
+
+    private void linkResult(LinkActions.Status status) {
+        if (isFinishing() || isDestroyed()) return;
+        int message = switch (status) {
+            case CONNECTED -> R.string.link_updated;
+            case INVALID -> R.string.link_invalid;
+            case UNAVAILABLE -> R.string.link_unavailable;
+            case LOCAL_ONLY -> R.string.link_local_only;
+            case FORGOTTEN -> R.string.link_forgotten;
+        };
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        showEditors();
     }
 
     private boolean save(int id, String plant, boolean phrases) {

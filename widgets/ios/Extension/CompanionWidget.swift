@@ -70,26 +70,38 @@ struct CompanionProvider: AppIntentTimelineProvider {
             return Timeline(entries: [CompanionEntry(date: now, plant: nil)], policy: .never)
         }
 
-        let quiet = CompanionEntry(date: now, plant: profile.plant, profileID: id, generation: profile.generation)
+        let neutral = CompanionEntry(date: now, plant: nil, profileID: id, generation: profile.generation)
+        guard let plant = profile.displayPlant(at: now) else {
+            return Timeline(entries: [neutral], policy: .never)
+        }
+        let quiet = CompanionEntry(date: now, plant: plant, profileID: id, generation: profile.generation)
+        let expiry = profile.garden?.expiresAt
+        let expiryEntry = expiry.map {
+            CompanionEntry(date: $0, plant: nil, profileID: id, generation: profile.generation)
+        }
         guard profile.phrasesEnabled,
-              let lines = Catalog.load()?.character(profile.plant)?.lines, !lines.isEmpty else {
-            return Timeline(entries: [quiet], policy: .never)
+              let lines = Catalog.load()?.character(plant)?.lines, !lines.isEmpty else {
+            return Timeline(entries: [quiet] + [expiryEntry].compactMap { $0 }, policy: .never)
         }
 
         let schedule = ProfileStore.schedule(for: profile, now: now, record: observe)
         let slots = PhraseSchedule.slots(anchor: schedule.anchor, now: now, lastObserved: schedule.slot)
-        let entries = slots.map { slot in
-            CompanionEntry(
-                date: slot.date, plant: profile.plant, profileID: id, generation: profile.generation,
+        var entries = slots.compactMap { slot -> CompanionEntry? in
+            if let expiry, slot.date >= expiry { return nil }
+            return CompanionEntry(
+                date: slot.date, plant: plant, profileID: id, generation: profile.generation,
                 phrase: PhraseSchedule.line(for: slot.number, lines: lines, locale: widgetLocale)
             )
         }
         guard let current = try? ProfileStore.load().first(where: { $0.id == id }),
-              current.generation == profile.generation else {
+              current.generation == profile.generation,
+              current.plant == profile.plant, current.garden?.expiresAt == expiry else {
             // A host edit arrived during generation. Discard the old timeline.
-            return Timeline(entries: [quiet], policy: .after(now.addingTimeInterval(60)))
+            return Timeline(entries: [neutral], policy: .after(now.addingTimeInterval(60)))
         }
-        return Timeline(entries: entries, policy: .after(slots[23].date))
+        if let expiryEntry { entries.append(expiryEntry) }
+        let refill = slots[23].date
+        return Timeline(entries: entries, policy: expiry.map { $0 <= refill } == true ? .never : .after(refill))
     }
 }
 
@@ -106,8 +118,10 @@ struct CompanionView: View {
 
     var body: some View {
         let profile = activeProfile
-        let plant = entry.profileID == nil ? entry.plant : profile?.plant
-        let phrase = entry.profileID == nil || (profile?.phrasesEnabled == true && profile?.generation == entry.generation)
+        let plant = entry.profileID == nil
+            ? entry.plant
+            : entry.plant.flatMap { _ in profile?.displayPlant(at: max(Date(), entry.date)) }
+        let phrase = entry.profileID == nil || (profile?.phrasesEnabled == true && profile?.generation == entry.generation && plant == entry.plant)
             ? entry.phrase : nil
         Group {
             if let plant {

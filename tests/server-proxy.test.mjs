@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import process from 'node:process';
 import { setImmediate } from 'node:timers/promises';
 import { URL } from 'node:url';
+import { createWidgetApi } from '../deploy/widgets.mjs';
+import { createHash } from 'node:crypto';
 import { createBloomverseServer } from '../deploy/server.mjs';
 
 function fakeJwt(role) {
@@ -295,4 +297,42 @@ test('bounds global and auth requests with a reset after one minute', async (t) 
   now = 60_000;
   assert.equal((await send(port, '/api/auth/v1/settings')).status, 200);
   assert.equal(hits.length, 2);
+});
+
+test('widget API keeps codes in bodies, digests upstream and returns only the device projection', async t => {
+  const path = '/api/beta/widget';
+  const code = 'a'.repeat(64);
+  const projection = { version:1, plantId:'10000000-0000-4000-8000-000000000001', avatar:'monti', personality:'artist' };
+  const calls = [];
+  const widgetApi = createWidgetApi({ serviceKey:secretFixture, fetchImpl: async (url, options) => {
+    assert.equal(url, 'http://127.0.0.1:8080/rest/v1/rpc/bv_widget_device');
+    calls.push(JSON.parse(options.body));
+    return { ok:true, json: async () => ({ ...projection, privateField:'hidden', accessToken:'untrusted' }) };
+  } });
+  const { port, hits } = await fixture(t, { widgetApi });
+  const post = (data, extra={}, suffix='') => send(port, path+suffix, { method:'POST',
+    headers:{'content-type':'application/json',...extra}, body:JSON.stringify(data) });
+  const claim = { action:'claim', code };
+  assert.equal((await send(port,path)).status,405);
+  assert.equal((await post(claim,{},'?code=blocked')).status,400);
+  assert.equal((await post(claim,{ origin:'https://other.example' })).status,403);
+  assert.equal((await post(claim,{ 'content-type':'text/plain' })).status,415);
+  assert.equal((await post({ ...claim, code:code.repeat(10) })).status,413);
+  assert.equal((await post({ action:'refresh' })).status,401);
+  assert.equal((await post({ action:'refresh', code },{ authorization:'Bearer '+code })).status,400);
+  assert.equal((await post({ ...claim, plantId:projection.plantId })).status,400);
+  assert.equal((await post({ ...claim, code:code.toUpperCase() })).status,400);
+  assert.equal((await post(claim,{ authorization:'Bearer '+fakeJwt('authenticated') })).status,400);
+  assert.equal(calls.length,0);
+  const response = await post(claim);
+  assert.equal(response.status,200);
+  assert.match(response.headers['cache-control'],/no-store/);
+  const {accessToken,...body} = JSON.parse(response.body);
+  assert.deepEqual(body,projection);
+  assert.match(accessToken,/^[a-f0-9]{64}$/);
+  const sha = value => createHash('sha256').update(value).digest('hex');
+  assert.deepEqual(calls[0],{ p_action:'claim', p_digest:sha(code), p_new_digest:sha(accessToken) });
+  assert.deepEqual(JSON.parse((await post({action:'refresh'},{authorization:'Bearer '+accessToken})).body),projection);
+  assert.deepEqual(calls[1],{ p_action:'refresh', p_digest:sha(accessToken), p_new_digest:null });
+  assert.equal(hits.length,0);
 });

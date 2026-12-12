@@ -37,13 +37,29 @@ struct Catalog: Decodable {
     }
 }
 
+struct GardenProjection: Codable {
+    // Only the freshness marker is shared with the extension. A nil marker means access ended.
+    static let lifetime: TimeInterval = 7 * 24 * 3_600
+    let verifiedAt: Date?
+
+    var expiresAt: Date? { verifiedAt?.addingTimeInterval(Self.lifetime) }
+}
+
 struct WidgetProfile: Codable, Identifiable {
     var id = UUID()
     var name: String
-    var plant: Plant
+    var plant: Plant?
     var phrasesEnabled = true
     var anchor: Date? = nil
     var generation = UUID()
+
+    var garden: GardenProjection? = nil
+
+    func displayPlant(at date: Date) -> Plant? {
+        guard let garden else { return plant }
+        guard let expiresAt = garden.expiresAt, date < expiresAt else { return nil }
+        return plant
+    }
 
     mutating func setPhrases(_ enabled: Bool, now: Date = Date()) {
         guard phrasesEnabled != enabled else { return }

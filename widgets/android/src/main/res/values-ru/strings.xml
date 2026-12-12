@@ -9,4 +9,24 @@
     <string name="empty">Пока нет виджетов.</string>
     <string name="plant_accessibility">%1$s. Открыть настройки виджета</string>
     <string name="unknown">Выберите растение в настройках виджета</string>
+    <string name="link_neutral">Связанное растение недоступно</string>
+    <string name="link_profile_accessibility">%1$s. Открыть профиль растения</string>
+    <string name="link_connected">Сад на %1$s</string>
+    <string name="link_expired">Срок хранения образа растения истёк. Обновите доступ, чтобы снова показать растение.</string>
+    <string name="link_refresh">Обновить доступ</string>
+    <string name="link_forget">Забыть привязку</string>
+    <string name="link_forget_confirm">Убрать растение с виджета и попробовать отозвать доступ устройства на сервере сада?</string>
+    <string name="link_use_demo">Вернуться к демо</string>
+    <string name="link_hint">Вставьте ссылку для виджета</string>
+    <string name="link_review">Проверить ссылку</string>
+    <string name="link_input_invalid">Вставьте действующую HTTPS-ссылку на виджет из сада.</string>
+    <string name="link_connect_title">Подключение виджета</string>
+    <string name="link_confirm">Отправить одноразовый код в сад на %1$s для подключения виджета?</string>
+    <string name="link_connect">Подключить</string>
+    <string name="link_checking">Подключаемся к саду…</string>
+    <string name="link_updated">Привязка виджета обновлена.</string>
+    <string name="link_invalid">Ссылка недействительна, истекла или отозвана.</string>
+    <string name="link_unavailable">Сейчас не удалось проверить доступ. Повторите попытку позже.</string>
+    <string name="link_local_only">Привязка удалена с устройства. Отзовите её в саду, чтобы закрыть доступ на сервере.</string>
+    <string name="link_forgotten">Привязка виджета удалена.</string>
 </resources>

@@ -42,6 +42,7 @@ public final class PlantWidget extends AppWidgetProvider {
     public void onDeleted(Context context, int[] ids) {
         for (int id : ids) {
             WidgetState.delete(context, id);
+            LinkStore.delete(context, id);
         }
         refresh(context);
     }
@@ -78,16 +79,26 @@ public final class PlantWidget extends AppWidgetProvider {
         long next = Long.MAX_VALUE;
         for (int id : ids(context)) {
             WidgetState state = WidgetState.load(context, id);
-            Catalog.Plant plant = state == null ? null : Catalog.find(context, state.plant());
+            boolean linked = LinkStore.usesLink(context, id);
+            LinkStore.Link link = linked ? LinkStore.load(context, id) : null;
+            if (linked && !LinkStore.canRender(context, id, link, now)) {
+                renderPlaceholder(context, manager, id, R.string.link_neutral);
+                continue;
+            }
+            if (link != null) {
+                next = Math.min(next, link.checkedAt + LinkRules.MAX_AGE_MS);
+            }
+            String avatar = link != null ? link.avatar : state == null ? null : state.plant();
+            Catalog.Plant plant = avatar == null ? null : Catalog.find(context, avatar);
             if (plant == null) {
                 if (state != null) {
-                    renderPlaceholder(context, manager, id);
+                    renderPlaceholder(context, manager, id, R.string.unknown);
                 }
                 continue;
             }
 
             String phrase = "";
-            if (state.phrases() && !plant.lines().isEmpty()) {
+            if (state != null && state.phrases() && !plant.lines().isEmpty()) {
                 long period = Hourly.period(now, state.anchor(), state.lastPeriod());
                 if (period != state.lastPeriod()) {
                     state.at(period).save(context, id);
@@ -95,7 +106,7 @@ public final class PlantWidget extends AppWidgetProvider {
                 phrase = plant.lines().get(Hourly.index(period, plant.lines().size()));
                 next = Math.min(next, Hourly.next(state.anchor(), period));
             }
-            render(context, manager, id, plant, phrase);
+            render(context, manager, id, plant, phrase, link != null);
         }
 
         if (next == Long.MAX_VALUE) {
@@ -106,14 +117,14 @@ public final class PlantWidget extends AppWidgetProvider {
     }
 
     private static void render(Context context, AppWidgetManager manager, int id,
-                               Catalog.Plant plant, String phrase) {
+                               Catalog.Plant plant, String phrase, boolean linked) {
         int width = manager.getAppWidgetOptions(id)
             .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
         int layout = width >= 220 ? R.layout.widget_wide : R.layout.widget_compact;
         RemoteViews view = new RemoteViews(context.getPackageName(), layout);
         view.setImageViewBitmap(R.id.room, bitmap(context, "art/room_" + plant.id() + ".jpg"));
         view.setImageViewBitmap(R.id.plant, bitmap(context, "art/" + plant.id() + ".png"));
-        view.setContentDescription(R.id.plant, context.getString(R.string.plant_accessibility, plant.name()));
+        view.setContentDescription(R.id.plant, context.getString(linked ? R.string.link_profile_accessibility : R.string.plant_accessibility, plant.name()));
         view.setTextViewText(R.id.phrase, phrase);
         view.setContentDescription(R.id.phrase, null);
         view.setViewVisibility(R.id.phrase, phrase.isEmpty() ? View.GONE : View.VISIBLE);
@@ -124,15 +135,15 @@ public final class PlantWidget extends AppWidgetProvider {
         manager.updateAppWidget(id, view);
     }
 
-    private static void renderPlaceholder(Context context, AppWidgetManager manager, int id) {
+    private static void renderPlaceholder(Context context, AppWidgetManager manager, int id, int label) {
         RemoteViews view = new RemoteViews(context.getPackageName(), R.layout.widget_loading);
-        view.setTextViewText(R.id.widget_loading, context.getString(R.string.unknown));
+        view.setTextViewText(R.id.widget_loading, context.getString(label));
         view.setOnClickPendingIntent(R.id.widget_loading, settings(context, id));
         manager.updateAppWidget(id, view);
     }
 
     private static PendingIntent settings(Context context, int id) {
-        Intent intent = new Intent(context, SettingsActivity.class);
+        Intent intent = new Intent(context, WidgetTapActivity.class);
         intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
         return PendingIntent.getActivity(context, id, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

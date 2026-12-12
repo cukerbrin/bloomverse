@@ -262,3 +262,68 @@ test.describe('mobile room visitors', () => {
     expect(fixture.unexpected).toEqual([]);
   });
 });
+
+test('widget pairing is opt-in, scoped to one plant and revocable on mobile', async ({ page }, info) => {
+  const { plants, unexpected } = await onlineFixture(page);
+  const plant = plants[1];
+  plant.name = 'Белла';
+  const now = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 300000).toISOString();
+  const other = { id: 'other', plantId: plants[0].id, platform: 'windows', issuedAt: now, claimedAt: now, expiresAt };
+  let pending = false, claimed = false, calls = 0, digest = '';
+  await page.route('**/api/rest/v1/rpc/bv_widget_*', async route => {
+    calls++;
+    const input = route.request().postDataJSON();
+    if (route.request().url().endsWith('/bv_widget_issue')) {
+      expect(input).toEqual({ p_plant: plant.id, p_platform: 'ios', p_digest: expect.stringMatching(/^[a-f0-9]{64}$/) });
+      digest = input.p_digest;
+      pending = true;
+      return route.fulfill({ json: { id: 'own', expiresAt } });
+    }
+    if (route.request().url().endsWith('/bv_widget_revoke')) {
+      expect(input).toEqual({ p_id: 'own' });
+      pending = false;
+      return route.fulfill({ json: true });
+    }
+    const own = { ...other, id: 'own', plantId: plant.id, platform: 'ios', claimedAt: claimed ? now : null };
+    return route.fulfill({ json: pending ? [other, own] : [other] });
+  });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/online/garden#widget=' + 'a'.repeat(64));
+  await expect(page).toHaveURL(/\/online\/garden$/);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Русский').click();
+  await page.locator('.bv-active-picker select').selectOption(plant.id);
+  await expect(page.getByTestId('room-companion')).toHaveAttribute('data-character', 'bella');
+  expect(calls).toBe(0);
+  await button('Виджет растения').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Для этого растения пока нет подключений.')).toBeVisible();
+  await button('iPhone').click();
+  expect(digest).toBe('');
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('widget.png') });
+  await button('Создать ссылку').click();
+  await button('Скопировать ссылку').click();
+  const actual = await dialog.getByRole('textbox').evaluate(async el => {
+    const url = new URL((el as HTMLInputElement).value);
+    const value = url.hash.slice(8);
+    if (!/^#widget=[0-9a-f]{64}$/.test(url.hash) || url.protocol !== 'https:' || url.host !== location.host ||
+        url.pathname !== '/online/garden' || url.search || JSON.stringify(localStorage).includes(value) ||
+        JSON.stringify(sessionStorage).includes(value)) return 'invalid';
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2,'0')).join('');
+  });
+  expect(actual).toBe(digest);
+  claimed = true;
+  await button('Обновить').click();
+  await expect(dialog.getByText('iPhone · Подключено')).toBeVisible();
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await button('Отозвать').click();
+  await expect(button('Отозвать')).toHaveCount(0);
+  expect(pending).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});

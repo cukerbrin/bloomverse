@@ -8,6 +8,7 @@ import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { fileURLToPath, pathToFileURL, URL, URLSearchParams } from 'node:url';
 import { createBetaRegistration, DEFAULT_PRIVATE_ENV, readServiceRoleKey } from './registration.mjs';
+import { createWidgetApi } from './widgets.mjs';
 import { createOnlinePhotos } from './photos.mjs';
 import { createOnlinePush } from './push.mjs';
 
@@ -27,6 +28,7 @@ const publicFunctions = new Set([
   'bv_block_plant', 'bv_report_content', 'bv_delete_my_post', 'bv_delete_my_comment',
   'bv_delete_my_message', 'bv_export_my_data', 'bv_delete_my_data',
   'bv_game_snapshot', 'bv_game_public_profile', 'bv_game_action', 'bv_game_leaderboard', 'bv_game_contests',
+  'bv_widget_issue', 'bv_widget_list', 'bv_widget_revoke',
   'bv_create_poll', 'bv_poll_for_post', 'bv_vote_poll', 'bv_poll_export',
 ]);
 const responseCodes = new Set([
@@ -269,11 +271,14 @@ async function serveStatic(res, root, filename, contentType, head, html) {
 
 export function createBloomverseServer({
   distDir = DEFAULT_DIST, configPath = DEFAULT_CONFIG, upstreamPort = 8080,
-  authLimit = 30, generalLimit = 2000, now = Date.now, privateEnvPath = DEFAULT_PRIVATE_ENV, betaRegistration, onlinePhotos, onlinePush,
+  authLimit = 30, generalLimit = 2000, now = Date.now, privateEnvPath = DEFAULT_PRIVATE_ENV, betaRegistration, onlinePhotos, onlinePush, widgetApi,
 } = {}) {
   const config = readPublicConfig(configPath);
   const register = betaRegistration ?? createBetaRegistration({ serviceKey: readServiceRoleKey(privateEnvPath), upstreamPort });
   const photos = onlinePhotos ?? createOnlinePhotos({ serviceKey: readServiceRoleKey(privateEnvPath), publishableKey: config?.publishableKey, upstreamPort });
+  const widget = widgetApi ?? createWidgetApi({serviceKey:readServiceRoleKey(privateEnvPath),upstreamPort});
+  const countWidget = makeCounter(180, now);
+  let widgetRequests = 0;
   let photoRequests = 0;
   let heavyPhotoRequests = 0;
   let pushRequests = 0;
@@ -297,6 +302,23 @@ export function createBloomverseServer({
     const bodyExpected = (contentLength !== undefined && Number(contentLength) !== 0) || req.headers['transfer-encoding'] !== undefined;
     if (contentLength !== undefined && Number(contentLength) > largeBodyLimit) { reject(res, 413, head); return; }
     if (bodyExpected && ['GET', 'HEAD'].includes(req.method)) { reject(res, 400, head); return; }
+
+    if (path === '/api/beta/widget') {
+      if (req.method !== 'POST') { res.setHeader('Allow','POST'); reject(res,405,head); return; }
+      if (query || !bodyExpected) { reject(res,400,head); return; }
+      if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) { reject(res,415,head); return; }
+      if (!config) { reject(res,503,head); return; }
+      if (widgetRequests >= 8 || !countWidget()) { res.setHeader('Retry-After','60'); reject(res,429,head); return; }
+      widgetRequests++;
+      try {
+        const bytes = await readBody(req, 512);
+        let body;
+        try { body = JSON.parse(bytes.toString('utf8')); } catch { reject(res,400,head); return; }
+        const result = await widget({body, authorization:req.headers.authorization});
+        json(res,result.status,result.body);
+      } finally { widgetRequests--; }
+      return;
+    }
 
     if (path === '/api/beta/push') {
       if (!['GET', 'POST'].includes(req.method)) { res.setHeader('Allow', 'GET, POST'); reject(res, 405, head); return; }

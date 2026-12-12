@@ -9,4 +9,24 @@
     <string name="empty">No widgets yet.</string>
     <string name="plant_accessibility">%1$s. Open widget settings</string>
     <string name="unknown">Choose a plant in widget settings</string>
+    <string name="link_neutral">Linked plant unavailable</string>
+    <string name="link_profile_accessibility">%1$s. Open plant profile</string>
+    <string name="link_connected">Connected to %1$s</string>
+    <string name="link_expired">The local plant preview expired. Refresh to verify access and show the plant again.</string>
+    <string name="link_refresh">Refresh access</string>
+    <string name="link_forget">Forget link</string>
+    <string name="link_forget_confirm">Remove the linked plant from this widget and attempt to revoke the device link on its server?</string>
+    <string name="link_use_demo">Switch back to demo</string>
+    <string name="link_hint">Paste a widget link</string>
+    <string name="link_review">Review link</string>
+    <string name="link_input_invalid">Paste a valid HTTPS widget link from your garden.</string>
+    <string name="link_connect_title">Connect widget</string>
+    <string name="link_confirm">Send your one-time widget code to %1$s to connect this widget?</string>
+    <string name="link_connect">Connect</string>
+    <string name="link_checking">Contacting garden server…</string>
+    <string name="link_updated">Widget link updated.</string>
+    <string name="link_invalid">The link is invalid, expired or revoked.</string>
+    <string name="link_unavailable">Could not verify access now. Try again later.</string>
+    <string name="link_local_only">Link removed from this device. Revoke it from your garden to close server access.</string>
+    <string name="link_forgotten">Widget link removed.</string>
 </resources>

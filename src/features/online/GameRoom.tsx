@@ -10,6 +10,7 @@ import { GiftArtwork } from './GiftExperience';
 import { type Progress, type Wallet, useGameSnapshot } from './gameApi';
 import { gameCopy, type GameCopy } from './gameCopy';
 import { LoadState } from './parts';
+import { WidgetLinks } from './WidgetLinks';
 import { PlantVitals } from './PlantVitals';
 import './game.css';
 import { RoomCompanion } from '../monstera/RoomCompanion';
@@ -113,6 +114,7 @@ export function GardenRoom({ client, copy, language, plant, children }: Pick<Com
       <LoadState state={update} copy={copy} />
       {update.error !== undefined && <button type="button" className="bv-button bv-secondary bv-align-start" onClick={update.refresh}>{copy.retry}</button>}
       {snapshot && <PlantVitals snapshot={snapshot} language={language} game={game} careUrl={urls.care} photosUrl={urls.photos} />}
+      <WidgetLinks key={'widget-' + plant.id} plant={plant} client={client} language={language} />
       <nav className="bv-game-tiles" aria-label={game.activities}>
         {activities.map(({ label, icon }) => <Link to={urls[label]} key={label}>{label === 'photos' ? <Camera size={30} strokeWidth={1.8} aria-hidden="true" /> : <GreenhouseIcon name={icon} />}<span>{game[label]}</span></Link>)}
       </nav>

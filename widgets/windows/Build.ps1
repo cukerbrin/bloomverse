@@ -21,12 +21,14 @@ $assemblyNames = @(
     'System.Drawing.dll'
     'System.Windows.Forms.dll'
     'System.Web.Extensions.dll'
+    'System.Net.Http.dll'
+    'System.Security.dll'
 )
 $references = $assemblyNames | ForEach-Object { '/reference:' + (Join-Path $framework $_) }
 $subsystem = if ($Test) { 'exe' } else { 'winexe' }
 $executableName = if ($Test) { 'BloomverseWidget.Tests.exe' } else { 'BloomverseWidget.exe' }
 $executable = Join-Path $output $executableName
-$sources = @((Join-Path $PSScriptRoot 'Widget.cs'), (Join-Path $PSScriptRoot 'SelfTest.cs'))
+$sources = @((Join-Path $PSScriptRoot 'Widget.cs'), (Join-Path $PSScriptRoot 'Link.cs'), (Join-Path $PSScriptRoot 'LinkWindow.cs'), (Join-Path $PSScriptRoot 'SelfTest.cs'))
 $manifest = Join-Path $PSScriptRoot 'Widget.manifest'
 & $compiler /nologo /warn:4 /warnaserror+ "/target:$subsystem" "/out:$executable" "/win32manifest:$manifest" @references @sources
 if ($LASTEXITCODE -ne 0) { throw "Widget compilation failed ($LASTEXITCODE)." }

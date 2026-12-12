@@ -14,6 +14,8 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Screen = System.Windows.Forms.Screen;
 
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
+
 namespace Bloomverse.Widget
 {
     public sealed class Words
@@ -130,7 +132,7 @@ namespace Bloomverse.Widget
         }
     }
 
-    internal sealed class WidgetWindow : Window
+    internal sealed partial class WidgetWindow : Window
     {
         private readonly Catalog catalog;
         private readonly Preferences settings;
@@ -163,6 +165,8 @@ namespace Bloomverse.Widget
             this.directory = directory;
             this.settingsFile = settingsFile;
             this.garden = garden;
+            linkStore = new LinkStore(Path.Combine(Path.GetDirectoryName(settingsFile), "link.bin"));
+            link = linkStore.Load();
             if (!catalog.characters.Any(item => item.id == settings.CharacterId))
                 settings.CharacterId = catalog.characters[0].id;
 
@@ -225,6 +229,7 @@ namespace Bloomverse.Widget
             menu.Items.Add(openGarden);
             menu.Items.Add(new Separator());
             menu.Items.Add(exit);
+            AddLinkMenu(menu);
             menuButton.ContextMenu = menu;
             menuButton.Click += delegate { menu.IsOpen = true; };
             phrases.IsCheckable = true;
@@ -237,12 +242,7 @@ namespace Bloomverse.Widget
                 Save();
             };
             topmost.Click += delegate { settings.Topmost = Topmost = topmost.IsChecked; Save(); };
-            openGarden.Click += delegate
-            {
-                if (garden == null) return;
-                try { Process.Start(new ProcessStartInfo(garden.AbsoluteUri) { UseShellExecute = true }); }
-                catch (System.ComponentModel.Win32Exception) { ShowStatus(Local("Не удалось открыть сад.", "Could not open the garden.")); }
-            };
+            openGarden.Click += delegate { OpenDestination(); };
             exit.Click += delegate { Close(); };
             status.Visibility = Visibility.Collapsed;
             status.TextWrapping = TextWrapping.Wrap;
@@ -299,6 +299,9 @@ namespace Bloomverse.Widget
             {
                 closed = true;
                 timer.Stop();
+                linkTimer.Stop();
+                linkCancellation.Cancel();
+                linkCancellation.Dispose();
                 SystemEvents.DisplaySettingsChanged -= DisplaySettingsChanged;
                 SystemEvents.PowerModeChanged -= PowerModeChanged;
                 CapturePosition();
@@ -307,32 +310,45 @@ namespace Bloomverse.Widget
         }
 
         private string Local(string ru, string en) { return settings.Language == "ru" ? ru : en; }
-        private Character Selected { get { return catalog.characters.First(item => item.id == settings.CharacterId); } }
+        private Character Selected
+        {
+            get
+            {
+                string id = HasCurrentLink ? link.Projection.avatar : link == null ? settings.CharacterId : null;
+                return catalog.characters.FirstOrDefault(item => item.id == id);
+            }
+        }
 
         private void RefreshLabels()
         {
             updating = true;
             character.Items.Clear();
-            foreach (Character item in catalog.characters)
-                character.Items.Add(item.name.For(settings.Language));
-            character.SelectedIndex = Array.IndexOf(catalog.characters, Selected);
+            if (link == null)
+            {
+                foreach (Character item in catalog.characters)
+                    character.Items.Add(item.name.For(settings.Language));
+                character.SelectedIndex = Array.FindIndex(catalog.characters, item => item.id == settings.CharacterId);
+            }
+            else
+            {
+                Character item = Selected;
+                character.Items.Add(item == null ? Local("Растение", "Plant") : item.name.For(settings.Language));
+                character.SelectedIndex = 0;
+            }
             updating = false;
             language.Content = Local("EN", "RU");
             AutomationProperties.SetName(language, Local("Переключить на английский", "Switch to Russian"));
-            AutomationProperties.SetName(character, Local("Демо-растение", "Demo plant"));
+            AutomationProperties.SetName(character, link == null ? Local("Демо-растение", "Demo plant") : Local("Привязанное растение", "Linked plant"));
             AutomationProperties.SetName(scale, Local("Масштаб окна", "Window scale"));
             AutomationProperties.SetName(menuButton, Local("Настройки", "Settings"));
-            AutomationProperties.SetName(portrait, Selected.name.For(settings.Language));
+            if (Selected != null) AutomationProperties.SetName(portrait, Selected.name.For(settings.Language));
             phrases.Header = Local("Фразы каждый час", "Hourly phrases");
             phrases.IsChecked = settings.Phrases;
             topmost.Header = Local("Поверх окон", "Always on top");
             topmost.IsChecked = settings.Topmost;
-            openGarden.Header = Local("Открыть сад", "Open garden");
-            openGarden.IsEnabled = garden != null;
-            openGarden.ToolTip = garden == null ? Local("Ссылка на сад не задана", "Garden link is not configured") : null;
+            RefreshLinkLabels();
             ToolTipService.SetShowOnDisabled(openGarden, true);
             exit.Header = Local("Выйти", "Quit");
-            Title = Local("Bloomverse · Демо", "Bloomverse · Demo");
             status.Visibility = Visibility.Collapsed;
         }
 
@@ -346,10 +362,19 @@ namespace Bloomverse.Widget
 
         private void RefreshCharacter()
         {
-            string id = Selected.id;
+            Character item = Selected;
+            if (item == null)
+            {
+                portrait.Source = null;
+                scene.Background = ColorBrush("#E9E9DD");
+                scene.Child = neutral;
+                return;
+            }
+            string id = item.id;
+            scene.Child = portrait;
             portrait.Source = LoadBitmap(id + ".png");
             scene.Background = new ImageBrush(LoadBitmap("room_" + id + ".jpg")) { Stretch = Stretch.UniformToFill };
-            AutomationProperties.SetName(portrait, Selected.name.For(settings.Language));
+            if (Selected != null) AutomationProperties.SetName(portrait, Selected.name.For(settings.Language));
         }
 
         private BitmapImage LoadBitmap(string name)
@@ -378,11 +403,13 @@ namespace Bloomverse.Widget
 
         private void RenderPhrase()
         {
-            phrase.Text = settings.Phrase(Selected);
-            bubble.Visibility = settings.Phrases ? Visibility.Visible : Visibility.Collapsed;
-            scene.Height = settings.Phrases ? 152 : 193;
+            Character item = Selected;
+            bool showPhrase = settings.Phrases && item != null;
+            phrase.Text = showPhrase ? settings.Phrase(item) : String.Empty;
+            bubble.Visibility = showPhrase ? Visibility.Visible : Visibility.Collapsed;
+            scene.Height = showPhrase ? 152 : 193;
             timer.Stop();
-            if (settings.Phrases)
+            if (showPhrase)
             {
                 timer.Interval = settings.UntilNextCheck(DateTime.UtcNow);
                 timer.Start();
@@ -410,7 +437,12 @@ namespace Bloomverse.Widget
         private void PowerModeChanged(object sender, PowerModeChangedEventArgs args)
         {
             if (args.Mode == PowerModes.Resume)
-                Dispatcher.BeginInvoke(new Action(delegate { if (!closed) Advance(); }));
+                Dispatcher.BeginInvoke(new Action(async delegate
+                {
+                    if (closed) return;
+                    Advance();
+                    await LinkTick();
+                }));
         }
 
         private void CapturePosition()
