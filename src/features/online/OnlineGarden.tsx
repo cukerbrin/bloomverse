@@ -2,7 +2,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { House, Leaf, LogOut, MessagesSquare, Newspaper, Settings, UsersRound } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, NavLink, Route, Routes, useMatch } from 'react-router-dom';
+import { Link, Navigate, NavLink, Route, Routes, useMatch, useNavigate } from 'react-router-dom';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/cyrillic-700.css';
 import '@fontsource/nunito/latin-900.css';
@@ -10,6 +10,7 @@ import '@fontsource/nunito/cyrillic-900.css';
 import { getOnlineClient } from '../../lib/onlineSupabase';
 import { disconnectCarePush, observeCarePushAccount } from '../../lib/carePush';
 import { confirmResult, readResult, type BetaStatus, type Plant, type ReportTarget } from './api';
+import { AccountClosureNotice, type AccountClosureStatus } from './AccountClosure';
 import { Care } from './Care';
 import { Contests, Rankings } from './Contests';
 import { onlineCopy, type OnlineCopy, type OnlineLanguage } from './copy';
@@ -141,8 +142,9 @@ type ShellOptions = {
   changeLanguage: (language: OnlineLanguage) => void;
 };
 
-function MemberGarden({ client, session, shell, signOut, issue }: {
+function MemberGarden({ client, session, shell, signOut, issue, onAccountClosure }: {
   client: SupabaseClient; session: Session; shell: ShellOptions; signOut: () => void; issue: ReactNode;
+  onAccountClosure: (status: AccountClosureStatus) => void;
 }) {
   const { copy, language } = shell;
   const loadPlants = useCallback(() => readResult<Plant[]>(client.rpc('bv_my_plants')), [client]);
@@ -178,7 +180,7 @@ function MemberGarden({ client, session, shell, signOut, issue }: {
           <Route path="collection" element={<Collection {...community} />} />
           <Route path="contests" element={<Contests {...community} />} />
           <Route path="ranking" element={<Rankings {...community} />} />
-          <Route path="settings" element={<OnlineSettings {...community} signOut={signOut} onDelete={() => { setChosenPlant(''); plantsQuery.refresh(); }} onRestored={plantsQuery.refresh} email={session.user.email} />} />
+          <Route path="settings" element={<OnlineSettings {...community} signOut={signOut} onDelete={() => { setChosenPlant(''); plantsQuery.refresh(); }} onRestored={plantsQuery.refresh} email={session.user.email} accountCreatedAt={session.user.created_at} accessToken={session.access_token} onAccountClosure={onAccountClosure} />} />
           <Route path="*" element={<Navigate to="/online/garden" replace />} />
         </Routes>
       )}
@@ -187,7 +189,10 @@ function MemberGarden({ client, session, shell, signOut, issue }: {
   );
 }
 
-function SignedIn({ client, session, shell }: { client: SupabaseClient; session: Session; shell: ShellOptions }) {
+function SignedIn({ client, session, shell, onAccountClosure }: {
+  client: SupabaseClient; session: Session; shell: ShellOptions;
+  onAccountClosure: (status: AccountClosureStatus) => void;
+}) {
   const { copy } = shell;
   const loadStatus = useCallback(async () => {
     const status = await readResult<BetaStatus>(client.rpc('bv_my_beta_status'));
@@ -204,7 +209,7 @@ function SignedIn({ client, session, shell }: { client: SupabaseClient; session:
   const issue = action.error !== null && <Problem title={copy.serverError} error={action.error} />;
 
   useEffect(() => { if (status.data === 'active') pilotEvent('return_seen'); }, [status.data]);
-  if (status.data === 'active') return <RoomFeedbackProvider><MemberGarden client={client} session={session} shell={shell} signOut={signOut} issue={issue} /></RoomFeedbackProvider>;
+  if (status.data === 'active') return <RoomFeedbackProvider><MemberGarden client={client} session={session} shell={shell} signOut={signOut} issue={issue} onAccountClosure={onAccountClosure} /></RoomFeedbackProvider>;
   return (
     <Shell {...shell} signOut={signOut}>
       {issue}
@@ -219,15 +224,26 @@ function SignedIn({ client, session, shell }: { client: SupabaseClient; session:
 function SessionGate({ client, shell }: { client: SupabaseClient; shell: ShellOptions }) {
   const [session, setSession] = useState<Session | null>();
   const registrationRoute = useMatch('/online/register');
+  const navigate = useNavigate();
+  const [closure, setClosure] = useState<AccountClosureStatus>();
+  function acceptClosure(status: AccountClosureStatus) {
+    setClosure(status);
+    setSession(null);
+    navigate('/online', { replace: true });
+    // The local scope clears browser storage before attempting remote logout.
+    // The server may already have removed the Auth account.
+    void client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  }
   useEffect(() => observeCarePushAccount(client), [client]);
   useEffect(() => {
     const { data } = client.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
     return () => data.subscription.unsubscribe();
   }, [client]);
 
+  if (closure) return <Shell {...shell}><AccountClosureNotice language={shell.language} status={closure} dismiss={() => setClosure(undefined)} /></Shell>;
   if (session) return registrationRoute
     ? <Navigate to="/online/garden" replace />
-    : <SignedIn key={session.user.id} client={client} session={session} shell={shell} />;
+    : <SignedIn key={session.user.id} client={client} session={session} shell={shell} onAccountClosure={acceptClosure} />;
   return (
     <Shell {...shell}>
       {session === undefined ? <p className="bv-well" role="status">{shell.copy.loading}</p> : registrationRoute

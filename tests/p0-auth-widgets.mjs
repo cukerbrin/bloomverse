@@ -15,6 +15,8 @@ import sharp from 'sharp';
 import { chromium } from '@playwright/test';
 import { createBloomverseServer } from '../deploy/server.mjs';
 import { createBetaRegistration } from '../deploy/registration.mjs';
+import { createPrivacy } from '../deploy/privacy.mjs';
+import { provisionJournal } from '../deploy/privacy-journal.mjs';
 import { createOnlinePhotos } from '../deploy/photos.mjs';
 import { createWidgetApi } from '../deploy/widgets.mjs';
 
@@ -32,9 +34,9 @@ const serviceKey = jwt('service_role');
 const publishableKey = jwt('anon');
 const work = mkdtempSync(join(tmpdir(),'bv-auth-test-'));
 const configPath = join(work,'online-config.json');
-const api = 'http://127.0.0.1:9999';
-const rest = 'http://127.0.0.1:3000';
-let bridge, gateway, stage = 'start';
+let api = 'http://127.0.0.1:9999';
+let rest = 'http://127.0.0.1:3000';
+let bridge, gateway, privacy, stage = 'start';
 let dropped = false;
 function docker(args, input) {
   return execFileSync('docker', args, {input, encoding:'utf8',timeout:30000,stdio:['pipe','pipe','pipe']}).trim();
@@ -51,7 +53,8 @@ function launch(image, env, args=[]) {
   assert.equal(info.HostConfig.NetworkMode,ids.length===1?'none':'container:'+ids[0]);
   assert.equal(info.Mounts.filter(m=>m.Type!=='tmpfs').length,0);
 }
-const sql = query => docker(['exec','-i',ids[0],'psql','-XqAt','-U','postgres','-h','/tmp','-v','ON_ERROR_STOP=1'],query);
+let database='postgres';
+const sql = query => docker(['exec','-i',ids[0],'psql','-d',database,'-XqAt','-U','postgres','-h','/tmp','-v','ON_ERROR_STOP=1'],query);
 async function ready(check) {
   for (let attempt=0;attempt<35;attempt++) {
     try { if (check()) return; } catch { /* the temporary process is starting */ }
@@ -67,7 +70,7 @@ const listen = server => new Promise((resolve,reject)=>{
 // Local routing shim in place of Kong. Inputs and auth headers stay off the command line.
 function forward(req, res) {
   const auth = req.url.startsWith('/auth/v1/');
-  if (!/^\/(auth\/v1\/(token\?grant_type=password|admin\/users|user)|rest\/v1\/rpc\/bv_[a-z_]+)$/.test(req.url)
+  if (!/^\/(auth\/v1\/(token\?grant_type=(password|refresh_token)|admin\/users|user)|rest\/v1\/rpc\/bv_[a-z_]+)$/.test(req.url)
       || req.method !== (req.url==='/auth/v1/user'?'GET':'POST') || !/^Bearer [A-Za-z0-9_.-]+$/.test(req.headers.authorization ?? '')) {
     res.writeHead(400).end(); return;
   }
@@ -104,44 +107,60 @@ try {
     alter role supabase_auth_admin set search_path=auth,public;
     grant usage on schema auth to anon,authenticated,service_role;`);
   stage='auth';
+  async function startAuth(port) {
+  api='http://127.0.0.1:'+port;
   launch('supabase/gotrue:v2.198.0',{
-    GOTRUE_API_HOST:'127.0.0.1',GOTRUE_API_PORT:'9999',API_EXTERNAL_URL:api,
-    GOTRUE_SITE_URL:api,GOTRUE_DB_DRIVER:'postgres',GOTRUE_DB_DATABASE_URL:'postgres://supabase_auth_admin@127.0.0.1:5432/postgres?sslmode=disable',
+    GOTRUE_API_HOST:'127.0.0.1',GOTRUE_API_PORT:String(port),API_EXTERNAL_URL:api,
+    GOTRUE_SITE_URL:api,GOTRUE_DB_DRIVER:'postgres',GOTRUE_DB_DATABASE_URL:'postgres://supabase_auth_admin@127.0.0.1:5432/'+database+'?sslmode=disable',
     GOTRUE_JWT_SECRET:secret,GOTRUE_JWT_AUD:'authenticated',GOTRUE_JWT_ADMIN_ROLES:'service_role',
     GOTRUE_JWT_DEFAULT_GROUP_NAME:'authenticated',GOTRUE_DISABLE_SIGNUP:'true',
     GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_MAILER_AUTOCONFIRM:'true',
   });
   await ready(()=>docker(['exec',ids[0],'curl','-fsS',api+'/health']).includes('version'));
+  }
+  await startAuth(9999);
   stage='migrations';
   sql(`create or replace function auth.uid() returns uuid language sql stable as $$
     select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid
   $$;`);
   for(const f of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')).sort()) sql(readFileSync('supabase/migrations/'+f));
   stage='rest';
+  async function startRest(port) {
+  rest='http://127.0.0.1:'+port;
   launch('postgrest/postgrest:v14.18',{
-    PGRST_DB_URI:'postgres://authenticator@127.0.0.1:5432/postgres?sslmode=disable',
+    PGRST_SERVER_PORT:String(port),
+    PGRST_DB_URI:'postgres://authenticator@127.0.0.1:5432/'+database+'?sslmode=disable',
     PGRST_JWT_SECRET:secret,PGRST_DB_SCHEMAS:'public',PGRST_DB_ANON_ROLE:'anon',PGRST_SERVER_HOST:'127.0.0.1',
   });
   await ready(()=>docker(['exec',ids[0],'curl','-fsS',rest+'/']).includes('swagger'));
+  }
+  await startRest(3000);
   stage='gateway';
   writeFileSync(configPath,JSON.stringify({publishableKey}));
   bridge=createServer(forward);
   const upstreamPort=await listen(bridge);
-  gateway=createBloomverseServer({configPath,distDir:join(process.cwd(), "dist"),privateEnvPath:join(work,'empty'),upstreamPort,
+  provisionJournal(work);
+  const makePrivacy=()=>createPrivacy({directory:work,serviceKey,publishableKey,upstreamPort,retryMs:60000});
+  privacy=makePrivacy();
+  await privacy.initialize({bind:true});
+  const makeGateway=()=>createBloomverseServer({privacy,configPath,distDir:join(process.cwd(), "dist"),privateEnvPath:join(work,'empty'),upstreamPort,
     onlinePhotos:createOnlinePhotos({serviceKey,publishableKey,upstreamPort}),
     betaRegistration:createBetaRegistration({serviceKey,upstreamPort}), widgetApi:createWidgetApi({serviceKey,upstreamPort})});
-  const port=await listen(gateway);
+  gateway=makeGateway();
+  let port=await listen(gateway);
   async function post(path,body,access) {
     const response=await globalThis.fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',
       headers:{'content-type':'application/json',...(access && {authorization:'Bearer '+access})},
       body:JSON.stringify(body),redirect:'error',signal:globalThis.AbortSignal.timeout(14000)});
     return {status:response.status,data:await response.json().catch(()=>null)};
   }
-  async function register(index){
+  let ownerId,oldRefresh,oldInvite,latestPassword;
+  async function register(index,email){
     stage='register-'+index;
     const invite=randomBytes(32).toString('base64url');
     sql("select public.bv_issue_invite('"+sha(invite)+"');");
-    const person={email:'participant'+index+'@example.test',password:randomBytes(20).toString('hex')};
+    const person={email:email??'participant'+index+'@example.test',password:randomBytes(20).toString('hex')};
+    latestPassword=person.password;
     const signup=()=>post('beta/register',{...person,invite,acceptedRules:true});
     const results=await Promise.all([signup(),signup()]);
     assert.deepEqual(results.map(response=>response.status).sort(),[201,400]);
@@ -151,6 +170,7 @@ try {
     const auth=await post('auth/v1/token?grant_type=password',person,publishableKey);
     assert.equal(auth.status,200);
     assert.ok(auth.data?.access_token);
+    if(index===1){ownerId=auth.data.user.id;oldRefresh=auth.data.refresh_token;oldInvite=invite;}
     return auth.data.access_token;
   }
   let first;
@@ -315,17 +335,144 @@ try {
   assert.equal((await widget('refresh',peerClaim.data.accessToken)).status,401);
   assert.equal((await image(a)).status,404);
   log('PASS client unlink and garden clearing invalidate access');
+  stage='closure preparation';
+  assert.match(ownerId,/^[a-f0-9-]{36}$/);
+  const newPlant=(await rpc(a,'create_plant',{p_name:'Recovery',p_species:'Фикус',p_avatar:'fred'})).data;
+  assert.match(newPlant,/^[a-f0-9-]{36}$/);
+  const addPhoto=(owner,id)=>post('beta/photos',{plantId:id,date:'2026-11-01',caption:'',inputBase64:jpeg.toString('base64')},owner);
+  const ownPhoto=await addPhoto(a,newPlant),otherPhoto=await addPhoto(b,peerId);
+  assert.equal(ownPhoto.status,201);
+  assert.equal(otherPhoto.status,201);
+  const newCode=randomBytes(32).toString('hex');
+  assert.equal((await rpc(a,'widget_issue',{p_plant:newPlant,p_platform:'ios',p_digest:sha(newCode)})).status,200);
+  const linkToken=(await widget('claim',null,newCode)).data.accessToken;
+  const publish=body=>rpc(b,'publish_post',{p_plant_id:peerId,p_body:body});
+  const keep=(await publish('Keep')).data, remove=(await publish('Remove')).data;
+  for(const id of [keep,remove,peerId]) assert.match(id,/^[a-f0-9-]{36}$/);
+  sql("insert into bloomverse_private.bv_push_subscriptions(owner_id,endpoint,p256dh,auth_key,timezone,language) values ('"+ownerId+"','https://example.invalid/fixture',repeat('a',87),repeat('b',22),'UTC','en');");
+  const closeAccount=(token,params={})=>post('beta/account/close',{confirm:'CLOSE',password:first.password,...params},token);
+  const initialTip=privacy.tip;
+  assert.equal((await closeAccount(a,{confirm:'NO'})).status,400);
+  assert.equal((await closeAccount(a,{userId:peerId})).status,400);
+  assert.equal((await closeAccount(null)).status,401);
+  assert.equal((await closeAccount(a,{password:'wrong-password'})).status,403);
+  assert.equal((await rpc(a,'privacy_apply')).status,404);
+  assert.equal(privacy.tip,initialTip);
+  assert.equal((await rpc(a,'my_plants')).data[0].id,newPlant);
+  // Snapshot includes the soon-to-be-deleted account, private photo and device.
+  const clearOnly=await register(4);
+  assert.equal((await rpc(clearOnly,'create_plant',{p_name:'Clear only',p_species:'Фикус',p_avatar:'fred'})).status,200);
+  stage='dump before erasure';
+  docker(['exec',ids[0],'pg_dump','-h','/tmp','-U','postgres','-Fc','-f','/tmp/pre-close.dump','postgres']);
+  assert.equal((await rpc(clearOnly,'delete_my_data')).data,true);
+  assert.equal((await rpc(a,'delete_my_post',{p_post_id:remove})).data,false);
+  assert.equal((await rpc(b,'delete_my_post',{p_post_id:remove})).data,true);
+  const photoRequest=(user,id,method='GET')=>globalThis.fetch('http://127.0.0.1:'+port+'/api/beta/photos/'+id,{
+    method,headers:{authorization:'Bearer '+user},redirect:'error'});
+  assert.equal((await photoRequest(a,otherPhoto.data.id,'DELETE')).status,404);
+  assert.equal((await photoRequest(b,otherPhoto.data.id,'DELETE')).status,200);
+  stage='injected Auth transaction failure';
+  sql(`create function auth.fixture_reject() returns trigger language plpgsql as $body$
+    begin raise exception 'synthetic interruption'; end; $body$;
+    create trigger fixture_hold before delete on auth.users for each row execute function auth.fixture_reject();`);
+  const pending=await closeAccount(a);
+  assert.equal(pending.status,202);
+  assert.equal(pending.data.status,'pending');
+  assert.equal((await rpc(a,'my_plants')).status,503);
+  assert.equal(sql("select count(*) from auth.users where id='"+ownerId+"';"),'1');
+  assert.equal(sql("select count(*) from public.bv_plants where id='"+newPlant+"';"),'1');
+  sql('drop trigger fixture_hold on auth.users; drop function auth.fixture_reject();');
+  const tip=privacy.tip;
+  const shutdown=async()=>{
+    gateway.closeAllConnections();
+    await new Promise(resolve=>gateway.close(resolve));
+    await privacy.close();
+  };
+  await shutdown();
+  stage='restart after Auth rollback';
+  privacy=makePrivacy();
+  assert.equal(await privacy.initialize(),tip);
+  gateway=makeGateway();
+  port=await listen(gateway);
+  async function verifyErasure() {
+    assert.equal((await rpc(clearOnly,'my_beta_status')).data,'active');
+    assert.deepEqual((await rpc(clearOnly,'my_plants')).data,[]);
+    assert.equal((await rpc(a,'my_plants')).status,403);
+    assert.equal((await rpc(a,'export_my_data')).status,403);
+    assert.equal((await widget('refresh',linkToken)).status,401);
+    assert.equal((await photoRequest(b,ownPhoto.data.id)).status,404);
+    assert.equal((await photoRequest(b,otherPhoto.data.id)).status,404);
+    assert.equal((await post('auth/v1/token?grant_type=password',first,publishableKey)).status,400);
+    assert.equal((await post('auth/v1/token?grant_type=refresh_token',{refresh_token:oldRefresh},publishableKey)).status,400);
+    assert.equal((await rpc(b,'my_plants')).data[0].id,peerId);
+    assert.equal(sql("select count(*) from public.bv_posts where id='"+keep+"';"),'1');
+    assert.equal(sql("select count(*) from public.bv_posts where id='"+remove+"';"),'0');
+    const missing=['auth.users:id','auth.identities:user_id','auth.sessions:user_id','auth.refresh_tokens:user_id',
+      'bloomverse_private.bv_photo_uploads:owner_id','bloomverse_private.bv_push_subscriptions:owner_id',
+      'bloomverse_private.bv_widgets:owner_id','bloomverse_private.bv_beta_members:user_id',
+      'bloomverse_private.bv_beta_invites:claim_nonce','public.bv_plants:owner_id'].map(spec=>{
+      const [table,col]=spec.split(':');
+      return "select count(*) from "+table+" where "+col+"::text='"+ownerId+"'";
+    });
+    assert.equal(sql('select sum(n) from ('+missing.join(' union all ')+') as counts(n);'),'0');
+    assert.equal(sql("select count(*) from auth.audit_log_entries where payload::text like '%"+ownerId+"%';"),'0');
+    assert.equal(sql("select count(*) from bloomverse_private.bv_photos where plant_id='"+newPlant+"';"),'0');
+    assert.equal(sql("select count(*) from bloomverse_private.bv_beta_invites where token_hash='"+sha(oldInvite)+"';"),'0');
+  }
+  stage='verify after closure';
+  await verifyErasure();
+  log('PASS wrong password, no mutation, transactional rollback, restart, old access/refresh rejected, peer preserved');
+  await shutdown();
+  stage='restore old DB into isolated target';
+  sql('create database recovered;');
+  database='recovered';
+  docker(['exec',ids[0],'pg_restore','--exit-on-error','--single-transaction','-h','/tmp','-U','postgres','-d',database,'/tmp/pre-close.dump']);
+  assert.equal(sql("select count(*) from auth.users where id='"+ownerId+"';"),'1');
+  assert.equal(sql("select count(*) from bloomverse_private.bv_photos where plant_id='"+newPlant+"';"),'1');
+  await startAuth(9998);
+  await startRest(3001);
+  stage='independent recovery gate';
+  privacy=makePrivacy();
+  await assert.rejects(privacy.initialize(),/rollback requires explicit recovery/);
+  await assert.rejects(privacy.initialize({recoveryTip:initialTip}));
+  assert.equal(privacy.ready,false);
+  assert.equal(await privacy.initialize({recoveryTip:tip}),tip);
+  assert.equal(await privacy.initialize(),tip);
+  gateway=makeGateway();
+  port=await listen(gateway);
+  stage='verify after restore';
+  await verifyErasure();
+  assert.equal((await post('beta/register',{...first,invite:oldInvite,acceptedRules:true})).status,400);
+  const rebuilt=await rpc(clearOnly,'create_plant',{p_name:'Rebuilt',p_species:'Фикус',p_avatar:'fred'});
+  assert.equal(rebuilt.status,200);
+  await privacy.initialize();
+  assert.equal((await rpc(clearOnly,'my_plants')).data[0].id,rebuilt.data);
+  log('PASS cleared garden stays empty after restore, retains sign-in, later planting survives replay');
+  const replacement=await register(3,first.email);
+  assert.equal((await rpc(replacement,'my_plants')).data.length,0);
+  assert.equal((await rpc(replacement,'my_beta_status')).data,'active');
+  stage='full closure success';
+  const closed=await closeAccount(replacement,{password:latestPassword});
+  assert.equal(closed.status,200);
+  assert.equal(closed.data.status,'closed');
+  assert.equal((await rpc(b,'my_plants')).data[0].id,peerId);
+  log('PASS real pre-deletion pg_restore, stale tip rejected, repeated replay, erased photo/post absent, new account independent');
+
 } catch (err) {
   if (stage==='migrations') error(err.stderr?.toString().slice(-400));
   error('FAIL '+stage,err.name === 'AssertionError' && typeof err.actual === 'number' ? err.actual : err.name);
   process.exitCode=1;
 } finally {
   for (const server of [gateway,bridge]) {server?.closeAllConnections();server?.close();}
+  await privacy?.close();
   for(const id of ids.reverse()) {
     try{docker(['stop','--time','2',id]);}catch{ /* verified by run label below */ }
   }
   if (docker(['ps','-aq','--filter','label='+label])) {error('Cleanup incomplete');process.exitCode=1;}
   else log('PASS disposable containers removed in',Date.now()-start,'ms total');
   try { unlinkSync(configPath); } catch(e) { if(e.code!=='ENOENT') { error('Config cleanup failed'); process.exitCode=1; } }
+  for (const f of ['privacy.sqlite','privacy.key']) {
+    try {unlinkSync(join(work,f));} catch(e) {if(e.code!=='ENOENT') process.exitCode=1;}
+  }
   rmdirSync(work);
 }

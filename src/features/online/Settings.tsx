@@ -1,6 +1,7 @@
 import { Download, LogOut } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { confirmResult, getPasswordIssue, readResult, type Block } from './api';
+import { AccountClosure, type AccountClosureStatus } from './AccountClosure';
 import { CareNotifications } from './CareNotifications';
 import type { CommunityProps } from './contracts';
 import { useOnlineAction, useOnlineQuery } from './hooks';
@@ -67,11 +68,11 @@ function BlockedAccounts({ client, copy }: Pick<CommunityProps, 'client' | 'copy
   );
 }
 
-function saveJson(data: unknown) {
+function saveJson(data: unknown, name = 'bloomverse-garden.json') {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'bloomverse-garden.json';
+  link.download = name;
   document.body.append(link);
   link.click();
   link.remove();
@@ -93,7 +94,6 @@ function GardenData({ copy, client, onDelete }: Pick<CommunityProps, 'client' | 
       })}><Download size={17} aria-hidden="true" />{copy.exportData}</button>
       {exportAction.error !== null && <Problem title={copy.serverError} error={exportAction.error} />}
       <hr />
-      <details className="bv-account-help"><summary>{copy.closeTitle}</summary><p>{copy.closeInfo}</p></details>
       <p>{copy.deleteBody}</p>
       {deleted && <p className="bv-success" role="status">{copy.dataDeleted}</p>}
       {confirming
@@ -120,8 +120,22 @@ function GardenData({ copy, client, onDelete }: Pick<CommunityProps, 'client' | 
   );
 }
 
-export function OnlineSettings({ client, copy, language, ownPlants, activePlant, email, signOut, onDelete, onRestored }: AccountProps & Pick<CommunityProps, 'language' | 'ownPlants' | 'activePlant'> & {
+function AccountDataExport({ client, copy, language, email, accountCreatedAt }: Pick<CommunityProps, 'client' | 'copy' | 'language'> & {
+  email?: string; accountCreatedAt: string;
+}) {
+  const action = useOnlineAction();
+  return <>
+    <button className="bv-button bv-secondary" type="button" disabled={action.busy} onClick={() => void action.run(async () => {
+      const garden = await readResult(client.rpc('bv_export_my_data'));
+      saveJson({ account: { email: email ?? null, createdAt: accountCreatedAt }, garden }, 'bloomverse-account.json');
+    })}><Download size={17} aria-hidden="true" />{language === 'ru' ? 'Скачать данные аккаунта и сада' : 'Export account and garden records'}</button>
+    {action.error !== null && <Problem title={copy.serverError} error={action.error} />}
+  </>;
+}
+
+export function OnlineSettings({ client, copy, language, ownPlants, activePlant, email, signOut, onDelete, onRestored, accessToken, onAccountClosure, accountCreatedAt }: AccountProps & Pick<CommunityProps, 'language' | 'ownPlants' | 'activePlant'> & {
   onDelete: () => void; onRestored: () => void;
+  accessToken: string; accountCreatedAt: string; onAccountClosure: (status: AccountClosureStatus) => void;
 }) {
   const [blockKey, setBlockKey] = useState(0);
   return (
@@ -132,6 +146,8 @@ export function OnlineSettings({ client, copy, language, ownPlants, activePlant,
       <BlockedAccounts key={blockKey} client={client} copy={copy} />
       <section id="online-backup" tabIndex={-1}><PhotoBackup client={client} language={language} ownPlants={ownPlants} activePlant={activePlant} onRestored={onRestored} /></section>
       <GardenData client={client} copy={copy} onDelete={() => { setBlockKey((key) => key + 1); onDelete(); }} />
+      <AccountClosure language={language} accessToken={accessToken} onAccepted={onAccountClosure}
+        accountExport={<AccountDataExport client={client} copy={copy} language={language} email={email} accountCreatedAt={accountCreatedAt} />} />
     </div>
   );
 }

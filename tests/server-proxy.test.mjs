@@ -336,3 +336,32 @@ test('widget API keeps codes in bodies, digests upstream and returns only the de
   assert.deepEqual(calls[1],{ p_action:'refresh', p_digest:sha(accessToken), p_new_digest:null });
   assert.equal(hits.length,0);
 });
+
+test('account closure is a bounded authenticated POST, never a forwarded service RPC', async t => {
+  const calls=[];
+  const privacy={ready:true,handle:async ({route})=>{
+    calls.push(route);
+    return {status:200,body:{status:'closed'}};
+  }};
+  const {port,hits}=await fixture(t,{privacy});
+  const path='/api/beta/account/close';
+  const post=(headers={},body='{}',url=path)=>send(port,url,{method:'POST',headers:{
+    'content-type':'application/json',authorization:'Bearer '+fakeJwt('authenticated'),...headers,
+  },body});
+  assert.equal((await send(port,path)).status,405);
+  assert.equal((await post({origin:'https://other.example'})).status,403);
+  assert.equal((await post({authorization:'Bearer '+anonKey})).status,401);
+  assert.equal((await post({authorization:'Bearer '+secretFixture})).status,401);
+  assert.equal((await post({'content-type':'text/plain'})).status,415);
+  assert.equal((await post({},'x'.repeat(1025))).status,413);
+  assert.equal((await post({},'{}',path+'?arg=x')).status,400);
+  assert.equal((await post({},'{}','/api/rest/v1/rpc/bv_privacy_apply')).status,404);
+  assert.equal(calls.length,0);
+  const result=await post();
+  assert.equal(result.status,200);
+  assert.match(result.headers['cache-control'],/no-store/);
+  assert.deepEqual(calls,[['close']]);
+  privacy.ready=false;
+  assert.equal((await post({},'{}','/api/rest/v1/rpc/bv_my_plants')).status,503);
+  assert.equal(hits.length,0);
+});

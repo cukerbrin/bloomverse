@@ -162,3 +162,7 @@ test-results/
 supabase/.temp/
 supabase/.branches/
 .supabase/
+
+# Private deletion journal (provision outside the checkout)
+privacy.key
+privacy.sqlite*
