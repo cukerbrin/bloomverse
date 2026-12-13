@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -55,7 +56,7 @@ namespace Bloomverse.Widget
         {
             Guid plant;
             return version == 1 && Guid.TryParseExact(plantId, "D", out plant) && plant != Guid.Empty &&
-                (avatar == "fred" || avatar == "bella" || avatar == "spike" || avatar == "monti") &&
+                Catalog.CharacterIds.Contains(avatar) &&
                 (personality == "philosopher" || personality == "restless" || personality == "sleepy" ||
                     personality == "grumpy" || personality == "artist");
         }

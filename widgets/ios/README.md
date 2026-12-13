@@ -1,6 +1,6 @@
 # BLOOMVERSE iPhone companion · BV-W-04
 
-An iOS 17+ SwiftUI app and WidgetKit extension with offline demo and garden linking. The home-screen gallery includes small and medium sizes. Both targets use the bilingual catalog in `../shared/catalog.json`. The extension bundles the four companion portraits and room illustrations from `../shared/art`.
+An iOS 17+ SwiftUI app and WidgetKit extension with offline demo and garden linking. The home-screen gallery includes small and medium sizes. Both targets use the bilingual catalog in `../shared/catalog.json`. The extension bundles eleven companion portraits and room illustrations from `../shared/art`.
 
 ## Build on a Mac
 
@@ -20,7 +20,7 @@ Select the **BloomverseHost** scheme and run it to register the embedded extensi
 
 ## Manual acceptance on simulator and iPhone
 
-1. Open BLOOMVERSE, create two differently named setups for the same companion, then add two widgets from the iOS Home Screen gallery. Edit each widget and select its own setup. Cover both sizes and all four companions.
+1. Open BLOOMVERSE, create two differently named setups for the same companion, then add two widgets from the iOS Home Screen gallery. Edit each widget and select its own setup. Cover both sizes and all eleven companions.
 2. Tap a widget and verify the matching setup opens in the app. Turn off Hourly phrases for one setup. Check it goes quiet after WidgetKit redraws, the second instance keeps its phrase, and the quiet state survives reopening and device restart. Record how long the previous OS-rendered snapshot stayed on screen.
 3. With Airplane Mode on, verify the current phrase and portrait remain visible and observe a change after the next hourly boundary with the host closed. Test the next day, after sleep, while altering the clock and time zone, with EN/RU, VoiceOver, larger text and Reduce Motion.
 4. Remove the named setup or disable the App Group in a fixture build. Verify the next render shows the setup prompt. Re-enable phrases in a valid setup and confirm the sequence restarts.

@@ -5,7 +5,7 @@ const digest = value => createHash('sha256').update(value, 'utf8').digest('hex')
 const unavailable = {status:503, body:{error:'unavailable'}};
 const invalid = {status:400, body:{error:'invalid-request'}};
 const expired = {status:401, body:{error:'link-unavailable'}};
-const avatars = new Set(['fred','bella','spike','monti']);
+const avatars = new Set(['fred','bella','spike','monti','sana','ivy','zizi','lily','arlo','curly','gera']);
 const personalities = new Set(['philosopher','restless','sleepy','grumpy','artist']);
 
 export function createWidgetApi({ serviceKey, upstreamPort, fetchImpl }) {

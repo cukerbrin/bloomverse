@@ -2,13 +2,12 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GreenhouseIcon, type GreenhouseIconName } from './GreenhouseIcon';
-import { plantEnvironment, plantRoom, plantSprite, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
-import { greenhouseLimits, type GrowthNote, type GrowthNoteDraft, type growthKinds } from './greenhouseStorage';
+import { greenhousePersonalities, plantEnvironment, plantRoom, plantSprite, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
+import { greenhouseLimits, type GrowthNote, type GrowthNoteDraft, type RenamePlantResult, type growthKinds } from './greenhouseStorage';
 import './profile.css';
 
 const noteKinds = { note: 'Заметка', leaf: 'Новый лист', bloom: 'Цветение' } as const;
 type NoteKind = (typeof growthKinds)[number];
-const personalities: Record<GreenhousePlant['sprite'], string> = { fred: 'Философ', bella: 'Звезда', spike: 'Бунтарь', monti: 'Путешественник' };
 
 type Milestone = { title: string; text: string; when: string; icon: GreenhouseIconName };
 
@@ -112,7 +111,39 @@ function ProfileDialogContent({ panel, unlocked, close, addNote, storageError }:
   </dialog>;
 }
 
+type RenamePlant = (expected: GreenhousePlant, name: string) => RenamePlantResult;
+
+function RenamePlantForm({ plant, renamePlant, close }: { plant: GreenhousePlant; renamePlant: RenamePlant; close: () => void }) {
+  const [original] = useState(plant);
+  const [name, setName] = useState(original.name);
+  const [error, setError] = useState('');
+  const input = useId();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = renamePlant(original, name);
+    if (result === 'saved') {
+      close();
+      return;
+    }
+    setError(result === 'conflict'
+      ? 'Данные растения изменились. Закройте форму и откройте её снова.'
+      : result === 'unavailable' ? 'Не удалось сохранить имя. Попробуйте ещё раз.' : 'Введите имя растения.');
+  }
+
+  return <form className="gh-dialog-content gh-profile-form" onSubmit={submit}>
+    <div className="gh-profile-field">
+      <label htmlFor={input}>Имя растения</label>
+      <input id={input} autoFocus value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={greenhouseLimits.plantNameLength} required />
+    </div>
+    {error && <p className="gh-storage-alert" role="alert">{error}</p>}
+    <button type="submit" className="gh-dialog-button" disabled={!name.trim()}>Сохранить имя</button>
+    <button type="button" className="gh-profile-note-button" onClick={close}>Отмена</button>
+  </form>;
+}
+
 type ProfileProps = {
+  renamePlant: RenamePlant;
   plant: GreenhousePlant;
   badge: GreenhouseDecor | null;
   notes: readonly GrowthNote[];
@@ -120,8 +151,9 @@ type ProfileProps = {
   storageError?: string;
 };
 
-export function PlantProfile({ plant, badge, notes, addNote, storageError }: ProfileProps) {
+export function PlantProfile({ plant, badge, notes, addNote, renamePlant, storageError }: ProfileProps) {
   const [panel, setPanel] = useState<ProfileDialog | null>(null);
+  const [renaming, setRenaming] = useState(false);
   const milestones = history[plant.id] ?? [];
   const visibleAchievement = achievements.find((item) => item.id === panel);
   const canAddNote = notes.length < greenhouseLimits.notesPerPlant;
@@ -131,11 +163,15 @@ export function PlantProfile({ plant, badge, notes, addNote, storageError }: Pro
     <section className="gh-profile-hero" style={plantEnvironment(plant.sprite)} aria-label={`Профиль растения ${plant.name}`}>
       <div className="gh-profile-identity">
         <p>{plant.species}</p><h2>{plant.name}</h2>
-        <span>{personalities[plant.sprite]}</span>
+        <span>{greenhousePersonalities[plant.sprite]}</span>
         <Link to={plantRoom(plant)} className="gh-profile-room-link">В комнату<ChevronRight size={16} aria-hidden="true" /></Link>
       </div>
       <div className="gh-profile-portrait"><img src={plantSprite(plant)} alt="" />{badge && <span className="gh-profile-room-badge" aria-label="Надетое украшение" role="img"><GreenhouseIcon name={badge} /></span>}</div>
     </section>
+
+    {renaming
+      ? <RenamePlantForm plant={plant} renamePlant={renamePlant} close={() => setRenaming(false)} />
+      : <button type="button" className="gh-profile-note-button" onClick={() => setRenaming(true)}>Переименовать</button>}
 
     <section className="gh-profile-stats" aria-label="Игровые показатели">
       <div className="gh-profile-experience"><div><GreenhouseIcon name="star" /><strong>Уровень {plant.level}</strong></div><span>{plant.experience} / 1000 XP</span><progress value={plant.experience} max={1000} aria-label={`Игровой опыт: ${plant.name}`} /></div>

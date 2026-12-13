@@ -1,6 +1,6 @@
 # BLOOMVERSE Android home-screen widget
 
-BLOOMVERSE companion app for Android 8.0 and up. BLOOMVERSE in the launcher’s widget picker opens the native configuration screen. Pick Fred, Bella, Spike, or Monti and save. Resize the widget horizontally for the landscape layout. Open the BLOOMVERSE app to edit the configuration. Use the launcher to remove a widget. The app uses the OS language and falls back to English.
+BLOOMVERSE companion app for Android 8.0 and up. BLOOMVERSE in the launcher’s widget picker opens the native configuration screen. Pick one of the eleven named companions and save. Resize the widget horizontally for the landscape layout. Open the BLOOMVERSE app to edit the configuration. Use the launcher to remove a widget. The app uses the OS language and falls back to English.
 
 The Android project packages the shared demo catalog and artwork directly from `../shared/`. Demo mode works offline. The app uses native controls and inexact non-wakeup alarms without notifications. Tapping a demo plant opens local settings.
 

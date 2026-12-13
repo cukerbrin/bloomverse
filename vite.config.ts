@@ -1,3 +1,4 @@
+import { characterIds } from './src/features/roster.ts';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
@@ -14,7 +15,7 @@ function publicShell(monstera: boolean): Plugin {
       // Shared room art is public in both builds; only the laboratory route is opt-in.
       const roomAssets = [
         '/monstera/hero-leaf.png', '/monstera/foliage-leaf.png',
-        ...['monti', 'fred', 'bella', 'spike'].flatMap(character => [
+        ...characterIds.flatMap(character => [
           `/greenhouse/room-${character}.png`, `/greenhouse/${character}.png`,
         ]),
         ...['fred', 'bella', 'spike'].map(character => `/greenhouse/faces/${character}-skin.png`),

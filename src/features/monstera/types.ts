@@ -1,6 +1,6 @@
 export type Locale = 'ru' | 'en';
 
-export type CharacterId = 'monti' | 'fred' | 'bella' | 'spike';
+export type { CharacterId } from '../roster';
 export type PersonalityId = 'native' | 'cheerful';
 
 export const emotions = [

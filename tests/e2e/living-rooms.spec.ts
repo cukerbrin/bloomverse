@@ -1,14 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
+import { characterIds, roster } from '../../src/features/roster';
 import { join } from 'node:path';
 import type { GameSnapshot } from '../../src/features/online/gameApi';
 
 // Browser-only fixtures. Every API/config request is intercepted; no real account or database.
-async function onlineFixture(page: Page) {
+async function onlineFixture(page: Page, ids = characterIds.slice(0, 4)) {
   const now = new Date().toISOString();
-  const plants = (['fred', 'bella', 'spike', 'monti'] as const).map((avatar, index) => ({
+  const plants = ids.map((avatar, index) => ({
     id: `10000000-0000-4000-8000-00000000000${index}`, avatar,
-    name: ['Fred fixture', 'Bella fixture', 'Spike fixture', 'Monti fixture'][index],
-    species: (['Фикус', 'Орхидея', 'Кактус', 'Монстера'] as const)[index],
+    name: roster[avatar].nameEn + ' fixture',
+    species: roster[avatar].species,
     bio: null, is_public: false, created_at: now,
   }));
   const snapshots: Record<string, GameSnapshot> = Object.fromEntries(plants.map(plant => [plant.id, {
@@ -65,6 +66,45 @@ async function onlineFixture(page: Page) {
   });
   return { plants, snapshots, actions, unexpected, denyCare: () => { denyCare = true; } };
 }
+
+test('online picker and room support the seven new species on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const fixture = await onlineFixture(page, characterIds.slice(4, 7));
+  await page.goto('/online/garden');
+  await page.getByRole('button', { name: 'Русский', exact: true }).click();
+  await page.getByRole('button', { name: 'Добавить растение', exact: true }).click();
+  const species = page.locator('select[name=species]');
+  await expect(page.locator('input[name=avatar]')).toHaveCount(11);
+  for (const id of characterIds) {
+    await species.selectOption(roster[id].species);
+    await expect(page.locator('input[name=avatar]:checked')).toHaveValue(id);
+    await expect(page.locator('input[name=avatar]:checked')).toHaveAccessibleName(roster[id].name + ' · ' + roster[id].species);
+  }
+  await page.locator('.bv-avatar-options label').filter({ hasText: 'Сана' }).click();
+  await expect(species).toHaveValue('Сансевиерия');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(fixture.unexpected).toEqual([]);
+});
+
+for (const start of [4, 7]) test('new online companions from index ' + start + ' can be greeted and put to sleep', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const fixture = await onlineFixture(page, characterIds.slice(start, start === 4 ? 7 : undefined));
+  await page.goto('/online/garden');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  for (const plant of fixture.plants) {
+    await page.locator('.bv-active-picker select').selectOption(plant.id);
+    const rig = page.getByTestId('room-companion');
+    await expect(rig).toHaveAttribute('data-character', plant.avatar);
+    await expect(rig.getByTestId('original-art')).toHaveAttribute('href', '/greenhouse/' + plant.avatar + '.png');
+    await page.getByRole('button', { name: 'Say hello', exact: true }).click();
+    await expect(rig).toHaveAttribute('data-emotion', /touch|joy|laughing|annoyed/);
+    await page.getByText('Mood & motion', { exact: true }).click();
+    await page.getByRole('button', { name: 'Sleep', exact: true }).click();
+    await expect(rig.getByTestId('companion-face')).toHaveAttribute('data-eyes', 'sleep');
+  }
+  expect(fixture.unexpected).toEqual([]);
+});
 
 test('online rooms retain detailed rigs, touch, controls and plant identity on mobile and desktop', async ({ page }) => {
   const fixture = await onlineFixture(page);
@@ -163,6 +203,18 @@ test('local rooms reload offline with detailed face art and saved care', async (
   await expect(page.getByTestId('face-layers')).toHaveAttribute('visibility', 'visible');
   await page.getByRole('button', { name: 'Уход', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Почва влажная', exact: true })).toHaveCount(0);
+  for (const id of characterIds.slice(4)) {
+    await page.goto('/greenhouse/plant/' + id);
+    await expect(page.getByTestId('room-companion')).toHaveAttribute('data-character', id);
+    await expect(page.getByTestId('face-layers')).toHaveAttribute('visibility', 'visible');
+    await page.evaluate(async avatar => {
+      await Promise.all([avatar, 'room-' + avatar].map(file => {
+        const image = new Image();
+        image.src = '/greenhouse/' + file + '.png';
+        return image.decode();
+      }));
+    }, id);
+  }
   await context.setOffline(false);
 });
 

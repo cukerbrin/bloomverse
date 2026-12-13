@@ -1,7 +1,9 @@
-export const socialPeerIds = ['fred', 'bella', 'spike', 'monti'] as const;
+import { characterIds, type CharacterId } from '../roster';
+
+export const socialPeerIds = characterIds;
 export const socialLimits = { messagesPerThread: 50, messageLength: 500 } as const;
 
-export type GreenhousePeerId = (typeof socialPeerIds)[number];
+export type GreenhousePeerId = CharacterId;
 export type GreenhouseMessage = { id: string; text: string; createdAt: number };
 export type SocialSelections = Partial<Record<string, readonly GreenhousePeerId[]>>;
 export type SocialState = {

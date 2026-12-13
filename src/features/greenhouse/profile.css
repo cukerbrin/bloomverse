@@ -63,7 +63,7 @@
 .gh-root .gh-profile-empty { padding: 10px 2px; color: #59432b; font-size: 14px; }
 
 .gh-root .gh-profile-form label, .gh-root .gh-profile-field { display: grid; gap: 4px; }
-.gh-root .gh-profile-form :is(select, textarea) { width: 100%; min-height: 44px; padding: 8px; border: 1px solid #bc9b64; border-radius: 10px; background: #fffbef; color: var(--gh-ink); font: inherit; }
+.gh-root .gh-profile-form :is(input, select, textarea) { width: 100%; min-height: 44px; padding: 8px; border: 1px solid #bc9b64; border-radius: 10px; background: #fffbef; color: var(--gh-ink); font: inherit; }
 .gh-root .gh-profile-form textarea { resize: vertical; }
 .gh-root .gh-profile-achievement-detail { justify-items: center; }
 .gh-root .gh-profile-achievement-detail .gh-profile-medal { width: 86px; }

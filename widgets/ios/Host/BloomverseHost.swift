@@ -74,7 +74,7 @@ struct SettingsView: View {
                         TextField("Name", text: $name)
                         Picker("Companion", selection: $plant) {
                             ForEach(Plant.allCases) { plant in
-                                Text(verbatim: plantName(plant)).tag(plant)
+                                Text(verbatim: plantOption(plant)).tag(plant)
                             }
                         }
                         Button("Create setup") { createDemo() }
@@ -172,6 +172,11 @@ struct SettingsView: View {
 
     private func plantName(_ plant: Plant) -> String {
         catalog?.character(plant)?.name.localized(locale) ?? plant.rawValue
+    }
+
+    private func plantOption(_ plant: Plant) -> String {
+        guard let character = catalog?.character(plant) else { return plantName(plant) }
+        return "\(character.name.localized(locale)) · \(character.species.localized(locale))"
     }
 
     private func reload() {

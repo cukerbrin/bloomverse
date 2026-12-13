@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Clock3, Crown, Plus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { roster } from '../roster';
 import { GreenhouseIcon } from './GreenhouseIcon';
 import { greenhouseDecor, greenhousePlants, plantEnvironment, plantRoom, plantSprite, species, type GreenhouseDecor, type GreenhousePlant } from './greenhousePlants';
+import { greenhouseLimits } from './greenhouseStorage';
 import './greenhouse-screens.css';
 
 type NewPlant = Pick<GreenhousePlant, 'name' | 'species' | 'sprite'>;
@@ -10,9 +12,11 @@ type NewPlant = Pick<GreenhousePlant, 'name' | 'species' | 'sprite'>;
 function AddPlantDialog({ addPlant, close, storageError }: { addPlant: (plant: NewPlant) => void; close: () => void; storageError?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
-  const [name, setName] = useState('');
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [kind, setKind] = useState<NewPlant['species']>('Фикус');
   const [sprite, setSprite] = useState<NewPlant['sprite']>('fred');
+  const [kindChosen, setKindChosen] = useState(false);
+  const name = nameDraft ?? roster[sprite].name;
 
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
 
@@ -24,9 +28,29 @@ function AddPlantDialog({ addPlant, close, storageError }: { addPlant: (plant: N
       addPlant({ name: name.trim(), species: kind, sprite });
       dialog.current?.close();
     }}>
-      <label>Имя растения<input type="text" value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={28} required autoFocus /></label>
-      <label>Вид растения<select value={kind} onChange={(event) => { const value = species.find((item) => item === event.currentTarget.value); if (value) setKind(value); }}>{species.map((item) => <option key={item}>{item}</option>)}</select></label>
-      <fieldset><legend>Образ персонажа</legend><div className="gh-form-avatars">{greenhousePlants.map((item) => <label key={item.id}><input type="radio" name="avatar" value={item.sprite} checked={sprite === item.sprite} onChange={() => setSprite(item.sprite)} /><img src={plantSprite(item)} alt={item.name} /></label>)}</div></fieldset>
+      <label>Имя растения<input type="text" value={name} onChange={(event) => setNameDraft(event.currentTarget.value)} maxLength={greenhouseLimits.plantNameLength} required autoFocus /></label>
+      <label>Вид растения<select value={kind} onChange={(event) => {
+        const value = species.find((item) => item === event.currentTarget.value);
+        if (value) {
+          setKind(value);
+          const matching = greenhousePlants.find((plant) => plant.species === value);
+          if (matching) setSprite(matching.sprite);
+          setKindChosen(true);
+        }
+      }}>{species.map((item) => <option key={item}>{item}</option>)}</select></label>
+      <fieldset>
+        <legend>Образ персонажа</legend>
+        <div className="gh-form-avatars">{greenhousePlants.map((item) => (
+          <label key={item.id}>
+            <input type="radio" name="avatar" value={item.sprite} checked={sprite === item.sprite} onChange={() => {
+              setSprite(item.sprite);
+              if (!kindChosen) setKind(item.species);
+            }} />
+            <img src={plantSprite(item)} alt="" />
+            <span>{item.name}</span>
+          </label>
+        ))}</div>
+      </fieldset>
       {storageError ? <p className="gh-storage-alert" role="alert">{storageError}</p> : <p className="gh-dialog-note">Новая карточка сохраняется в этом браузере.</p>}
       <button type="submit" className="gh-dialog-button" disabled={!name.trim()}>Добавить в сад</button>
     </form>
@@ -86,7 +110,7 @@ function Laurel({ reverse = false }: { reverse?: boolean }) {
   </svg>;
 }
 
-export function GreenhouseRanking() {
+export function GreenhouseRanking({ plants }: { plants: readonly GreenhousePlant[] }) {
   const podium = [1, 0, 2];
   return <>
     <h1 className="gh-page-heading">Рейтинг</h1>
@@ -94,14 +118,14 @@ export function GreenhouseRanking() {
       <Laurel /><div><h2>Чемпионат сезона</h2><p>Самое счастливое растение</p><span className="gh-season-time" title="Демонстрационный срок"><Clock3 size={15} aria-hidden="true" />Осталось 2 дня</span></div><Laurel reverse />
     </section>
     <div className="gh-podium" aria-label="Тройка лидеров">{podium.map((index) => {
-      const plant = greenhousePlants[index];
+      const plant = plants[index];
       const place = index + 1;
       return <Link key={plant.id} to={plantRoom(plant)} aria-label={`${place} место: ${plant.name}`} className={`gh-podium-plant gh-podium-${place}`}>
         {place === 1 && <Crown className="gh-podium-crown" size={49} strokeWidth={1.6} aria-hidden="true" />}
         <img src={plantSprite(plant)} alt="" /><span className="gh-podium-base">{place}</span>
       </Link>;
     })}</div>
-    <ol className="gh-ranking-list">{greenhousePlants.map((plant, index) => <li key={plant.id}>
+    <ol className="gh-ranking-list">{plants.map((plant, index) => <li key={plant.id}>
       <Link to={plantRoom(plant)} aria-label={`${plant.name}, ${plant.happiness}% счастья в игре`}><span className="gh-ranking-place">{index + 1}</span><span className={`gh-ranking-avatar gh-plant-card-${plant.sprite}`}><img src={plantSprite(plant)} alt="" /></span><strong>{plant.name}</strong><span className="gh-ranking-score"><GreenhouseIcon name="heart" />{plant.happiness}%</span></Link>
     </li>)}</ol>
   </>;

@@ -62,7 +62,7 @@
 .monstera-title > span { display: inline-flex; align-items: center; gap: 7px; color: #f4d391; font-size: .82rem; font-weight: 900; }
 .monstera-title h1 { color: #fff2cb; font-size: clamp(2.12rem, 5vw, 4.14rem); line-height: .95; text-wrap: balance; }
 .monstera-title p { max-width: 50ch; color: #edeed6; font-size: clamp(.92rem, 2vw, 1.05rem); line-height: 1.35; }
-.companion-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 620px; margin-bottom: 24px; }
+.companion-picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; max-width: 800px; margin-bottom: 24px; }
 .companion-picker button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 62px; padding: 4px 10px; border: 1px solid #8c9d68; border-radius: 18px; background: #244b38; color: #fff1c9; font-weight: 900; box-shadow: 0 3px #0b241b; }
 .companion-picker button[aria-pressed='true'] { background: linear-gradient(#fff0bc,#e9c87c); color: #24412d; border-color: #ffe5a3; }
 .companion-picker img { width: 46px; height: 48px; object-fit: contain; }
@@ -73,6 +73,13 @@
 .companion-dialogue-library { margin-bottom: 20px; }
 .companion-dialogue-library ol { max-height: 320px; overflow-y: auto; padding: 4px 16px 16px 34px; color: #eee6cd; font-size: .9rem; line-height: 1.5; }
 .companion-dialogue-library li + li { margin-top: 8px; }
+.monstera-scene[data-character='gera'] { --companion-room: url('/greenhouse/room-gera.png'); }
+.monstera-scene[data-character='sana'] { --companion-room: url('/greenhouse/room-sana.png'); }
+.monstera-scene[data-character='ivy'] { --companion-room: url('/greenhouse/room-ivy.png'); }
+.monstera-scene[data-character='zizi'] { --companion-room: url('/greenhouse/room-zizi.png'); }
+.monstera-scene[data-character='lily'] { --companion-room: url('/greenhouse/room-lily.png'); }
+.monstera-scene[data-character='arlo'] { --companion-room: url('/greenhouse/room-arlo.png'); }
+.monstera-scene[data-character='curly'] { --companion-room: url('/greenhouse/room-curly.png'); }
 .monstera-scene[data-character='fred'] { --companion-room: url('/greenhouse/room-fred.png'); }
 .monstera-scene[data-character='bella'] { --companion-room: url('/greenhouse/room-bella.png'); }
 .monstera-scene[data-character='spike'] { --companion-room: url('/greenhouse/room-spike.png'); }
@@ -195,7 +202,7 @@
 
 @media (max-width: 760px) {
   .companion-picker { gap: 6px; margin-bottom: 20px; }
-  .companion-picker button { flex-direction: column; gap: 0; padding: 4px; font-size: .8rem; border-radius: 14px; }
+  .companion-picker button { flex-direction: column; gap: 0; padding: 3px 0; font-size: clamp(.62rem, 3vw, .8rem); border-radius: 14px; }
   .companion-picker img { width: 44px; height: 44px; }
   .companion-personality small { flex-basis: 100%; }
   .monstera-layout { grid-template-columns: minmax(0, 1fr); }

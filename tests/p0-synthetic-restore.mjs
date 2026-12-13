@@ -67,6 +67,8 @@ try {
     sql(readFileSync('supabase/migrations/'+file));
   }
   report.migrations = migrations.length;
+  sql(readFileSync('tests/roster-probe.sql', 'utf8'));
+  report.roster = '11 private plants, owner rename, cross-owner denial, profiles, owner limit and invalid avatar checked';
   const jpeg = await sharp({create:{ width:32, height:24, channels:3, background:'#284d3b' }}).jpeg().toBuffer();
   sql(readFileSync('tests/server-restore-fixture.sql','utf8').replace('__RESTORE_PROBE_JPEG__',jpeg.toString('base64')));
   const checks = "set bloomverse.probe.require_fixture='yes';\n" + readFileSync('tests/server-restore-assertions.sql','utf8');

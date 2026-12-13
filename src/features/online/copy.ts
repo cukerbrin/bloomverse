@@ -1,4 +1,5 @@
 import { speciesOptions, type Species } from './api';
+import { roster } from '../roster';
 
 const en = {
   garden: 'My garden', feed: 'Feed', friends: 'Friends', messages: 'Messages', settings: 'Settings',
@@ -32,6 +33,7 @@ const en = {
   rulesCheck: 'I am 18 or older and agree to the beta rules above.', rulesAction: 'Join the beta',
   gardenIntro: 'A little home for your plants. Step into their rooms and see what’s growing today.',
   emptyGarden: 'Start with a plant you grow at home.',
+  renamePlant: 'Rename plant', savePlantName: 'Save name',
   addPlant: 'Add a plant', plantName: 'Plant name', species: 'Species', avatar: 'Plant avatar', createPlant: 'Create plant',
   newPrivate: 'New plants start private. You can share a profile after creating it.',
   choosePlant: 'Active plant', activePlant: 'Active plant', limit: 'Up to five plants per account.',
@@ -66,6 +68,9 @@ const en = {
   deleteType: 'Type DELETE to confirm', deleteWord: 'DELETE',
   dataDeleted: 'Your garden data was deleted.', more: 'Load more',
   ficus: 'Ficus', orchid: 'Orchid', cactus: 'Cactus', monstera: 'Monstera', other: 'Other',
+  snakePlant: roster.sana.speciesEn, pothos: roster.ivy.speciesEn, zzPlant: roster.zizi.speciesEn,
+  peaceLily: roster.lily.speciesEn, aloeVera: roster.arlo.speciesEn, spiderPlant: roster.curly.speciesEn,
+  geranium: roster.gera.speciesEn,
 };
 
 type Copy = Record<keyof typeof en, string>;
@@ -102,6 +107,7 @@ const ru: Copy = {
   rulesCheck: 'Мне 18 лет или больше, и я принимаю правила беты.', rulesAction: 'Вступить в бету',
   gardenIntro: 'У каждого растения свой уютный уголок. Загляните в комнату и посмотрите, что нового.',
   emptyGarden: 'Начните с растения, которое растёт у вас дома.',
+  renamePlant: 'Переименовать растение', savePlantName: 'Сохранить имя',
   addPlant: 'Добавить растение', plantName: 'Имя растения', species: 'Вид', avatar: 'Аватар растения', createPlant: 'Создать растение',
   newPrivate: 'Новые растения видны только вам. Доступ можно открыть после создания.',
   choosePlant: 'Активное растение', activePlant: 'Активное растение', limit: 'До пяти растений на один аккаунт.',
@@ -136,6 +142,9 @@ const ru: Copy = {
   deleteType: 'Для подтверждения введите УДАЛИТЬ', deleteWord: 'УДАЛИТЬ',
   dataDeleted: 'Данные сада удалены.', more: 'Загрузить ещё',
   ficus: 'Фикус', orchid: 'Орхидея', cactus: 'Кактус', monstera: 'Монстера', other: 'Другое',
+  snakePlant: roster.sana.species, pothos: roster.ivy.species, zzPlant: roster.zizi.species,
+  peaceLily: roster.lily.species, aloeVera: roster.arlo.species, spiderPlant: roster.curly.species,
+  geranium: roster.gera.species,
 };
 
 export const onlineCopy = { en, ru };

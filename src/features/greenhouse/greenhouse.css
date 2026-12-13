@@ -89,6 +89,15 @@
 .gh-root .gh-hud-plus > span { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid #c9e390; border-radius: 50%; background: linear-gradient(#95c160, #438053); box-shadow: 0 2px 0 #234f35, inset 0 1px #e4f2bc; }
 
 .gh-root .gh-scene { position: relative; isolation: isolate; min-width: 0; }
+.gh-root .gh-scene[data-tabletop='true']::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -72px 0 0;
+  background: var(--gh-environment) center 72% / cover no-repeat;
+  pointer-events: none;
+}
+.gh-root .gh-scene[data-tabletop='true'] .gh-fred { height: min(385px, calc(100% - 106px)); }
 .gh-root .gh-speech {
   position: absolute;
   z-index: 3;

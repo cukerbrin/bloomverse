@@ -29,11 +29,15 @@ namespace Bloomverse.Widget
     {
         public string id { get; set; }
         public Words name { get; set; }
+        public Words species { get; set; }
         public Words[] lines { get; set; }
     }
 
     public sealed class Catalog
     {
+        internal static readonly string[] CharacterIds = { "fred", "bella", "spike", "monti",
+            "sana", "ivy", "zizi", "lily", "arlo", "curly", "gera" };
+
         public int version { get; set; }
         public Character[] characters { get; set; }
 
@@ -42,8 +46,8 @@ namespace Bloomverse.Widget
             var data = new JavaScriptSerializer().Deserialize<Catalog>(
                 File.ReadAllText(Path.Combine(directory, "catalog.json")));
             if (data == null || data.version != 1 || data.characters == null ||
-                !data.characters.Select(c => c.id).SequenceEqual(new[] { "fred", "bella", "spike", "monti" }) ||
-                data.characters.Any(c => !Valid(c.name) || c.lines == null ||
+                !data.characters.Select(c => c.id).SequenceEqual(CharacterIds) ||
+                data.characters.Any(c => !Valid(c.name) || !Valid(c.species) || c.lines == null ||
                     c.lines.Length == 0 || c.lines.Any(line => !Valid(line))))
                 throw new InvalidDataException("Invalid offline character catalog.");
             return data;
@@ -326,7 +330,7 @@ namespace Bloomverse.Widget
             if (link == null)
             {
                 foreach (Character item in catalog.characters)
-                    character.Items.Add(item.name.For(settings.Language));
+                    character.Items.Add(item.name.For(settings.Language) + " · " + item.species.For(settings.Language));
                 character.SelectedIndex = Array.FindIndex(catalog.characters, item => item.id == settings.CharacterId);
             }
             else

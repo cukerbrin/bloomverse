@@ -90,18 +90,26 @@ const moods = ['joy', 'laughing', 'sad', 'annoyed', 'surprised', 'thinking', 'da
 const visitorKinds: VisitorKind[] = ['butterfly', 'ladybug', 'dragonfly', 'firefly'];
 
 const cast = {
+  gera: { ru: 'Гера', en: 'Gera', title: ['Герань Гера', 'Gera the Geranium'], touch: 'Геру', nature: ['Хозяюшка', 'Warm host'], intro: ['Обожает гостей и солнечные завтраки у окна.', 'Loves company and sunny breakfasts by the window.'] },
+  sana: { ru: 'Сана', en: 'Sana', title: ['Сансевиерия Сана', 'Sana the Snake plant'], touch: 'Сану', nature: ['Наставница', 'Mentor'], intro: ['Считает вдохи, держит осанку и умеет ловить тишину.', 'Counts breaths and catches quiet moments.'] },
+  ivy: { ru: 'Айви', en: 'Ivy', title: ['Эпипремнум Айви', 'Ivy the Golden pothos'], touch: 'Айви', nature: ['Затейница', 'Trickster'], intro: ['Прячет сюрпризы среди листьев-сердечек.', 'Hides surprises among her heart-shaped leaves.'] },
+  zizi: { ru: 'Зизи', en: 'Zizi', title: ['Замиокулькас Зизи', 'Zizi the ZZ plant'], touch: 'Зизи', nature: ['Джентльмен', 'Gentleman'], intro: ['Всегда в пути. Место у окна бережёт для вас.', 'Always on the move. Saves you the window seat.'] },
+  lily: { ru: 'Лили', en: 'Lily', title: ['Спатифиллум Лили', 'Lily the Peace lily'], touch: 'Лили', nature: ['Мечтательница', 'Dreamer'], intro: ['Сочиняет музыку из шорохов и капель дождя.', 'Makes music out of rustles and raindrops.'] },
+  arlo: { ru: 'Арло', en: 'Arlo', title: ['Алоэ Арло', 'Arlo the Aloe vera'], touch: 'Арло', nature: ['Исследователь', 'Explorer'], intro: ['Ищет приключения даже на подоконнике.', 'Finds adventures on the windowsill.'] },
+  curly: { ru: 'Кудряш', en: 'Curly', title: ['Хлорофитум Кудряш', 'Curly the Spider plant'], touch: 'Кудряша', nature: ['Непоседа', 'Live wire'], intro: ['Рисует завитки и вечно путается в кудрях.', 'Paints spirals and gets tangled in his curls.'] },
   monti: { ru: 'Монти', en: 'Monti', title: ['Монстера Монти', 'Monti the Monstera'], touch: 'Монти', nature: ['Любопытный путешественник', 'Curious explorer'], intro: ['Погладьте Монти. У этой монстеры есть характер.', 'Give Monti a gentle pet. This plant has a personality.'] },
   fred: { ru: 'Фред', en: 'Fred', title: ['Фикус Фред', 'Fred the Ficus'], touch: 'Фреда', nature: ['Спокойный философ', 'Thoughtful philosopher'], intro: ['Неторопливые объятия и маленькие открытия у окна.', 'Unhurried cuddles and little discoveries by the window.'] },
   bella: { ru: 'Белла', en: 'Bella', title: ['Орхидея Белла', 'Bella the Orchid'], touch: 'Беллу', nature: ['Артистичная звезда', 'Expressive star'], intro: ['Лепестки нараспашку. Каждая встреча — маленькая премьера.', 'Petals wide open. Every meeting is a little premiere.'] },
   spike: { ru: 'Спайк', en: 'Spike', title: ['Кактус Спайк', 'Spike the Cactus'], touch: 'Спайка', nature: ['Независимый бунтарь', 'Independent rebel'], intro: ['Колючий снаружи. Тёплый к тем, кто не торопит.', 'Prickly outside. Warm with those who take their time.'] },
 } as const;
-const castIds: CharacterId[] = ['monti', 'fred', 'bella', 'spike'];
+const castIds: CharacterId[] = ['monti', 'fred', 'bella', 'spike', 'sana', 'ivy', 'zizi', 'lily', 'arlo', 'curly', 'gera'];
 
 export default function MonsteraPreview({ locale, onLocaleChange }: {
   locale: Locale; onLocaleChange: (locale: Locale) => void;
 }) {
   const [character, setCharacter] = useState<CharacterId>('monti');
-  const [voices, setVoices] = useState<Record<CharacterId, PersonalityId>>({ monti: 'native', fred: 'native', bella: 'native', spike: 'native' });
+  const [voices, setVoices] = useState<Partial<Record<CharacterId, PersonalityId>>>({});
+  const voice = voices[character] ?? 'native';
   const [muted, setMuted] = useState(false);
   const [lessMotion, setLessMotion] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
@@ -130,7 +138,7 @@ export default function MonsteraPreview({ locale, onLocaleChange }: {
       </div>
       <div className="companion-personality">
         <label htmlFor="companion-personality">{locale === 'ru' ? 'Характер' : 'Personality'}</label>
-        <select id="companion-personality" value={voices[character]} onChange={e => setVoices(previous => ({ ...previous, [character]: e.target.value as PersonalityId }))}>
+        <select id="companion-personality" value={voice} onChange={e => setVoices(previous => ({ ...previous, [character]: e.target.value as PersonalityId }))}>
           <option value="native">{profile.nature[langIndex]}</option><option value="cheerful">{locale === 'ru' ? 'Весельчак' : 'Jokester'}</option>
         </select>
         <small>{voices[character] === 'cheerful'
@@ -141,7 +149,7 @@ export default function MonsteraPreview({ locale, onLocaleChange }: {
         <summary>{locale === 'ru' ? 'Посмотреть все 50 фраз' : 'Read all 50 lines'}<ChevronDown size={18} aria-hidden="true" /></summary>
         <ol>{cheerfulDialogue.map(line => <li key={line.id}>{line[locale]}</li>)}</ol>
       </details>}
-      <CompanionScene key={`${character}:${voices[character]}`} locale={locale} character={character} personality={voices[character]} controls={controls} />
+      <CompanionScene key={`${character}:${voice}`} locale={locale} character={character} personality={voice} controls={controls} />
     </main>
   </div>;
 }

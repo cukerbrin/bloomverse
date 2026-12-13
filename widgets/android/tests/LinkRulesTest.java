@@ -27,7 +27,12 @@ public final class LinkRulesTest {
         }
 
         String plant = "61408ffd-0df7-4288-9874-d1de78181668";
-        require(LinkRules.projection(plant, "monti", "native"));
+        for (String avatar : new String[] {
+            "fred", "bella", "spike", "monti", "sana", "ivy", "zizi", "lily", "arlo", "curly", "gera"
+        }) {
+            require(LinkRules.projection(plant, avatar, "native"));
+        }
+        require(!LinkRules.projection(plant, "unknown", "native"));
         require(!LinkRules.projection(plant, "unknown", "native"));
         require(!LinkRules.projection(plant, "monti", "bad/email@example.test"));
         require(!LinkRules.projection("../online/garden", "monti", "native"));

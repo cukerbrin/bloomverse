@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedPlantId, createGreenhouseStore, GREENHOUSE_STORAGE_KEY, greenhouseLimits } from '../src/features/greenhouse/greenhouseStorage';
+import { addedPlantId, createGreenhouseStore, GREENHOUSE_STORAGE_KEY, greenhouseLimits, greenhouseStarterPlants } from '../src/features/greenhouse/greenhouseStorage';
 
 function memoryStorage(initial: string | null = null) {
   let raw = initial;
@@ -41,6 +41,34 @@ describe('greenhouse local storage', () => {
 
     expect(store.getSnapshot()).toMatchObject({ status, data: { readMail: [0] } });
     expect(storage.getItem()).toBe(raw);
+  });
+
+  it('renames a starter and an added plant without changing links, progress, or other names', () => {
+    const storage = memoryStorage();
+    const store = createGreenhouseStore(() => storage);
+    const custom = { id: 'plant-5', name: 'Герань на окне', species: 'Герань', sprite: 'gera' } as const;
+    store.update((snapshot) => ({
+      ...snapshot,
+      addedPlants: [custom],
+      favorites: ['fred', 'plant-5'],
+      badges: { fred: 'star' },
+      soil: { fred: 'dry', 'plant-5': 'damp' },
+      growthNotes: { fred: [{ id: 1, kind: 'leaf', text: 'Первый лист', createdAt: 1_800_000_000_000 }] },
+    }));
+    expect(store.setFollowing('fred', 'gera', true)).toBe('saved');
+    const initial = store.getSnapshot().data;
+    const starter = greenhouseStarterPlants(initial)[0];
+
+    expect(store.renamePlant(starter, '   Федя   ')).toBe('saved');
+    expect(store.renamePlant(custom, 'Листик')).toBe('saved');
+    expect(store.renamePlant(starter, 'Опоздал')).toBe('conflict');
+    expect(store.renamePlant(custom, '   ')).toBe('invalid');
+
+    const restored = createGreenhouseStore(() => storage).getSnapshot().data;
+    expect(restored).toEqual({ ...initial, starterNames: { fred: 'Федя' }, addedPlants: [{ ...custom, name: 'Листик' }] });
+    expect(greenhouseStarterPlants(restored)).toHaveLength(11);
+    expect(greenhouseStarterPlants(restored)[0]).toEqual({ ...starter, name: 'Федя' });
+    expect(greenhouseStarterPlants(restored).find(({ id }) => id === 'gera')?.name).toBe('Гера');
   });
 
   it('keeps the last saved version when writing fails and preserves the new session state', () => {

@@ -9,6 +9,7 @@ window.addEventListener('storage', (event) => {
 });
 
 export const updateGreenhouseStorage = store.update;
+export const renameGreenhousePlant = store.renamePlant;
 export const saveGreenhousePhoto = store.savePhoto;
 export const updateGreenhousePhotoMetadata = store.updatePhotoMetadata;
 export const deleteGreenhousePhoto = store.deletePhoto;

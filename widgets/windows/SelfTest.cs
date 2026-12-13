@@ -91,7 +91,7 @@ namespace Bloomverse.Widget
                     Check(phrase.Text == item.lines[0].ru, "phrase " + item.id);
                 }
                 language.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Check(phrase.Text == catalog.characters[3].lines[0].en, "live locale switch");
+                Check(phrase.Text == catalog.characters.Last().lines[0].en, "live locale switch");
                 var above = (MenuItem)menu.Items[1];
                 above.IsChecked = true;
                 above.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));

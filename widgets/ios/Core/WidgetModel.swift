@@ -1,7 +1,7 @@
 import Foundation
 
 enum Plant: String, CaseIterable, Codable, Identifiable {
-    case fred, bella, spike, monti
+    case fred, bella, spike, monti, sana, ivy, zizi, lily, arlo, curly, gera
     var id: String { rawValue }
 }
 
@@ -18,6 +18,7 @@ struct Catalog: Decodable {
     struct Character: Decodable {
         let id: Plant
         let name: TextPair
+        let species: TextPair
         let lines: [TextPair]
     }
 

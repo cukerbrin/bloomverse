@@ -1,3 +1,7 @@
+import { gera } from './gera';
+import { sana, ivy } from './sanaIvy';
+import { zizi, lily } from './ziziLily';
+import { arlo, curly } from './arloCurly';
 import { chooseLine, type DialogueLine } from './dialogue';
 import { cheerfulDialogue } from './cheerfulDialogue';
 import type { CharacterId, DialogueContext, Emotion, Interaction, PersonalityId } from './types';
@@ -23,6 +27,41 @@ type Traits = {
 };
 
 export const personalities: Record<CharacterId, Traits> = {
+  gera: {
+    touch: { affection: .7, delight: .86, reluctance: .99, cooldown: 630, burstWindow: 1_550, burstThreshold: 5, boundaryRest: 1_850, boundaryCooldown: 9_000 },
+    idle: { blinkMin: 2_700, blinkRange: 3_700, gazeMin: 3_650, gazeRange: 3_650, gazeScale: .91 },
+    visitor: { butterfly: 'joy', ladybug: 'touch', dragonfly: 'surprised', firefly: 'thinking' },
+  },
+  sana: {
+    touch: { affection: .68, delight: .89, reluctance: .97, cooldown: 850, burstWindow: 1_900, burstThreshold: 4, boundaryRest: 2_200, boundaryCooldown: 12_000 },
+    idle: { blinkMin: 3_200, blinkRange: 4_100, gazeMin: 4_800, gazeRange: 4_600, gazeScale: .64 },
+    visitor: { butterfly: 'touch', ladybug: 'thinking', dragonfly: 'thinking', firefly: 'joy' },
+  },
+  ivy: {
+    touch: { affection: .3, delight: .55, reluctance: .98, cooldown: 450, burstWindow: 1_400, burstThreshold: 5, boundaryRest: 1_500, boundaryCooldown: 8_000 },
+    idle: { blinkMin: 1_800, blinkRange: 3_400, gazeMin: 2_600, gazeRange: 3_100, gazeScale: 1.15 },
+    visitor: { butterfly: 'laughing', ladybug: 'joy', dragonfly: 'surprised', firefly: 'thinking' },
+  },
+  zizi: {
+    touch: { affection: .64, delight: .94, reluctance: .97, cooldown: 710, burstWindow: 1_650, burstThreshold: 4, boundaryRest: 1_800, boundaryCooldown: 11_000 },
+    idle: { blinkMin: 2_800, blinkRange: 3_900, gazeMin: 4_000, gazeRange: 4_400, gazeScale: .76 },
+    visitor: { butterfly: 'thinking', ladybug: 'touch', dragonfly: 'joy', firefly: 'surprised' },
+  },
+  lily: {
+    touch: { affection: .75, delight: .93, reluctance: .99, cooldown: 680, burstWindow: 1_600, burstThreshold: 4, boundaryRest: 1_780, boundaryCooldown: 10_000 },
+    idle: { blinkMin: 2_600, blinkRange: 4_100, gazeMin: 3_900, gazeRange: 4_700, gazeScale: .85 },
+    visitor: { butterfly: 'joy', ladybug: 'surprised', dragonfly: 'thinking', firefly: 'touch' },
+  },
+  arlo: {
+    touch: { affection: .4, delight: .79, reluctance: .96, cooldown: 530, burstWindow: 1_500, burstThreshold: 4, boundaryRest: 1_700, boundaryCooldown: 10_000 },
+    idle: { blinkMin: 2_200, blinkRange: 3_400, gazeMin: 3_100, gazeRange: 3_500, gazeScale: 1.09 },
+    visitor: { butterfly: 'surprised', ladybug: 'thinking', dragonfly: 'joy', firefly: 'laughing' },
+  },
+  curly: {
+    touch: { affection: .19, delight: .5, reluctance: .97, cooldown: 430, burstWindow: 1_250, burstThreshold: 5, boundaryRest: 1_450, boundaryCooldown: 8_500 },
+    idle: { blinkMin: 1_700, blinkRange: 3_200, gazeMin: 2_500, gazeRange: 3_000, gazeScale: 1.18 },
+    visitor: { butterfly: 'joy', ladybug: 'laughing', dragonfly: 'laughing', firefly: 'surprised' },
+  },
   monti: {
     touch: { affection: .48, delight: .78, reluctance: .95, cooldown: 550, burstWindow: 1_450, burstThreshold: 4, boundaryRest: 1_700, boundaryCooldown: 10_000 },
     idle: { blinkMin: 2_300, blinkRange: 3_500, gazeMin: 3_500, gazeRange: 3_900, gazeScale: 1 },
@@ -367,7 +406,7 @@ const montiVisitors = {
   ],
 } as const satisfies Record<VisitorKind, readonly Pair[]>;
 
-export const nativeDialogues: Record<ScriptedCharacter, PersonalityDialogue> = { fred, bella, spike };
+export const nativeDialogues: Record<ScriptedCharacter, PersonalityDialogue> = { fred, bella, spike, sana, ivy, zizi, lily, arlo, curly, gera };
 
 type ScriptedLine = DialogueLine & { emotion?: Emotion };
 type Selection = {

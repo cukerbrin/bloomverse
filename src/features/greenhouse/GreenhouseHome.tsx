@@ -14,8 +14,8 @@ import { PlantProfile } from './PlantProfile';
 import { BackupPage } from './BackupPage';
 import { PhotoHistoryPage } from './PhotoHistoryPage';
 import { SocialFriends, SocialFriend, SocialMessages } from './SocialPages';
-import { addedPlantId, greenhouseLimits, hasGreenhousePlant, type GreenhouseSnapshot, type SoilResult, type StorageStatus } from './greenhouseStorage';
-import { updateGreenhouseStorage, useGreenhouseStorage } from './useGreenhouseStorage';
+import { addedPlantId, greenhouseLimits, greenhouseStarterPlants, hasGreenhousePlant, type GreenhouseSnapshot, type SoilResult, type StorageStatus } from './greenhouseStorage';
+import { renameGreenhousePlant, updateGreenhouseStorage, useGreenhouseStorage } from './useGreenhouseStorage';
 import './greenhouse.css';
 import { RoomCompanion } from '../monstera/RoomCompanion';
 import { RoomFeedbackProvider } from '../monstera/RoomFeedbackProvider';
@@ -33,6 +33,16 @@ const panels = {
   collection: { title: 'Коллекция', icon: 'collection' },
   balances: { title: 'Монеты и сердечки', icon: 'coin' },
 } as const;
+
+const welcome: Partial<Record<GreenhousePlant['sprite'], string>> = {
+  gera: 'Чай уже заварен. Садись у окошка!',
+  sana: 'Вдох. Выдох. Слышишь, как шуршит клён?',
+  ivy: 'Угадай, где я спрятала сердечко!',
+  zizi: 'Ваш билет, пожалуйста! Место у окна свободно.',
+  lily: 'Тише… Озеро подпевает моему вальсу.',
+  arlo: 'Очки на лоб, карту в карман. В путь!',
+  curly: 'Смотри, я нарисовал ветер одной кудряшкой!',
+};
 
 const replies = ['Сегодня ты выглядишь счастливым!', 'Как хорошо, что ты заглянул!', 'Мне нравится эта солнечная минутка.', 'А я как раз думал о новом листочке!'];
 const soilResults = { damp: 'Почва ещё влажная', dry: 'Почва сухая' } as const;
@@ -97,7 +107,7 @@ function GreenhouseDialog({ game, panel, plant, storageError }: { game: Greenhou
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
   const details = panels[panel];
-  const label = panel === 'care' && plant.id !== 'fred' ? `Уход · ${plant.name}` : details.title;
+  const label = panel === 'care' && (plant.id !== 'fred' || plant.name !== 'Фред') ? `Уход · ${plant.name}` : details.title;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -151,7 +161,7 @@ function GreenhouseDialog({ game, panel, plant, storageError }: { game: Greenhou
 function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: GreenhousePlant; linked: boolean }) {
   const navigate = useNavigate();
   const unread = mail.length - game.read.length;
-  const isFred = plant.id === 'fred';
+  const isFred = plant.id === 'fred' && plant.name === 'Фред';
   const replyIndex = game.greetings % replies.length;
   const reply = replyIndex === 0 && plant.sprite === 'bella' ? 'Сегодня ты выглядишь счастливой!' : replies[replyIndex];
 
@@ -168,9 +178,9 @@ function GreenhouseRoom({ game, plant, linked }: { game: Greenhouse; plant: Gree
         </div>
       </header>
 
-      <section className="gh-scene" aria-label={isFred ? 'Комната Фреда' : `Комната растения ${plant.name}`}>
+      <section className="gh-scene" data-tabletop={!!welcome[plant.sprite]} aria-label={isFred ? 'Комната Фреда' : `Комната растения ${plant.name}`}>
         {linked && <Link to="/greenhouse/garden" state={{ plantId: plant.id }} className="gh-room-back" aria-label="В сад"><ChevronLeft size={23} strokeWidth={2.2} aria-hidden="true" /></Link>}
-        <div className="gh-speech"><h1 title={plant.name}>Привет, {plant.name}!</h1><p aria-live="polite">{speech ?? reply} <span aria-hidden="true">☀️</span></p></div>
+        <div className="gh-speech"><h1 title={plant.name}>Привет, {plant.name}!</h1><p aria-live="polite">{speech ?? welcome[plant.sprite] ?? reply} <span aria-hidden="true">☀️</span></p></div>
         <button type="button" className="gh-bell" aria-label="Уведомления" onClick={() => game.setPanel('mail')}><Bell size={24} strokeWidth={1.7} aria-hidden="true" /></button>
         <div className="gh-fred">{art}</div>
         <div className="gh-scene-light" aria-hidden="true"><span>✧</span><span>✦</span><span>✧</span></div>
@@ -217,13 +227,14 @@ function GreenhouseRoutes() {
   const messagePeerId = useMatch('/greenhouse/messages/:peerId')?.params.peerId;
   const baseRoute = useMatch('/greenhouse');
   const { data, status } = useGreenhouseStorage();
-  const plants: readonly GreenhousePlant[] = [...greenhousePlants, ...data.addedPlants.map((item) => ({ ...item, level: 1, experience: 0, happiness: 50 }))];
+  const starters = greenhouseStarterPlants(data);
+  const plants: readonly GreenhousePlant[] = [...starters, ...data.addedPlants.map((item) => ({ ...item, level: 1, experience: 0, happiness: 50 }))];
   const isRoom = Boolean(baseRoute || roomId);
   const page = isRoom ? 'room' : profileId ? 'profile' : photoId ? 'photos' : friendId ? 'friend' : messagePeerId ? 'messages' : section;
   const locationPlant: unknown = location.state?.plantId;
   const routePlantId = roomId ?? profileId ?? photoId;
   const activeId = baseRoute ? 'fred' : routePlantId ?? (typeof locationPlant === 'string' ? locationPlant : 'fred');
-  const plant = plants.find(({ id }) => id === activeId) ?? greenhousePlants[0];
+  const plant = plants.find(({ id }) => id === activeId) ?? starters[0];
   const game = useGreenhouse(plant.id, data);
   const storageError = status === 'ready' || status === 'saved' ? undefined : storageMessages[status];
   const validPage = ['garden', 'feed', 'ranking', 'contests', 'backup', 'photos', 'room', 'friends', 'friend', 'messages'].includes(page ?? '') || Boolean(profileId);
@@ -251,9 +262,9 @@ function GreenhouseRoutes() {
       {page === 'friends' && <div key={plant.id} className="gh-screen gh-screen-social"><SocialFriends plant={plant} plants={plants} /></div>}
       {page === 'friend' && <div key={`${plant.id}:${friendId}`} className="gh-screen gh-screen-social"><SocialFriend plant={plant} plants={plants} peerId={friendId!} /></div>}
       {page === 'messages' && <div key={`${plant.id}:${messagePeerId ?? 'inbox'}`} className="gh-screen gh-screen-social"><SocialMessages plant={plant} plants={plants} peerId={messagePeerId} /></div>}
-      {page === 'ranking' && <div className="gh-screen gh-screen-ranking"><GreenhouseRanking /></div>}
+      {page === 'ranking' && <div className="gh-screen gh-screen-ranking"><GreenhouseRanking plants={starters} /></div>}
       {page === 'profile' && <div key={plant.id} className="gh-screen gh-screen-profile">
-        <PlantProfile plant={plant} badge={game.badge} notes={data.growthNotes[plant.id] ?? []} storageError={storageError} addNote={(draft) => {
+        <PlantProfile plant={plant} renamePlant={renameGreenhousePlant} badge={game.badge} notes={data.growthNotes[plant.id] ?? []} storageError={storageError} addNote={(draft) => {
           const createdAt = Date.now();
           updatePlant(plant.id, (current) => {
             const notes = current.growthNotes[plant.id] ?? [];

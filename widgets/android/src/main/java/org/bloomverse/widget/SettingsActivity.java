@@ -98,7 +98,7 @@ public final class SettingsActivity extends Activity {
             if (state != null && plant.id().equals(state.plant())) {
                 selected = names.size();
             }
-            names.add(plant.name());
+            names.add(plant.name() + " · " + plant.species());
         }
         Spinner spinner = new Spinner(this);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,

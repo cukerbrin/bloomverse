@@ -4,6 +4,42 @@
 .companion-rig .companion-articulated { transform-box: view-box; transform-origin: 300px 400px; }
 .companion-rig[data-character='bella'] .companion-articulated { transform-origin: 300px 475px; }
 .companion-rig[data-character='spike'] .companion-articulated { transform-origin: 300px 398px; }
+.companion-rig[data-character='sana'] { --sway: 8.6s; --lean: .85deg; --pivot: 450px; }
+.companion-rig[data-character='ivy'] { --sway: 5.1s; --lean: -1.3deg; --pivot: 400px; }
+.companion-rig[data-character='zizi'] { --sway: 7.2s; --lean: -.95deg; --pivot: 405px; }
+.companion-rig[data-character='lily'] { --sway: 7.8s; --lean: 1.05deg; --pivot: 455px; }
+.companion-rig[data-character='arlo'] { --sway: 5.8s; --lean: 1.2deg; --pivot: 376px; }
+.companion-rig[data-character='curly'] { --sway: 4.6s; --lean: -1.45deg; --pivot: 423px; }
+.companion-rig[data-character='gera'] { --sway: 6.8s; --lean: .95deg; --pivot: 442px; --greeting: companion-welcome; }
+@keyframes companion-welcome { 23% { transform: rotate(.82deg) scaleY(1.018); } 58% { transform: rotate(-.92deg) scaleY(.99); } }
+.companion-rig:where([data-character='sana'],[data-character='ivy'],[data-character='zizi'],[data-character='lily'],[data-character='arlo'],[data-character='curly'],[data-character='gera']) .companion-articulated {
+  transform-origin: 300px var(--pivot);
+  animation: companion-sway var(--sway) ease-in-out infinite;
+}
+.companion-rig:is([data-emotion='joy'],[data-emotion='touch'],[data-emotion='laughing'],[data-emotion='new-leaf']) .companion-articulated {
+  animation: var(--greeting, companion-nuzzle) 1.65s ease-in-out both;
+}
+.companion-rig[data-character='sana'] { --greeting: companion-bow; }
+.companion-rig[data-character='zizi'] { --greeting: companion-nod; }
+.companion-rig[data-character='lily'] { --greeting: companion-waltz; }
+.companion-rig[data-character='arlo'] { --greeting: companion-salute; }
+.companion-rig[data-character='curly'] { --greeting: companion-giggle; }
+.companion-signature > g > g { animation: companion-float 1.5s ease-out both; }
+.companion-signature > g + g > g { animation-delay: .18s; }
+.companion-rig[data-reduced-motion='true'] .companion-signature { display: none; }
+@keyframes companion-float {
+  0% { transform: scale(.2) rotate(-18deg); opacity: 0; }
+  28% { opacity: 1; transform: translateY(-14px) scale(1.12); }
+  68% { opacity: 1; }
+  100% { transform: translateY(-78px) rotate(12deg); opacity: 0; }
+}
+@keyframes companion-bow { 42%,55% { transform: rotate(.55deg) scaleY(.966); } }
+@keyframes companion-nod { 26%,61% { transform: scaleY(.98) rotate(-.6deg); } 42% { transform: scaleY(1); } }
+@keyframes companion-waltz { 24% { transform: rotate(-2deg); } 64% { transform: rotate(1.65deg); } }
+@keyframes companion-salute { 16% { transform: scaleY(.973); } 31%,52% { transform: scaleY(1.024) rotate(.7deg); } }
+@keyframes companion-giggle { 15%,46%,75% { transform: scaleY(.965) rotate(-1deg); } 30%,61% { transform: scaleY(1.01) rotate(1deg); } }
+@keyframes companion-sway { 0%,100% { transform: rotate(0); } 50% { transform: rotate(calc(var(--lean) * .48)); } }
+@keyframes companion-nuzzle { 0%,100% { transform: rotate(0); } 28% { transform: rotate(var(--lean)); } 62% { transform: rotate(calc(var(--lean) * -.66)); } }
 .companion-rig[data-character='fred'] .companion-articulated { animation: companion-fred-idle 7s ease-in-out infinite; }
 .companion-rig[data-character='bella'] .companion-articulated { animation: companion-bella-idle 6s ease-in-out infinite; }
 .companion-rig[data-character='spike'] .companion-articulated { animation: companion-spike-idle 8s ease-in-out infinite; }

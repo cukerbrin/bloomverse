@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { characterIds, roster, type CharacterId } from '../roster';
 
 export const plantColumns = 'id,name,species,avatar,bio,is_public,created_at';
 export const postColumns = 'id,plant_id,body,created_at,has_poll';
@@ -7,16 +8,23 @@ export const messageColumns = 'id,sender_plant_id,recipient_plant_id,body,create
 export const followColumns = 'from_plant_id,to_plant_id,created_at';
 export const pageSize = 24;
 
-export const avatars = ['fred', 'bella', 'spike', 'monti'] as const;
+export const avatars = characterIds;
 export const speciesOptions = [
-  { value: 'Фикус', label: 'ficus' },
-  { value: 'Орхидея', label: 'orchid' },
-  { value: 'Кактус', label: 'cactus' },
-  { value: 'Монстера', label: 'monstera' },
+  { value: roster.fred.species, label: 'ficus' },
+  { value: roster.bella.species, label: 'orchid' },
+  { value: roster.spike.species, label: 'cactus' },
+  { value: roster.monti.species, label: 'monstera' },
+  { value: roster.sana.species, label: 'snakePlant' },
+  { value: roster.ivy.species, label: 'pothos' },
+  { value: roster.zizi.species, label: 'zzPlant' },
+  { value: roster.lily.species, label: 'peaceLily' },
+  { value: roster.arlo.species, label: 'aloeVera' },
+  { value: roster.curly.species, label: 'spiderPlant' },
+  { value: roster.gera.species, label: 'geranium' },
   { value: 'Другое', label: 'other' },
 ] as const;
 
-export type Avatar = (typeof avatars)[number];
+export type Avatar = CharacterId;
 export type Species = (typeof speciesOptions)[number]['value'];
 export type Plant = { id: string; name: string; species: Species; avatar: Avatar; bio: string | null; is_public: boolean; created_at: string };
 export type Post = { id: string; plant_id: string; body: string; created_at: string; has_poll: boolean };

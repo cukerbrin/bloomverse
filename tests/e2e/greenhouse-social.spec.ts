@@ -175,7 +175,7 @@ test('threads belong to the selected plant and blocking removes the follow and s
   await expect(page.getByText(spikeMessage, { exact: true })).toBeVisible();
 });
 
-test('a version 3 backup restores followed and blocked friends and messages in another browser context', async ({ page, browser, baseURL }, testInfo) => {
+test('a version 4 backup restores followed and blocked friends and messages in another browser context', async ({ page, browser, baseURL }, testInfo) => {
   await page.goto('/greenhouse/friend/bella');
   await followButton(page).click();
   await page.getByRole('link', { name: 'Написать сообщение', exact: true }).click();
@@ -193,9 +193,9 @@ test('a version 3 backup restores followed and blocked friends and messages in a
   const backup = JSON.parse(await readFile(file, 'utf8'));
   expect(backup).toMatchObject({
     format: 'bloomverse.greenhouse.backup',
-    version: 3,
+    version: 4,
     snapshot: {
-      version: 3,
+      version: 4,
       social: {
         following: { fred: ['bella'] },
         blocked: { fred: ['monti'] },

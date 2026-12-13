@@ -3,8 +3,40 @@ import type { CompanionCharacter } from './originalRig'
 import type { Emotion, Gaze } from './types'
 
 type Feature = { x: number; y: number; rx: number; ry: number; skin: [string, string, string] }
+// The new portraits were registered on the same 480px squares used for widget art.
+function landmark(x: number, y: number, rx: number, ry: number, skin: Feature['skin']): Feature {
+  return { x: x * 1.25, y: 25 + y * 1.25, rx: rx * 1.25, ry: ry * 1.25, skin }
+}
 // Landmarks were measured on a 1280px review canvas. Source PNGs are 1254px square.
 const faces: Record<CompanionCharacter, { eyes: [Feature, Feature]; mouth: Feature }> = {
+  sana: {
+    eyes: [landmark(212, 224, 24, 13, ['#9dad1a','#c9d034','#d8c935']), landmark(273, 224, 23, 13, ['#abb61e','#d8db41','#d6c739'])],
+    mouth: landmark(249, 254, 16, 7, ['#b8c423','#cdca25','#acab27']),
+  },
+  ivy: {
+    eyes: [landmark(169, 196, 45, 35, ['#d8b526','#ffde37','#f6b74d']), landmark(283, 210, 35, 15, ['#ebbe25','#ffe54e','#ffcc54'])],
+    mouth: landmark(234, 250, 30, 26, ['#ffe35d','#ffdf4c','#fedd66']),
+  },
+  zizi: {
+    eyes: [landmark(220, 198, 17, 9, ['#ab952d','#c3b33c','#d2bf49']), landmark(266, 197, 15, 9, ['#b9a831','#c9b949','#d2c449'])],
+    mouth: landmark(242, 256, 23, 17, ['#a39621','#b9a52d','#b6a331']),
+  },
+  lily: {
+    eyes: [landmark(222, 169, 41, 24, ['#ffe1cc','#fff1e4','#fecbbd']), landmark(311, 152, 32, 26, ['#ffebd9','#fff8f0','#f9c3ba'])],
+    mouth: landmark(278, 195, 16, 12, ['#ffefed','#ffdddc','#ffdcd6']),
+  },
+  arlo: {
+    eyes: [landmark(198, 210, 36, 21, ['#589f6e','#87c688','#9ec899']), landmark(283, 210, 34, 20, ['#72b587','#85c68f','#96c999'])],
+    mouth: landmark(244, 240, 30, 10, ['#77c289','#8ccc9c','#88c499']),
+  },
+  curly: {
+    eyes: [landmark(197, 244, 33, 15, ['#cb7500','#ffac00','#feb519']), landmark(281, 244, 29, 15, ['#da8905','#ffb300','#ffbb1c'])],
+    mouth: landmark(240, 283, 34, 30, ['#ffb502','#ffbd0d','#ffad05']),
+  },
+  gera: {
+    eyes: [landmark(201, 189, 31, 16, ['#caba47','#e5d675','#f1b778']), landmark(285, 186, 26, 17, ['#c1b041','#e5cd5e','#ead47f'])],
+    mouth: landmark(247, 227, 21, 10, ['#ecd163','#e5d065','#d8cb50']),
+  },
   fred: {
     eyes: [
       { x: 252, y: 318, rx: 39, ry: 23, skin: ['#dbe16b', '#e5dc67', '#efda69'] },
@@ -43,7 +75,8 @@ export function CompanionFace({ character, emotion, blinking, talking, gaze, red
 }) {
   const id = `face-${useId().replace(/:/g, '')}`
   const [readySkin, setReadySkin] = useState('')
-  const sourceScale = 1280 / 1254
+  const hasSkin = character === 'fred' || character === 'spike' || character === 'bella'
+  const sourceScale = hasSkin ? 1280 / 1254 : 1
   const registered = (feature: Feature): Feature => ({ ...feature, x: feature.x * sourceScale, y: (feature.y - 25) * sourceScale + 25, rx: feature.rx * sourceScale, ry: feature.ry * sourceScale })
   const face = { eyes: faces[character].eyes.map(registered), mouth: registered(faces[character].mouth) }
   const pose = facePose(emotion, !reducedMotion && blinking)
@@ -51,21 +84,31 @@ export function CompanionFace({ character, emotion, blinking, talking, gaze, red
   const skinImage = `/greenhouse/faces/${character}-skin.png`
   const features = [...face.eyes, face.mouth]
   const mouth = face.mouth
-  const eyeScale = pose.closed ? .04 : pose.happy ? .78 : pose.down ? .66 : pose.startled ? 1.08 : 1
+  const eyeScale = pose.closed ? .04 : pose.happy ? (hasSkin ? .78 : .91) : pose.down ? .66 : pose.startled ? 1.08 : 1
   const isSpeaking = talking && !pose.closed && !reducedMotion
 
+  const underlay = (index: number) => {
+    const feature = features[index]
+    const mask = `url(#${id}-blend-${index})`
+    return hasSkin ? <image href={skinImage} x="0" y="25" width="600" height="600" mask={mask}/>
+      : <rect x={feature.x - feature.rx} y={feature.y - feature.ry} width={feature.rx * 2} height={feature.ry * 2}
+          fill={`url(#${id}-skin-${index})`} mask={mask}/>
+  }
   return <g className="companion-face" pointerEvents="none" aria-hidden="true" data-testid="companion-face" data-eyes={pose.eyes} data-mouth={pose.mouth} data-speaking={isSpeaking}>
-    <image href={skinImage} width="1" height="1" opacity="0" onLoad={() => setReadySkin(skinImage)} data-testid="face-skin-loader"/>
-    <g visibility={readySkin === skinImage ? 'visible' : 'hidden'} data-testid="face-layers">
+    {hasSkin && <image href={skinImage} width="1" height="1" opacity="0" onLoad={() => setReadySkin(skinImage)} data-testid="face-skin-loader"/>}
+    <g visibility={!hasSkin || readySkin === skinImage ? 'visible' : 'hidden'} data-testid="face-layers">
     <defs>
-      <filter id={`${id}-feather`} x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="1.7" /></filter>
+      <filter id={`${id}-feather`} x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation={hasSkin ? 1.7 : 2.8} /></filter>
       <radialGradient id={`${id}-white`} cx="65%" cy="70%" r="80%"><stop stopColor="#fffbe3"/><stop offset=".65" stopColor="#f1e4be"/><stop offset="1" stopColor="#977942"/></radialGradient>
       <radialGradient id={`${id}-iris`} cx="65%" cy="75%"><stop stopColor={character === 'bella' ? '#b7d831' : '#a9b752'}/><stop offset=".55" stopColor="#5c7828"/><stop offset=".85" stopColor="#24451e"/><stop offset="1" stopColor="#102410"/></radialGradient>
       <linearGradient id={`${id}-ink`} x2=".3" y2="1"><stop stopColor="#67451f"/><stop offset=".45" stopColor="#38200e"/><stop offset="1" stopColor="#1c1208"/></linearGradient>
       <radialGradient id={`${id}-mouth`} cy="90%"><stop stopColor="#b84239"/><stop offset=".65" stopColor="#6f211b"/><stop offset="1" stopColor="#37140d"/></radialGradient>
       {features.map((feature, index) => <g key={index}>
+        {!hasSkin && <linearGradient id={`${id}-skin-${index}`} x2="0" y2="1">
+          <stop stopColor={feature.skin[0]}/><stop offset=".55" stopColor={feature.skin[1]}/><stop offset="1" stopColor={feature.skin[2]}/>
+        </linearGradient>}
         <mask id={`${id}-blend-${index}`} maskUnits="userSpaceOnUse" x={feature.x - feature.rx - 8} y={feature.y - feature.ry - 8} width={feature.rx * 2 + 16} height={feature.ry * 2 + 16}>
-          <rect x={feature.x - feature.rx} y={feature.y - feature.ry} width={feature.rx * 2} height={feature.ry * 2} rx={index === 2 ? 9 : 8} fill="white" filter={`url(#${id}-feather)`}/>
+          <rect x={feature.x - feature.rx} y={feature.y - feature.ry} width={feature.rx * 2} height={feature.ry * 2} rx={hasSkin ? (index === 2 ? 9 : 8) : feature.rx * .76} fill="white" filter={`url(#${id}-feather)`}/>
         </mask>
         <clipPath id={`${id}-crop-${index}`}><rect x={feature.x - feature.rx} y={feature.y - feature.ry} width={feature.rx * 2} height={feature.ry * 2} rx="8"/></clipPath>
       </g>)}
@@ -75,7 +118,7 @@ export function CompanionFace({ character, emotion, blinking, talking, gaze, red
       const fredHappy = character === 'fred' && pose.happy && !pose.closed
       const replacing = character === 'fred' ? !fredHappy : true
       return <g key={index} data-testid={`face-eye-${index}`} data-closed={pose.closed}>
-        {replacing && <image href={skinImage} x="0" y="25" width="600" height="600" mask={`url(#${id}-blend-${index})`}/>}
+        {replacing && (hasSkin || eyeScale !== 1) && underlay(index)}
         {character === 'fred' && !fredHappy ? <g>
           <g className="companion-eye-aperture" style={{ transformOrigin: `${eye.x}px ${eye.y + 1}px`, transform: `scaleY(${pose.closed ? .01 : pose.down ? .68 : 1})` }}>
             <ellipse cx={eye.x} cy={eye.y} rx="22" ry="23" fill={`url(#${id}-white)`} stroke="#6e5425" strokeWidth="1.6"/>
@@ -89,8 +132,8 @@ export function CompanionFace({ character, emotion, blinking, talking, gaze, red
         </g> : replacing && <g className="companion-eye-aperture" style={{ opacity: pose.closed ? 0 : 1, transformOrigin: `${eye.x}px ${eye.y + (character === 'bella' ? 11 : 0)}px`, transform: `scaleY(${eyeScale})` }}>
           <image href={image} x="0" y="25" width="600" height="600" clipPath={`url(#${id}-crop-${index})`}/>
         </g>}
-        {pose.closed && character !== 'fred' && <g>
-          <path d={`M${eye.x - eye.rx * .68} ${eye.y + (character === 'bella' ? 14 : 3)} Q${eye.x} ${eye.y + 14 + (character === 'bella' ? 11 : 0)} ${eye.x + eye.rx * .68} ${eye.y + (character === 'bella' ? 14 : 3)}`} fill="none" stroke={character === 'bella' ? '#ffd0dd' : '#d4df64'} strokeWidth="2.2" strokeLinecap="round"/>
+        {pose.closed && character !== 'fred' && <g transform={character === 'lily' ? `rotate(-12 ${eye.x} ${eye.y})` : undefined}>
+          <path d={`M${eye.x - eye.rx * .68} ${eye.y + (character === 'bella' ? 14 : 3)} Q${eye.x} ${eye.y + 14 + (character === 'bella' ? 11 : 0)} ${eye.x + eye.rx * .68} ${eye.y + (character === 'bella' ? 14 : 3)}`} fill="none" stroke={character === 'bella' ? '#ffd0dd' : character === 'lily' ? '#fff9e6' : eye.skin[1]} strokeWidth="2.2" strokeLinecap="round"/>
           <path d={`M${eye.x - eye.rx * .68} ${eye.y + (character === 'bella' ? 11 : 0)} Q${eye.x} ${eye.y + 11 + (character === 'bella' ? 11 : 0)} ${eye.x + eye.rx * .68} ${eye.y + (character === 'bella' ? 11 : 0)}`} fill="none" stroke={character === 'bella' ? '#431322' : '#3e3011'} strokeWidth={character === 'bella' ? 4 : 3} strokeLinecap="round"/>
           {character === 'bella' && <path d={index === 0 ? `M${eye.x - 29} ${eye.y + 12} q-9 0 -12 -7 M${eye.x - 22} ${eye.y + 15} q-10 2 -15 -4` : `M${eye.x + 29} ${eye.y + 12} q9 0 12 -7 M${eye.x + 22} ${eye.y + 15} q10 2 15 -4`} fill="none" stroke="#431322" strokeWidth="3" strokeLinecap="round"/>}
         </g>}
@@ -98,7 +141,7 @@ export function CompanionFace({ character, emotion, blinking, talking, gaze, red
     })}
     <g data-testid="face-mouth" data-shape={pose.mouth}>
       {(pose.mouth !== 'native' || isSpeaking) && <>
-        <image href={skinImage} x="0" y="25" width="600" height="600" mask={`url(#${id}-blend-2)`}/>
+        {underlay(2)}
         <g className="companion-mouth-motion" style={{ '--mouth-x': `${mouth.x}px`, '--mouth-y': `${mouth.y}px` } as CSSProperties}>
           {pose.mouth === 'o' ? <ellipse cx={mouth.x} cy={mouth.y} rx="9" ry="13" fill={`url(#${id}-mouth)`} stroke={mouth.skin[2]} strokeWidth="2"/>
             : pose.mouth === 'pout' || pose.mouth === 'rest' ? <path d={`M${mouth.x - 13} ${mouth.y + 2} Q${mouth.x} ${mouth.y + (pose.mouth === 'rest' ? 6 : -6)} ${mouth.x + 13} ${mouth.y + 1}`} fill="none" stroke={`url(#${id}-ink)`} strokeWidth="2.8" strokeLinecap="round"/>

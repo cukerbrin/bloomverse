@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GREENHOUSE_BACKUP_FORMAT, makeGreenhouseBackup, parseGreenhouseBackup, summarizeGreenhouseBackup } from '../src/features/greenhouse/greenhouseBackup';
-import { createGreenhouseStore, addedPlantId, greenhouseLimits } from '../src/features/greenhouse/greenhouseStorage';
+import { createGreenhouseStore, addedPlantId, greenhouseLimits, GREENHOUSE_SNAPSHOT_VERSION } from '../src/features/greenhouse/greenhouseStorage';
 import { socialLimits, socialThreadKey, type GreenhousePeerId } from '../src/features/greenhouse/greenhouseSocial';
 
 function memoryStorage() {
@@ -33,6 +33,22 @@ describe('local greenhouse social actions', () => {
     expect(store.deleteMessage(id, 'monti', customThread![0].id)).toBe('invalid');
     expect(store.deleteMessage(id, 'bella', customThread![0].id)).toBe('saved');
     expect(store.getSnapshot().data.social.threads['fred:bella']).toEqual(reloaded.social.threads['fred:bella']);
+  });
+
+  it('persists conversations with new fixtures using an existing custom plant ID', () => {
+    const storage = memoryStorage();
+    const store = createGreenhouseStore(() => storage);
+    expect(addedPlantId(0)).toBe('plant-5');
+    store.update((data) => ({ ...data, addedPlants: [{ id: 'plant-5', name: 'Мирт', species: 'Другое', sprite: 'monti' }] }));
+
+    expect(store.setFollowing('plant-5', 'lily', true)).toBe('saved');
+    expect(store.sendMessage('plant-5', 'lily', 'Добро пожаловать в сад!')).toBe('saved');
+    expect(store.setBlocked('lily', 'curly', true)).toBe('saved');
+
+    const reloaded = createGreenhouseStore(() => storage).getSnapshot().data;
+    expect(reloaded.social.following['plant-5']).toEqual(['lily']);
+    expect(reloaded.social.threads['plant-5:lily']).toEqual([expect.objectContaining({ text: 'Добро пожаловать в сад!' })]);
+    expect(reloaded.social.blocked.lily).toEqual(['curly']);
   });
 
   it('removes a subscription on block and prevents stale-tab messages and comments', () => {
@@ -125,7 +141,7 @@ describe('local greenhouse social actions', () => {
     expect(target.restore(parsed.backup.snapshot, target.captureRestoreCheckpoint())).toBe('restored');
     expect(target.getSnapshot().data.social).toEqual(snapshot.social);
 
-    const header = { format: GREENHOUSE_BACKUP_FORMAT, version: 3, exportedAt: '2026-11-28T16:04:58.107Z' };
+    const header = { format: GREENHOUSE_BACKUP_FORMAT, version: GREENHOUSE_SNAPSHOT_VERSION, exportedAt: '2026-11-28T16:04:58.107Z' };
     for (const social of [
       { ...snapshot.social, following: { fred: ['fred'] } },
       { ...snapshot.social, following: { fred: ['monti'] } },

@@ -69,7 +69,7 @@ final class LinkRules {
 
     static boolean projection(String plant, String avatar, String personality) {
         return plant != null && PLANT.matcher(plant).matches()
-            && avatar != null && switch (avatar) { case "fred", "bella", "spike", "monti" -> true; default -> false; }
+            && avatar != null && switch (avatar) { case "fred", "bella", "spike", "monti", "sana", "ivy", "zizi", "lily", "arlo", "curly", "gera" -> true; default -> false; }
             && personality != null && PERSONALITY.matcher(personality).matches();
     }
 

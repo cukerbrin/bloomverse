@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GREENHOUSE_BACKUP_FORMAT, makeGreenhouseBackup, MAX_GREENHOUSE_BACKUP_BYTES, parseGreenhouseBackup, summarizeGreenhouseBackup } from '../src/features/greenhouse/greenhouseBackup';
-import { addedPlantId, createGreenhouseStore, GREENHOUSE_STORAGE_KEY, type GreenhouseSnapshot } from '../src/features/greenhouse/greenhouseStorage';
+import { createGreenhouseStore, GREENHOUSE_SNAPSHOT_VERSION, GREENHOUSE_STORAGE_KEY, type GreenhouseSnapshot } from '../src/features/greenhouse/greenhouseStorage';
 
 function memoryStorage(initial: string | null = null) {
   let raw = initial;
@@ -14,7 +14,7 @@ const exportedAt = '2026-11-28T16:04:58.107Z';
 
 function exampleSnapshot(): GreenhouseSnapshot {
   const initial = createGreenhouseStore(() => memoryStorage()).getSnapshot().data;
-  const id = addedPlantId(0);
+  const id = 'plant-5';
   return {
     ...initial,
     addedPlants: [{ id, name: 'Рябинка 🌿', species: 'Другое', sprite: 'monti' }],
@@ -33,8 +33,8 @@ describe('greenhouse backup files', () => {
     if (!file.ok) throw new Error(file.error);
     const parsed = parseGreenhouseBackup(file.text);
     if (!parsed.ok) throw new Error(parsed.error);
-    expect(parsed.backup).toEqual({ format: GREENHOUSE_BACKUP_FORMAT, version: 3, exportedAt, snapshot: source });
-    expect(summarizeGreenhouseBackup(parsed.backup.snapshot)).toEqual({ plants: 5, addedPlants: 1, notes: 1, comments: 1, photos: 0, subscriptions: 0, messages: 0 });
+    expect(parsed.backup).toEqual({ format: GREENHOUSE_BACKUP_FORMAT, version: GREENHOUSE_SNAPSHOT_VERSION, exportedAt, snapshot: source });
+    expect(summarizeGreenhouseBackup(parsed.backup.snapshot)).toEqual({ plants: 12, addedPlants: 1, notes: 1, comments: 1, photos: 0, subscriptions: 0, messages: 0 });
 
     const storage = memoryStorage();
     const destination = createGreenhouseStore(() => storage);
@@ -46,24 +46,30 @@ describe('greenhouse backup files', () => {
   });
 
   it('rejects wrong formats, versions, metadata and invalid snapshot references', () => {
-    const header = { format: GREENHOUSE_BACKUP_FORMAT, version: 3, exportedAt };
+    const header = { format: GREENHOUSE_BACKUP_FORMAT, version: GREENHOUSE_SNAPSHOT_VERSION, exportedAt };
     const snapshot = exampleSnapshot();
     const parse = (fields: Record<string, unknown>) => parseGreenhouseBackup(JSON.stringify({ ...header, snapshot, ...fields }));
 
     expect(parseGreenhouseBackup('{unfinished')).toEqual({ ok: false, error: 'malformed' });
     expect(parseGreenhouseBackup(JSON.stringify(snapshot))).toEqual({ ok: false, error: 'wrong-format' });
     expect(parse({ format: 'foreign' })).toEqual({ ok: false, error: 'wrong-format' });
-    expect(parse({ version: 4 })).toEqual({ ok: false, error: 'unsupported' });
+    expect(parse({ version: 5 })).toEqual({ ok: false, error: 'unsupported' });
     expect(parse({ exportedAt: '2026-02-30T16:04:58.107Z' })).toEqual({ ok: false, error: 'malformed' });
     expect(parse({ unexpected: 'extra metadata' })).toEqual({ ok: false, error: 'malformed' });
     expect(parse({ snapshot: { ...snapshot, favorites: ['unknown'] } })).toEqual({ ok: false, error: 'invalid-snapshot' });
+    expect(parse({ snapshot: { ...snapshot, starterNames: { 'plant-5': 'Лишнее имя' } } })).toEqual({ ok: false, error: 'invalid-snapshot' });
     expect(parse({ snapshot: { ...snapshot, version: 1 } })).toEqual({ ok: false, error: 'invalid-snapshot' });
   });
 
-  it.each([1, 2])('loads and restores v%s without dropping old garden fields', (version) => {
+  it.each([1, 2, 3])('loads and restores v%s without dropping old garden fields', (version) => {
     const source = exampleSnapshot();
     const { bella, monti } = source.feed.comments;
-    const raw = JSON.stringify({ ...source, version, photos: version === 1 ? undefined : source.photos, social: undefined, feed: { ...source.feed, comments: { bella, monti } } });
+    const raw = JSON.stringify({
+      ...source, version, starterNames: undefined,
+      photos: version === 1 ? undefined : source.photos,
+      social: version === 3 ? source.social : undefined,
+      feed: version === 3 ? source.feed : { ...source.feed, comments: { bella, monti } },
+    });
     const legacy = memoryStorage(raw);
     const migrated = createGreenhouseStore(() => legacy);
     expect(migrated.getSnapshot()).toEqual({ status: 'saved', data: source });
@@ -76,7 +82,45 @@ describe('greenhouse backup files', () => {
     const target = createGreenhouseStore(() => legacy);
     expect(target.restore(parsed.backup.snapshot, target.captureRestoreCheckpoint())).toBe('restored');
     expect(target.getSnapshot().data).toEqual(source);
-    expect(JSON.parse(legacy.getItem()!).version).toBe(3);
+    expect(JSON.parse(legacy.getItem()!).version).toBe(GREENHOUSE_SNAPSHOT_VERSION);
+  });
+
+  it('restores new fixtures and species alongside a pre-expansion custom plant', () => {
+    const initial = exampleSnapshot();
+    const source: GreenhouseSnapshot = {
+      ...initial,
+      addedPlants: [...initial.addedPlants, { id: 'plant-6', name: 'Плющ', species: 'Эпипремнум', sprite: 'ivy' }],
+      soil: { ...initial.soil, ivy: 'dry', 'plant-6': 'damp' },
+      favorites: [...initial.favorites, 'ivy', 'plant-6'],
+      social: { ...initial.social, following: { 'plant-5': ['sana'], ivy: ['monti'] } },
+    };
+
+    const file = makeGreenhouseBackup(source, exportedAt);
+    if (!file.ok) throw new Error(file.error);
+    const parsed = parseGreenhouseBackup(file.text);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const targetStorage = memoryStorage();
+    const target = createGreenhouseStore(() => targetStorage);
+    expect(target.restore(parsed.backup.snapshot, target.captureRestoreCheckpoint())).toBe('restored');
+    expect(createGreenhouseStore(() => targetStorage).getSnapshot().data).toEqual(source);
+  });
+
+  it('keeps renamed starters and their records in a portable backup', () => {
+    const initial = exampleSnapshot();
+    const source: GreenhouseSnapshot = {
+      ...initial,
+      starterNames: { gera: 'Герашка', fred: 'Дядя Федя' },
+      soil: { ...initial.soil, gera: 'damp' },
+      favorites: [...initial.favorites, 'gera'],
+    };
+    const file = makeGreenhouseBackup(source, exportedAt);
+    if (!file.ok) throw new Error(file.error);
+    const parsed = parseGreenhouseBackup(file.text);
+    if (!parsed.ok) throw new Error(parsed.error);
+
+    const store = createGreenhouseStore(() => memoryStorage());
+    expect(store.restore(parsed.backup.snapshot, store.captureRestoreCheckpoint())).toBe('restored');
+    expect(store.getSnapshot().data).toEqual(source);
   });
 
   it('checks the UTF-8 byte limit rather than counting Unicode as single bytes', () => {

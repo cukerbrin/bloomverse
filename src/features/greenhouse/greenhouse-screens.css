@@ -40,10 +40,14 @@
 .gh-root .gh-plant-form input[type='text'], .gh-root .gh-plant-form select { width: 100%; min-height: 44px; padding: 8px; border: 1px solid #bd9b60; border-radius: 10px; background: #fffaf0; color: #33271a; font: inherit; }
 .gh-root .gh-plant-form fieldset { margin: 0; padding: 6px; border: 1px solid #bd9b60; border-radius: 12px; }
 .gh-root .gh-plant-form legend { padding: 0 5px; }
-.gh-root .gh-form-avatars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.gh-root .gh-form-avatars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
 .gh-root .gh-form-avatars label { justify-items: center; gap: 2px; padding: 4px; border: 1px solid #e7c997; border-radius: 9px; background: #fff9e9; }
 .gh-root .gh-form-avatars img { display: block; max-width: 100%; }
 .gh-root .gh-form-avatars input { accent-color: #2c6449; }
+.gh-root .gh-form-avatars label:has(input:checked) { border-color: #2c6449; background: #ebf3d9; }
+.gh-root .gh-form-avatars label span { font-size: clamp(10px, 2.75vw, 12px); }
+.gh-root .gh-form-avatars label { min-width: 0; padding-inline: 1px; }
+.gh-root .gh-plant-meta small { overflow-wrap: anywhere; }
 
 .gh-root .gh-screen-ranking .gh-page-heading { padding-bottom: 17px; }
 .gh-root .gh-season-heading { position: relative; display: grid; grid-template-columns: minmax(22px, 40px) minmax(0, auto) minmax(22px, 40px); justify-content: center; align-items: center; gap: 7px; color: #ffdf9f; text-align: center; }

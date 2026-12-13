@@ -7,6 +7,10 @@
         "ru": "Фред",
         "en": "Fred"
       },
+      "species": {
+        "ru": "Фикус каучуконосный",
+        "en": "Rubber plant"
+      },
       "lines": [
         {
           "ru": "Куда спешить? Я уже на месте.",
@@ -63,6 +67,10 @@
       "name": {
         "ru": "Белла",
         "en": "Bella"
+      },
+      "species": {
+        "ru": "Орхидея",
+        "en": "Orchid"
       },
       "lines": [
         {
@@ -121,6 +129,10 @@
         "ru": "Спайк",
         "en": "Spike"
       },
+      "species": {
+        "ru": "Кактус",
+        "en": "Cactus"
+      },
       "lines": [
         {
           "ru": "Я не колючий. Я с узором.",
@@ -178,6 +190,10 @@
         "ru": "Монти",
         "en": "Monti"
       },
+      "species": {
+        "ru": "Монстера",
+        "en": "Monstera"
+      },
       "lines": [
         {
           "ru": "Окно вижу. Курс на запад!",
@@ -226,6 +242,433 @@
         {
           "ru": "Горшок на якоре. Я дома.",
           "en": "Pot anchored. I'm home."
+        }
+      ]
+    },
+    {
+      "id": "sana",
+      "name": {
+        "ru": "Сана",
+        "en": "Sana"
+      },
+      "species": {
+        "ru": "Сансевиерия",
+        "en": "Snake plant"
+      },
+      "lines": [
+        {
+          "ru": "Стою прямо. Так лучше видно утро.",
+          "en": "Standing tall gives me a view of morning."
+        },
+        {
+          "ru": "Полоски сегодня по уставу.",
+          "en": "Stripes are in uniform today."
+        },
+        {
+          "ru": "Свет, проходи. Я на посту.",
+          "en": "Come on in, light. I'm on duty."
+        },
+        {
+          "ru": "Мой девиз? Листья вверх.",
+          "en": "My motto? Leaves up."
+        },
+        {
+          "ru": "Из окна всё кажется тише.",
+          "en": "Everything looks quieter from here."
+        },
+        {
+          "ru": "Кого сегодня охраняю? Подоконник.",
+          "en": "What am I guarding today? The windowsill."
+        },
+        {
+          "ru": "Эта тень стоит смирно.",
+          "en": "That shadow is standing at attention."
+        },
+        {
+          "ru": "Облачко, проверка строя!",
+          "en": "Cloud, fall in!"
+        },
+        {
+          "ru": "Здесь даже паузы держат осанку.",
+          "en": "Even the pauses stand tall here."
+        },
+        {
+          "ru": "Ветерок прошёл без замечаний.",
+          "en": "The breeze passed inspection."
+        },
+        {
+          "ru": "Прямо вверх тоже есть дорога.",
+          "en": "Straight up is a direction, too."
+        },
+        {
+          "ru": "Смена окончена. Стою для души.",
+          "en": "Off duty. Still standing tall for fun."
+        }
+      ]
+    },
+    {
+      "id": "ivy",
+      "name": {
+        "ru": "Айви",
+        "en": "Ivy"
+      },
+      "species": {
+        "ru": "Эпипремнум",
+        "en": "Golden pothos"
+      },
+      "lines": [
+        {
+          "ru": "Интересно, что за краем полки?",
+          "en": "What's beyond the edge of this shelf?"
+        },
+        {
+          "ru": "Вот бы у полок были карты.",
+          "en": "I wish shelves came with maps."
+        },
+        {
+          "ru": "Я тут пустила мысль по стене.",
+          "en": "I sent a thought climbing up the wall."
+        },
+        {
+          "ru": "Моя тропинка вся в сердечках.",
+          "en": "My trail is lined with little hearts."
+        },
+        {
+          "ru": "Один лист вперёд, два на разведку.",
+          "en": "One leaf ahead, two out scouting."
+        },
+        {
+          "ru": "Поворот за горшком. Запомнила.",
+          "en": "A turn behind the pot. Got it."
+        },
+        {
+          "ru": "До облака осталось две полки.",
+          "en": "Two more shelves to the clouds."
+        },
+        {
+          "ru": "Не заблудилась. Ищу новый вид.",
+          "en": "I'm exploring a new view."
+        },
+        {
+          "ru": "У каждой стены есть обратная сторона.",
+          "en": "Every wall has another side."
+        },
+        {
+          "ru": "Я распутала день с другого конца.",
+          "en": "I untangled the day from the other end."
+        },
+        {
+          "ru": "Как насчёт прогулки на месте?",
+          "en": "How about a walk right here?"
+        },
+        {
+          "ru": "Нашла угол с хорошим эхом.",
+          "en": "I found a corner with a nice echo."
+        }
+      ]
+    },
+    {
+      "id": "zizi",
+      "name": {
+        "ru": "Зизи",
+        "en": "Zizi"
+      },
+      "species": {
+        "ru": "Замиокулькас",
+        "en": "ZZ plant"
+      },
+      "lines": [
+        {
+          "ru": "Блестеть можно и молча.",
+          "en": "You can shine in silence."
+        },
+        {
+          "ru": "Отложу спешку до завтра.",
+          "en": "I'll put off rushing until tomorrow."
+        },
+        {
+          "ru": "Сегодня я занят тишиной.",
+          "en": "My calendar is full of quiet today."
+        },
+        {
+          "ru": "Мой темп? Ещё одна пауза.",
+          "en": "My pace? One more pause."
+        },
+        {
+          "ru": "Свет пойман. Можно никуда не идти.",
+          "en": "Caught the light. No need to go anywhere."
+        },
+        {
+          "ru": "Думаю, где устроить выходной.",
+          "en": "I'm deciding where to take a day off."
+        },
+        {
+          "ru": "Хорошо, когда день без суеты.",
+          "en": "A day without fuss feels good."
+        },
+        {
+          "ru": "Листья гладкие, мысли тоже.",
+          "en": "Smooth leaves, smooth thoughts."
+        },
+        {
+          "ru": "Слышишь? Часы тоже взяли паузу.",
+          "en": "Hear that? The clock took a break."
+        },
+        {
+          "ru": "Я оставил место для тишины.",
+          "en": "I left some room for quiet."
+        },
+        {
+          "ru": "Планы есть. На потом.",
+          "en": "I have plans. They're for later."
+        },
+        {
+          "ru": "Одной паузы на сегодня не хватит.",
+          "en": "One pause won't be enough today."
+        }
+      ]
+    },
+    {
+      "id": "lily",
+      "name": {
+        "ru": "Лили",
+        "en": "Lily"
+      },
+      "species": {
+        "ru": "Спатифиллум",
+        "en": "Peace lily"
+      },
+      "lines": [
+        {
+          "ru": "Белый парус, курс на тишину.",
+          "en": "White sail, heading for quiet."
+        },
+        {
+          "ru": "У меня сегодня тихий концерт.",
+          "en": "I'm giving a quiet concert today."
+        },
+        {
+          "ru": "Поймала свет на краю листа.",
+          "en": "I caught the light on a leaf tip."
+        },
+        {
+          "ru": "Пусть у утра будет мягкий голос.",
+          "en": "Let the morning speak softly."
+        },
+        {
+          "ru": "Мне нравится, как ложится тень.",
+          "en": "I like where the shadow settles."
+        },
+        {
+          "ru": "Подоконник похож на тихую бухту.",
+          "en": "The windowsill feels like a quiet cove."
+        },
+        {
+          "ru": "Парус расправлен. Плывём на месте.",
+          "en": "Sail up. We're sailing in place."
+        },
+        {
+          "ru": "У тишины сегодня лёгкий ритм.",
+          "en": "The quiet has a gentle rhythm today."
+        },
+        {
+          "ru": "Я оставила окну уголок света.",
+          "en": "I left the window a little patch of light."
+        },
+        {
+          "ru": "Ветерок играет одну и ту же ноту.",
+          "en": "The breeze keeps playing the same note."
+        },
+        {
+          "ru": "Я укутала утро в белый шарф.",
+          "en": "I wrapped the morning in a white scarf."
+        },
+        {
+          "ru": "Здесь можно разгладить мысли.",
+          "en": "This is a good place to smooth out thoughts."
+        }
+      ]
+    },
+    {
+      "id": "arlo",
+      "name": {
+        "ru": "Арло",
+        "en": "Arlo"
+      },
+      "species": {
+        "ru": "Алоэ",
+        "en": "Aloe vera"
+      },
+      "lines": [
+        {
+          "ru": "Собираю солнце по кусочкам.",
+          "en": "I'm collecting sunshine in little pieces."
+        },
+        {
+          "ru": "Место у окна заслуживает медали.",
+          "en": "This window seat deserves a medal."
+        },
+        {
+          "ru": "У меня есть запас хороших мыслей.",
+          "en": "I've got good thoughts in reserve."
+        },
+        {
+          "ru": "Солнечное пятно занято. Мной.",
+          "en": "The sunny spot is taken. By me."
+        },
+        {
+          "ru": "Колючки? Это всё для солидности.",
+          "en": "The prickles make me look distinguished."
+        },
+        {
+          "ru": "Солнце вышло. Дежурю по теплу.",
+          "en": "The sun is out. I'm on warmth duty."
+        },
+        {
+          "ru": "У меня всё по листочкам.",
+          "en": "I've got it all sorted, leaf by leaf."
+        },
+        {
+          "ru": "Кто положил тень на моё место?",
+          "en": "Who left a shadow in my spot?"
+        },
+        {
+          "ru": "Мне бы минутку на солнце. Или час.",
+          "en": "A minute in the sun, please. Or an hour."
+        },
+        {
+          "ru": "Утро греет лучше свитера.",
+          "en": "Morning is warmer than a sweater."
+        },
+        {
+          "ru": "Свету вход свободный.",
+          "en": "Sunshine gets in for free."
+        },
+        {
+          "ru": "Вечером считаю тёплые минуты.",
+          "en": "I count the warm minutes in the evening."
+        }
+      ]
+    },
+    {
+      "id": "curly",
+      "name": {
+        "ru": "Кудряш",
+        "en": "Curly"
+      },
+      "species": {
+        "ru": "Хлорофитум",
+        "en": "Spider plant"
+      },
+      "lines": [
+        {
+          "ru": "Листья опять танцуют сами.",
+          "en": "My leaves are dancing on their own again."
+        },
+        {
+          "ru": "Эту дугу я назову радугой.",
+          "en": "I'm calling this arch a rainbow."
+        },
+        {
+          "ru": "Причесался. Почти.",
+          "en": "Hair is done. Almost."
+        },
+        {
+          "ru": "Кто подпрыгнул? Это был лист.",
+          "en": "Who jumped? That was a leaf."
+        },
+        {
+          "ru": "Один завиток выбился из строя.",
+          "en": "One curl stepped out of line."
+        },
+        {
+          "ru": "А если танцевать только кончиками?",
+          "en": "What if I dance with just the tips?"
+        },
+        {
+          "ru": "Ловлю ветер длинными листьями.",
+          "en": "I'm catching the breeze with long leaves."
+        },
+        {
+          "ru": "У меня каждая прядь со своим планом.",
+          "en": "Every strand has a plan of its own."
+        },
+        {
+          "ru": "Сегодня репетиция маленьких прыжков.",
+          "en": "Today I'm rehearsing little hops."
+        },
+        {
+          "ru": "Повернулся к свету и закрутился.",
+          "en": "I turned to the light and did a twirl."
+        },
+        {
+          "ru": "Хочешь увидеть лист с характером?",
+          "en": "Want to see a leaf with personality?"
+        },
+        {
+          "ru": "Расписался в воздухе завитком.",
+          "en": "I signed the air with a flourish."
+        }
+      ]
+    },
+    {
+      "id": "gera",
+      "name": {
+        "ru": "Гера",
+        "en": "Gera"
+      },
+      "species": {
+        "ru": "Герань",
+        "en": "Geranium"
+      },
+      "lines": [
+        {
+          "ru": "У окна есть солнечное местечко.",
+          "en": "There’s a sunny seat by the window."
+        },
+        {
+          "ru": "Чайник составит нам компанию.",
+          "en": "The kettle can keep us company."
+        },
+        {
+          "ru": "Мои красные цветы нарядились к чаю.",
+          "en": "My red flowers dressed up for tea."
+        },
+        {
+          "ru": "Садись. На кухне тепло.",
+          "en": "Have a seat. The kitchen is warm."
+        },
+        {
+          "ru": "Я приберегла для тебя самое светлое место.",
+          "en": "I saved the brightest spot for you."
+        },
+        {
+          "ru": "Цветы нарядились под красную скатерть.",
+          "en": "My flowers went full tablecloth red."
+        },
+        {
+          "ru": "Солнце добралось до хлебной доски.",
+          "en": "The sun has found the breadboard."
+        },
+        {
+          "ru": "Люблю, когда за чаем есть о чём поболтать.",
+          "en": "I like a little chatter with my tea."
+        },
+        {
+          "ru": "Я поставила ещё одно блюдце.",
+          "en": "I set out a spare saucer."
+        },
+        {
+          "ru": "На кухне пахнет тостами.",
+          "en": "The kitchen smells like toast."
+        },
+        {
+          "ru": "Последнее печенье ещё на тарелке.",
+          "en": "The last biscuit is still on the plate."
+        },
+        {
+          "ru": "Красным цветам очень идёт солнце.",
+          "en": "Sunshine looks lovely on a red flower."
         }
       ]
     }

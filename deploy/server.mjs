@@ -26,7 +26,7 @@ const authRoutes = new Map([
 ]);
 const readTables = new Set(['bv_plants', 'bv_posts', 'bv_follows', 'bv_comments', 'bv_messages', 'bv_reports']);
 const publicFunctions = new Set([
-  'bv_my_beta_status', 'bv_accept_rules', 'bv_my_plants', 'bv_create_plant', 'bv_set_plant_public',
+  'bv_my_beta_status', 'bv_accept_rules', 'bv_my_plants', 'bv_create_plant', 'bv_rename_plant', 'bv_set_plant_public',
   'bv_publish_post', 'bv_follow_plant', 'bv_add_comment', 'bv_send_message', 'bv_my_blocks',
   'bv_block_plant', 'bv_report_content', 'bv_delete_my_post', 'bv_delete_my_comment',
   'bv_delete_my_message', 'bv_export_my_data', 'bv_delete_my_data',

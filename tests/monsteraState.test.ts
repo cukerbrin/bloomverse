@@ -209,7 +209,7 @@ describe('expanded companions and selectable personality', () => {
   it('provides 50 or more unique bilingual pairs per native companion across all contexts', () => {
     const allEnglish: string[] = [];
     const allRussian: string[] = [];
-    for (const character of cast) {
+    for (const character of Object.keys(nativeDialogues) as (keyof typeof nativeDialogues)[]) {
       const { touch, visitor, ...ordinary } = nativeDialogues[character];
       const entries = [...Object.values(ordinary).flat(), ...Object.values(touch).flat(), ...Object.values(visitor).flat()];
       expect(Object.keys(ordinary)).toHaveLength(7);

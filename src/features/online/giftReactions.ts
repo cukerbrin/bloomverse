@@ -63,7 +63,91 @@ const items: Record<string, Reaction> = {
   },
 };
 
-const plantLines: Record<Avatar, Partial<Record<string, Partial<Reaction>>>> = {
+const plantLines: Partial<Record<Avatar, Partial<Record<string, Partial<Reaction>>>>> = {
+  sana: {
+    badge_star: {
+      ru: { received: 'Звезда. Смотри, как ровно лежит на ладони.', equipped: 'Теперь у моей стойки есть ориентир.' },
+      en: { received: 'A star. See how still it rests?', equipped: 'Something to focus on as I stand tall.' },
+    },
+    badge_moon: {
+      ru: { received: 'Тихий месяц к вечернему чаю.', equipped: 'При таком свете легко считать вдохи.' },
+      en: { received: 'A quiet moon for evening tea.', equipped: 'It’s easy to count breaths in this light.' },
+    },
+    badge_friendship: {
+      ru: { received: 'Два листа на одной ветке.', equipped: 'Вместе проще держать равновесие.' },
+      en: { received: 'Two leaves sharing a branch.', equipped: 'Balancing is easier with a friend.' },
+    },
+  },
+  ivy: {
+    badge_star: {
+      ru: { received: 'Звезда! Сыграем в прятки?', equipped: 'Как ни прячь, из-за листа всё равно сияет!' },
+      en: { received: 'A star! Hide and seek?', equipped: 'I hid it under a leaf. Still shining!' },
+    },
+    badge_moon: {
+      ru: { received: 'О! Кто-то откусил кусочек луны!', equipped: 'Оставлю месяц рядом с бантом. Секрет!' },
+      en: { received: 'Oh! Someone took a bite of the moon!', equipped: 'I’ll hide it by my bow. Our secret!' },
+    },
+    badge_friendship: {
+      ru: { received: 'Ага, у меня появился сообщник!', equipped: 'Два листочка. Кто из нас придумал шалость?' },
+      en: { received: 'Aha! An accomplice!', equipped: 'Two leaves. Guess who planned the prank?' },
+    },
+  },
+  zizi: {
+    badge_star: {
+      ru: { received: 'Звезда первым классом!', equipped: 'Прошу заметить, теперь мой вагон пятизвёздочный.' },
+      en: { received: 'A star travelling first class!', equipped: 'My carriage is now a five-star establishment.' },
+    },
+    badge_moon: {
+      ru: { received: 'Посылка из ночного экспресса.', equipped: 'Луна при мне. Можем отправляться.' },
+      en: { received: 'A parcel from the night express.', equipped: 'Moon on board. All aboard!' },
+    },
+    badge_friendship: {
+      ru: { received: 'Билет на двоих, как любезно!', equipped: 'Буду беречь для вас место у окна.' },
+      en: { received: 'A ticket for two. How kind!', equipped: 'I’ll save you the window seat.' },
+    },
+  },
+  lily: {
+    badge_star: {
+      ru: { received: 'Слышишь? Звезда звенит в до мажоре.', equipped: 'С ней мой вальс стал чуть звонче.' },
+      en: { received: 'Listen! The star rings in C major.', equipped: 'My waltz sounds brighter already.' },
+    },
+    badge_moon: {
+      ru: { received: 'Луна… Я уже слышу первые ноты.', equipped: 'Сегодня играю для тебя ноктюрн.' },
+      en: { received: 'The moon… I hear the first notes.', equipped: 'Tonight I’ll play a nocturne for you.' },
+    },
+    badge_friendship: {
+      ru: { received: 'Две партии для одного рояля!', equipped: 'Я сыграю мелодию, а ты подхватишь?' },
+      en: { received: 'Two parts for one piano!', equipped: 'I’ll play the melody. Will you join me?' },
+    },
+  },
+  arlo: {
+    badge_star: {
+      ru: { received: 'О, путеводная звезда!', equipped: 'Теперь и ночью найду дорогу к тебе.' },
+      en: { received: 'A guiding star!', equipped: 'Now I can find you even in the dark.' },
+    },
+    badge_moon: {
+      ru: { received: 'Нашёлся пропавший кусочек неба!', equipped: 'Месяц на месте. Вперёд, за перевал!' },
+      en: { received: 'The missing piece of sky!', equipped: 'Moon in position. Over the ridge we go!' },
+    },
+    badge_friendship: {
+      ru: { received: 'Второй участник экспедиции найден!', equipped: 'За следующий каньон пойдём вдвоём.' },
+      en: { received: 'Expedition partner found!', equipped: 'We’ll cross the next canyon together.' },
+    },
+  },
+  curly: {
+    badge_star: {
+      ru: { received: 'Ух ты, трафарет для звёзд!', equipped: 'Кто бы знал, что мне так идёт золото!' },
+      en: { received: 'A stencil for painting stars!', equipped: 'Who knew gold was my color?' },
+    },
+    badge_moon: {
+      ru: { received: 'Кисточка сама рисует полумесяц!', equipped: 'У меня теперь самая лунная кудряшка.' },
+      en: { received: 'My brush is drawing crescents on its own!', equipped: 'One of my curls just caught the moon.' },
+    },
+    badge_friendship: {
+      ru: { received: 'Наш портрет в двух мазках!', equipped: 'Повешу на видном месте. Выставка открыта!' },
+      en: { received: 'Our portrait in two brushstrokes!', equipped: 'Pride of place. The exhibition is open!' },
+    },
+  },
   fred: {
     badge_friendship: {
       en: { received: 'Two leaves together. That’s a gift worth ringing my little bell for!', equipped: 'Two leaves, one badge. It’s even better when a friend picked it.' },
@@ -132,20 +216,67 @@ const plantLines: Record<Avatar, Partial<Record<string, Partial<Reaction>>>> = {
       ru: { received: 'Этот лес я уже люблю. Столько листьев вокруг!', equipped: 'Сколько зелени! Мои листья здесь как дома.' },
     },
   },
+  gera: {
+    badge_star: {
+      ru: { received: 'Ой, какая звёздочка! Поставлю на кухонную полку.', equipped: 'Сияет прямо над красными цветами.' },
+      en: { received: 'A little star! I’ll put it on the kitchen shelf.', equipped: 'It shines right above my red flowers.' },
+    },
+    badge_moon: {
+      ru: { received: 'Вот и месяц заглянул к нам на кухню!', equipped: 'Будто луна присела у окна.' },
+      en: { received: 'The moon has dropped by the kitchen!', equipped: 'It looks as though the moon has settled by the window.' },
+    },
+    badge_friendship: {
+      ru: { received: 'Спасибо! На этой кухне тебе всегда найдётся место.', equipped: 'Повешу у стола, где мы обычно болтаем.' },
+      en: { received: 'Thank you! There’s always a seat for you in this kitchen.', equipped: 'I’ll hang it by the table where we like to chat.' },
+    },
+  },
 };
 
 const fallback: Record<OnlineLanguage, Record<Phase, Record<Avatar, string>>> = {
   en: {
-    received: { fred: 'I think this deserves a moment on my favorite shelf.', bella: 'How lovely! I’ll keep it with my favorite things.', spike: 'A surprise for me? You really know your cactus.', monti: 'I’m so happy I could unfurl another leaf.' },
-    equipped: { fred: 'I rather like this new look.', bella: 'Look at me! It feels just right.', spike: 'A little change looks good on these spikes.', monti: 'I’m making room for this with my biggest leaf.' },
+    received: { fred: 'I think this deserves a moment on my favorite shelf.', bella: 'How lovely! I’ll keep it with my favorite things.', spike: 'A surprise for me? You really know your cactus.', monti: 'I’m so happy I could unfurl another leaf.',
+      sana: 'I’ll set it beside me. There’s room by my tallest leaf.',
+      ivy: 'A gift! Which shelf can I reach first?',
+      zizi: 'I’ll keep it safe beside my favorite leaf.',
+      lily: 'How thoughtful. I know a quiet spot for it.',
+      arlo: 'I’ve cleared some sunny space for this.',
+      curly: 'All my little shoots are waving thank you!',
+      gera: 'How lovely! I’ll make room for it beside the teapot.',
+    },
+    equipped: { fred: 'I rather like this new look.', bella: 'Look at me! It feels just right.', spike: 'A little change looks good on these spikes.', monti: 'I’m making room for this with my biggest leaf.',
+      sana: 'It suits my upright leaves.',
+      ivy: 'Look, now my vines have something to frame!',
+      zizi: 'It fits right in beside my glossy leaves.',
+      lily: 'It gives my favorite corner just the right touch.',
+      arlo: 'That looks good in the sunlight.',
+      curly: 'I’ll move a little so you can see it!',
+      gera: 'It looks right at home by the kitchen window.',
+    },
   },
   ru: {
-    received: { fred: 'Такой подарок заслуживает места на моей любимой полке.', bella: 'Какая прелесть! Поставлю рядом с любимыми вещами.', spike: 'Это мне? Хорошо же вы знаете своего кактуса.', monti: 'Я так рад, что хоть новый лист разворачивай!' },
-    equipped: { fred: 'Мне очень нравится мой новый вид.', bella: 'Посмотрите! Как будто это всегда было моим.', spike: 'Моим колючкам пошла эта обновка.', monti: 'Подниму самый большой лист, чтобы всё было видно.' },
+    received: { fred: 'Такой подарок заслуживает места на моей любимой полке.', bella: 'Какая прелесть! Поставлю рядом с любимыми вещами.', spike: 'Это мне? Хорошо же вы знаете своего кактуса.', monti: 'Я так рад, что хоть новый лист разворачивай!',
+      sana: 'Поставлю рядом с самым высоким листом. Там как раз есть место.',
+      ivy: 'Подарок! До какой полки я дотянусь первой?',
+      zizi: 'Поставлю рядом с любимым листом. Там подарок будет в целости.',
+      lily: 'Как мило. Я знаю тихое местечко для подарка.',
+      arlo: 'Я освободил для подарка место на солнышке.',
+      curly: 'Все мои побеги машут тебе в знак благодарности!',
+      gera: 'Какая прелесть! Найду для подарка место рядом с чайником.',
+    },
+    equipped: { fred: 'Мне очень нравится мой новый вид.', bella: 'Посмотрите! Как будто это всегда было моим.', spike: 'Моим колючкам пошла эта обновка.', monti: 'Подниму самый большой лист, чтобы всё было видно.',
+      sana: 'С моими прямыми листьями хорошо сочетается.',
+      ivy: 'Смотри, мои плети теперь как рамка!',
+      zizi: 'С моими блестящими листьями хорошо смотрится.',
+      lily: 'В моём любимом уголке как раз этого не хватало.',
+      arlo: 'Как хорошо это выглядит на солнышке.',
+      curly: 'Слегка отодвинусь, чтобы было лучше видно!',
+      gera: 'Как будто всегда стояло на кухонном окне.',
+    },
   },
 };
 
 export function giftReaction(avatar: Avatar, itemId: string, phase: Phase, language: OnlineLanguage): string {
   const key = itemId.replace(/^card_/, '');
-  return plantLines[avatar][key]?.[language]?.[phase] ?? items[key]?.[language][phase] ?? fallback[language][phase][avatar];
+  return plantLines[avatar]?.[key]?.[language]?.[phase] ?? items[key]?.[language]?.[phase]
+    ?? fallback[language][phase][avatar];
 }

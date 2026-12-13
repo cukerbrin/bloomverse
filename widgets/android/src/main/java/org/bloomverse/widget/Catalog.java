@@ -13,7 +13,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class Catalog {
-    record Plant(String id, String name, List<String> lines) {}
+    record Plant(String id, String name, String species, List<String> lines) {}
 
     private static List<Plant> plants;
     private static String loadedLanguage;
@@ -46,7 +46,8 @@ final class Catalog {
                     localizedLines.add(lines.getJSONObject(j).getString(locale));
                 }
                 catalog.add(new Plant(character.getString("id"),
-                    character.getJSONObject("name").getString(locale), localizedLines));
+                    character.getJSONObject("name").getString(locale),
+                    character.getJSONObject("species").getString(locale), localizedLines));
             }
         } catch (IOException | JSONException exception) {
             Log.e("BloomverseWidget", "Unable to read offline catalog", exception);
