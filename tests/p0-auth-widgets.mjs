@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, unlinkSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, unlinkSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
@@ -16,6 +16,7 @@ import { chromium } from '@playwright/test';
 import { createBloomverseServer } from '../deploy/server.mjs';
 import { createBetaRegistration } from '../deploy/registration.mjs';
 import { createPrivacy } from '../deploy/privacy.mjs';
+import { createReplica, makeRecoveryKeys, saveDump, loadDump } from '../deploy/privacy-backup.mjs';
 import { provisionJournal } from '../deploy/privacy-journal.mjs';
 import { createOnlinePhotos } from '../deploy/photos.mjs';
 import { createWidgetApi } from '../deploy/widgets.mjs';
@@ -24,16 +25,40 @@ const label = 'bv.integration=' + randomUUID();
 const ids = [];
 const start = Date.now();
 const sha = v => createHash('sha256').update(v).digest('hex');
-const secret = randomBytes(48).toString('hex');
+let secret = randomBytes(48).toString('hex');
 const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 function jwt(role) {
   const payload = encode({alg:'HS256',typ:'JWT'}) + '.' + encode({role,exp:Math.floor(Date.now()/1000)+900});
   return payload + '.' + createHmac('sha256',secret).update(payload).digest('base64url');
 }
-const serviceKey = jwt('service_role');
-const publishableKey = jwt('anon');
-const work = mkdtempSync(join(tmpdir(),'bv-auth-test-'));
-const configPath = join(work,'online-config.json');
+let serviceKey = jwt('service_role');
+let publishableKey = jwt('anon');
+let work = mkdtempSync(join(tmpdir(),'bv-auth-test-'));
+let configPath = join(work,'online-config.json');
+// Only a newly allocated subdirectory on the removable test drive is used.
+const removable=process.argv[2]==='--usb-fixture';
+const archive=mkdtempSync(join(removable?'D:/':tmpdir(),'bv-rehearsal-'));
+const witness=mkdtempSync(join(tmpdir(),'bv-witness-'));
+const custody=mkdtempSync(join(tmpdir(),'bv-custody-'));
+const offline=join(custody,'offline');
+const fixtureEnv={...process.env,BLOOM_PRIVACY_ARCHIVE:archive,BLOOM_PRIVACY_WITNESS:witness};
+const customerLogins=new Map();
+function discard(dir,pattern) {
+  if (!existsSync(dir)) return;
+  for (const file of readdirSync(dir)) {
+    assert.match(file,pattern);
+    unlinkSync(join(dir,file));
+  }
+  rmdirSync(dir);
+}
+const discardRuntime=()=>discard(work,/^(online-config\.json|privacy\.key|privacy\.sqlite|recovery\.required)$/);
+function stopStack() {
+  for(const id of ids.reverse()) {
+    try{docker(['stop','--time','2',id]);}catch{ /* verified by run label below */ }
+  }
+  assert.equal(docker(['ps','-aq','--filter','label='+label]),'');
+  ids.length=0;
+}
 let api = 'http://127.0.0.1:9999';
 let rest = 'http://127.0.0.1:3000';
 let bridge, gateway, privacy, stage = 'start';
@@ -53,7 +78,7 @@ function launch(image, env, args=[]) {
   assert.equal(info.HostConfig.NetworkMode,ids.length===1?'none':'container:'+ids[0]);
   assert.equal(info.Mounts.filter(m=>m.Type!=='tmpfs').length,0);
 }
-let database='postgres';
+let replacementRoot, database='postgres';
 const sql = query => docker(['exec','-i',ids[0],'psql','-d',database,'-XqAt','-U','postgres','-h','/tmp','-v','ON_ERROR_STOP=1'],query);
 async function ready(check) {
   for (let attempt=0;attempt<35;attempt++) {
@@ -98,6 +123,7 @@ function forward(req, res) {
 }
 try {
   stage='database';
+  async function startDB() {
   launch('supabase/postgres:17.6.1.136',{},['-c',
     'initdb -D /tmp/data -U postgres --auth=trust --no-locale -E UTF8 >/tmp/init.log && exec postgres -D /tmp/data -k /tmp -c listen_addresses=127.0.0.1']);
   await ready(()=>sql('select 1;')==='1');
@@ -106,6 +132,8 @@ try {
     create role supabase_auth_admin login; create schema auth authorization supabase_auth_admin;
     alter role supabase_auth_admin set search_path=auth,public;
     grant usage on schema auth to anon,authenticated,service_role;`);
+  }
+  await startDB();
   stage='auth';
   async function startAuth(port) {
   api='http://127.0.0.1:'+port;
@@ -138,10 +166,12 @@ try {
   stage='gateway';
   writeFileSync(configPath,JSON.stringify({publishableKey}));
   bridge=createServer(forward);
-  const upstreamPort=await listen(bridge);
+  let upstreamPort=await listen(bridge);
   provisionJournal(work);
-  const makePrivacy=()=>createPrivacy({directory:work,serviceKey,publishableKey,upstreamPort,retryMs:60000});
-  privacy=makePrivacy();
+  makeRecoveryKeys(offline);
+  const makePrivacy=publicKey=>createPrivacy({directory:work,serviceKey,publishableKey,upstreamPort,retryMs:60000,
+    replica:createReplica({directory:work,archive,witness,publicKey})});
+  privacy=makePrivacy(readFileSync(join(offline,'public.pem')));
   await privacy.initialize({bind:true});
   const makeGateway=()=>createBloomverseServer({privacy,configPath,distDir:join(process.cwd(), "dist"),privateEnvPath:join(work,'empty'),upstreamPort,
     onlinePhotos:createOnlinePhotos({serviceKey,publishableKey,upstreamPort}),
@@ -160,6 +190,7 @@ try {
     const invite=randomBytes(32).toString('base64url');
     sql("select public.bv_issue_invite('"+sha(invite)+"');");
     const person={email:email??'participant'+index+'@example.test',password:randomBytes(20).toString('hex')};
+    customerLogins.set(index,person);
     latestPassword=person.password;
     const signup=()=>post('beta/register',{...person,invite,acceptedRules:true});
     const results=await Promise.all([signup(),signup()]);
@@ -174,7 +205,8 @@ try {
     return auth.data.access_token;
   }
   let first;
-  const a=await register(1), b=await register(2);
+  const a=await register(1);
+  let b=await register(2);
   assert.equal(dropped,true);
   log('PASS real invitation, replay refusal and password sign-in for two temporary accounts');
   const rpc=(session,name,body={})=>post('rest/v1/rpc/bv_'+name,body,session);
@@ -343,6 +375,14 @@ try {
   const ownPhoto=await addPhoto(a,newPlant),otherPhoto=await addPhoto(b,peerId);
   assert.equal(ownPhoto.status,201);
   assert.equal(otherPhoto.status,201);
+  const keptJpeg=await sharp({create:{width:64,height:40,channels:3,background:'#abc678'}}).jpeg().toBuffer();
+  const keptPhoto=await post('beta/photos',{plantId:peerId,date:'2026-11-02',caption:'',inputBase64:keptJpeg.toString('base64')},b);
+  assert.equal(keptPhoto.status,201);
+  const retained=await globalThis.fetch('http://127.0.0.1:'+port+'/api/beta/photos/'+keptPhoto.data.id,
+    {headers:{authorization:'Bearer '+b},redirect:'error'});
+  assert.equal(retained.status,200);
+  const retainedHash=sha(Buffer.from(await retained.arrayBuffer()));
+  const savedState=(await rpc(b,'game_snapshot',{p_plant_id:peerId})).data;
   const newCode=randomBytes(32).toString('hex');
   assert.equal((await rpc(a,'widget_issue',{p_plant:newPlant,p_platform:'ios',p_digest:sha(newCode)})).status,200);
   const linkToken=(await widget('claim',null,newCode)).data.accessToken;
@@ -360,10 +400,12 @@ try {
   assert.equal(privacy.tip,initialTip);
   assert.equal((await rpc(a,'my_plants')).data[0].id,newPlant);
   // Snapshot includes the soon-to-be-deleted account, private photo and device.
-  const clearOnly=await register(4);
+  let clearOnly=await register(4);
   assert.equal((await rpc(clearOnly,'create_plant',{p_name:'Clear only',p_species:'Фикус',p_avatar:'fred'})).status,200);
   stage='dump before erasure';
-  docker(['exec',ids[0],'pg_dump','-h','/tmp','-U','postgres','-Fc','-f','/tmp/pre-close.dump','postgres']);
+  const dumpTime=Date.now();
+  saveDump(work,archive,'old',execFileSync('docker',['exec',ids[0],'pg_dump','-h','/tmp','-U','postgres','-Fc','postgres'],
+    {timeout:30000,maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe']}));
   assert.equal((await rpc(clearOnly,'delete_my_data')).data,true);
   assert.equal((await rpc(a,'delete_my_post',{p_post_id:remove})).data,false);
   assert.equal((await rpc(b,'delete_my_post',{p_post_id:remove})).data,true);
@@ -395,18 +437,33 @@ try {
   gateway=makeGateway();
   port=await listen(gateway);
   async function verifyErasure() {
+    const phase=database==='recovered'?'restored':'original';
+    stage=phase+' active peer';
     assert.equal((await rpc(clearOnly,'my_beta_status')).data,'active');
     assert.deepEqual((await rpc(clearOnly,'my_plants')).data,[]);
-    assert.equal((await rpc(a,'my_plants')).status,403);
-    assert.equal((await rpc(a,'export_my_data')).status,403);
+    stage=phase+' old access';
+    const rejected=database==='recovered'?401:403;
+    assert.equal((await rpc(a,'my_plants')).status,rejected);
+    assert.equal((await rpc(a,'export_my_data')).status,rejected);
+    stage=phase+' device and photos';
     assert.equal((await widget('refresh',linkToken)).status,401);
     assert.equal((await photoRequest(b,ownPhoto.data.id)).status,404);
     assert.equal((await photoRequest(b,otherPhoto.data.id)).status,404);
+    const recoveredPhoto=await photoRequest(b,keptPhoto.data.id);
+    assert.equal(recoveredPhoto.status,200);
+    assert.equal(sha(Buffer.from(await recoveredPhoto.arrayBuffer())),retainedHash);
+    assert.equal((await photoRequest(clearOnly,keptPhoto.data.id)).status,404);
+    const state=(await rpc(b,'game_snapshot',{p_plant_id:peerId})).data;
+    assert.equal(state.progress.xp,savedState.progress.xp);
+    assert.equal(state.wallet.coins,savedState.wallet.coins);
+    assert.deepEqual(state.journal,savedState.journal);
+    stage=phase+' sign in and refresh';
     assert.equal((await post('auth/v1/token?grant_type=password',first,publishableKey)).status,400);
     assert.equal((await post('auth/v1/token?grant_type=refresh_token',{refresh_token:oldRefresh},publishableKey)).status,400);
     assert.equal((await rpc(b,'my_plants')).data[0].id,peerId);
     assert.equal(sql("select count(*) from public.bv_posts where id='"+keep+"';"),'1');
     assert.equal(sql("select count(*) from public.bv_posts where id='"+remove+"';"),'0');
+    stage=phase+' private records';
     const missing=['auth.users:id','auth.identities:user_id','auth.sessions:user_id','auth.refresh_tokens:user_id',
       'bloomverse_private.bv_photo_uploads:owner_id','bloomverse_private.bv_push_subscriptions:owner_id',
       'bloomverse_private.bv_widgets:owner_id','bloomverse_private.bv_beta_members:user_id',
@@ -423,25 +480,64 @@ try {
   await verifyErasure();
   log('PASS wrong password, no mutation, transactional rollback, restart, old access/refresh rejected, peer preserved');
   await shutdown();
+  stage='complete loss of original stack';
+  const lostAt=Date.now();
+  bridge.closeAllConnections();
+  await new Promise(resolve=>bridge.close(resolve));
+  privacy=undefined;
+  stopStack();
+  discardRuntime();
+  assert.ok(!existsSync(work));
+  // Only the client test credentials and the independent stores survive.
+  // Rotate every server signing credential and rebuild the network and DB.
+  secret=randomBytes(48).toString('hex');
+  publishableKey=jwt('anon');
+  serviceKey=jwt('service_role');
+  log('PASS original DB/Auth/REST removed, gateway stopped, runtime including SQLite and key gone');
+  stage='offline import in separate process';
+  replacementRoot=mkdtempSync(join(tmpdir(),'bv-replacement-'));
+  work=join(replacementRoot,'runtime');
+  configPath=join(work,'online-config.json');
+  execFileSync(process.execPath,['deploy/recovery.mjs','restore',work,offline],
+    {env:fixtureEnv,stdio:'pipe',timeout:30000});
+  writeFileSync(configPath,JSON.stringify({publishableKey}));
   stage='restore old DB into isolated target';
+  await startDB();
   sql('create database recovered;');
   database='recovered';
-  docker(['exec',ids[0],'pg_restore','--exit-on-error','--single-transaction','-h','/tmp','-U','postgres','-d',database,'/tmp/pre-close.dump']);
+  execFileSync('docker',['exec','-i',ids[0],'pg_restore','--exit-on-error','--single-transaction','-h','/tmp','-U','postgres','-d',database],
+    {input:loadDump(work,archive,'old'),timeout:30000,stdio:'pipe'});
   assert.equal(sql("select count(*) from auth.users where id='"+ownerId+"';"),'1');
   assert.equal(sql("select count(*) from bloomverse_private.bv_photos where plant_id='"+newPlant+"';"),'1');
   await startAuth(9998);
   await startRest(3001);
   stage='independent recovery gate';
+  bridge=createServer(forward);
+  upstreamPort=await listen(bridge);
   privacy=makePrivacy();
-  await assert.rejects(privacy.initialize(),/rollback requires explicit recovery/);
+  await assert.rejects(privacy.initialize(),/Imported journal requires explicit recovery/);
   await assert.rejects(privacy.initialize({recoveryTip:initialTip}));
   assert.equal(privacy.ready,false);
-  assert.equal(await privacy.initialize({recoveryTip:tip}),tip);
+  const recoveredTip=execFileSync(process.execPath,['deploy/recovery.mjs','witness-tip'],
+    {env:{...process.env,BLOOM_PRIVACY_WITNESS:witness},encoding:'utf8',stdio:'pipe',timeout:10000}).trim();
+  assert.equal(recoveredTip,tip);
+  assert.equal(await privacy.initialize({recoveryTip:recoveredTip}),tip);
   assert.equal(await privacy.initialize(),tip);
   gateway=makeGateway();
   port=await listen(gateway);
   stage='verify after restore';
+  async function reenter(index) {
+    const login=await post('auth/v1/token?grant_type=password',customerLogins.get(index),publishableKey);
+    assert.equal(login.status,200);
+    return login.data.access_token;
+  }
+  b=await reenter(2);
+  clearOnly=await reenter(4);
   await verifyErasure();
+  log('PASS fresh sign-in, retained JPEG byte hash and privacy, XP, wallet and journal');
+  log(JSON.stringify({removable,lossToVerifiedAccessMs:Date.now()-lostAt,backupAgeAtLossMs:lostAt-dumpTime,
+    verifiedRecords:readdirSync(witness).filter(name=>name.endsWith('.ack')).length-1}));
+  stage='verification after fresh login';
   assert.equal((await post('beta/register',{...first,invite:oldInvite,acceptedRules:true})).status,400);
   const rebuilt=await rpc(clearOnly,'create_plant',{p_name:'Rebuilt',p_species:'Фикус',p_avatar:'fred'});
   assert.equal(rebuilt.status,200);
@@ -465,14 +561,12 @@ try {
 } finally {
   for (const server of [gateway,bridge]) {server?.closeAllConnections();server?.close();}
   await privacy?.close();
-  for(const id of ids.reverse()) {
-    try{docker(['stop','--time','2',id]);}catch{ /* verified by run label below */ }
-  }
-  if (docker(['ps','-aq','--filter','label='+label])) {error('Cleanup incomplete');process.exitCode=1;}
-  else log('PASS disposable containers removed in',Date.now()-start,'ms total');
-  try { unlinkSync(configPath); } catch(e) { if(e.code!=='ENOENT') { error('Config cleanup failed'); process.exitCode=1; } }
-  for (const f of ['privacy.sqlite','privacy.key']) {
-    try {unlinkSync(join(work,f));} catch(e) {if(e.code!=='ENOENT') process.exitCode=1;}
-  }
-  rmdirSync(work);
+  stopStack();
+  discardRuntime();
+  if (replacementRoot) rmdirSync(replacementRoot);
+  discard(archive,/^(journal\.wrap|old\.dump\.enc|\d{12}\.bv)(\.part-[a-f0-9-]{36})?$/);
+  discard(witness,/^\d{12}\.ack(\.part-[a-f0-9-]{36})?$/);
+  discard(offline,/^(recovery|public)\.pem(\.part-[a-f0-9-]{36})?$/);
+  rmdirSync(custody);
+  log('PASS temporary stores and containers removed in',Date.now()-start,'ms total');
 }

@@ -166,3 +166,10 @@ supabase/.branches/
 # Private deletion journal (provision outside the checkout)
 privacy.key
 privacy.sqlite*
+recovery.required
+recovery.pem
+journal.wrap
+*.bv
+*.ack
+*.dump.enc
+*.part-*

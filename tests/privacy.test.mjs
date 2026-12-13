@@ -75,7 +75,7 @@ test('password grant must match session, then a lost commit response recovers on
     }
     throw new Error('unexpected route');
   };
-  privacy=createPrivacy({directory:dir,serviceKey:'private',publishableKey:'fixture',fetchImpl,
+  privacy=createPrivacy({directory:dir,replica:{sync(){}},serviceKey:'private',publishableKey:'fixture',fetchImpl,
     retryMs:15,onPause:()=>paused++,onResume:()=>resumed++});
   await privacy.initialize({bind:true});
   const action=()=>privacy.handle({route:['close'],authorization:'Bearer session.test.fixture',

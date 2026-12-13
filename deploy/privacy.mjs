@@ -1,3 +1,5 @@
+import { existsSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { setTimeout, clearTimeout } from 'node:timers';
@@ -23,9 +25,11 @@ export function privacyRoute(path,method) {
   return paths.get(path);
 }
 
-export function createPrivacy({directory,serviceKey,publishableKey,upstreamPort=8080,fetchImpl=globalThis.fetch,
+export function createPrivacy({directory,replica,serviceKey,publishableKey,upstreamPort=8080,fetchImpl=globalThis.fetch,
   retryMs=30000,onPause=()=>{},onResume=()=>{}}) {
   if (!serviceKey || !publishableKey) throw new Error('Privacy credentials unavailable');
+  if (typeof replica?.sync!=='function') throw new Error('Independent journal backup required');
+  const recoveryMarker=join(directory,'recovery.required');
   const journal=openJournal(directory);
   const service=serviceHttp({serviceKey,upstreamPort,fetchImpl});
   const userAuth=serviceHttp({serviceKey:publishableKey,upstreamPort,fetchImpl});
@@ -41,9 +45,11 @@ export function createPrivacy({directory,serviceKey,publishableKey,upstreamPort=
     if (!result?.ok || result.data===undefined) throw new Error('Privacy database unavailable');
     return result.data;
   }
-  async function replay({bind=false,recoveryTip}={}) {
+  async function replay({bind=false,recoveryTip}={},replicated=false) {
     journal.verify();
     const recovery=recoveryTip!==undefined;
+    if (existsSync(recoveryMarker) && !recovery) throw new Error('Imported journal requires explicit recovery');
+    if (!replicated) replica.sync(journal);
     if (recovery && recoveryTip!==journal.tip) throw new Error('Expected independent privacy journal tip');
     let head=await rpc('head',{p_genesis:bind||recovery?journal.at(0).digest:null});
     if (!Number.isSafeInteger(head?.position) || head.position<0 || journal.at(head.position)?.digest!==head.digest)
@@ -59,6 +65,7 @@ export function createPrivacy({directory,serviceKey,publishableKey,upstreamPort=
       head=row;
     }
     if (journal.length!==journal.applied) journal.acknowledge();
+    if (recovery && existsSync(recoveryMarker)) unlinkSync(recoveryMarker);
     return journal.tip;
   }
   async function initialize(options) {
@@ -132,8 +139,10 @@ export function createPrivacy({directory,serviceKey,publishableKey,upstreamPort=
         let durable=false;
         try {
           journal.append({kind,subject:event.subject,target:event.target,invite:event.invite});
+          journal.verify();
+          replica.sync(journal);
           durable=true;
-          await replay();
+          await replay({},true);
         } catch {
           available=false;
           onPause();

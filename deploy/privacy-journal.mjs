@@ -13,9 +13,9 @@ function paths(directory) {
 }
 
 // Explicit first provisioning only. Missing files at normal startup are fatal.
-export function provisionJournal(directory) {
+export function provisionJournal(directory, key=randomBytes(32)) {
   const {file,secret} = paths(directory);
-  const key = randomBytes(32);
+  if (key.length!==32) throw new Error('Invalid journal key');
   writeFileSync(file, '', {flag:'wx', mode:0o600});
   writeFileSync(secret, key, {flag:'wx', mode:0o600, flush:true});
   const db = new DatabaseSync(file);
@@ -57,7 +57,7 @@ export function openJournal(directory) {
     const payload=JSON.stringify(event);
     const position=last.position+1;
     const digest=seal(key,last.digest,position,payload);
-    // A single SQLite commit is the acceptance point, before any SQL deletion.
+    // Local intent only. The independent replica must acknowledge before SQL.
     db.prepare('INSERT INTO events VALUES(?,?,?)').run(position,payload,digest);
     last={position,digest};
   }

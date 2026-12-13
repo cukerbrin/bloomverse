@@ -20,7 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - name: Gateway, registration and push tests with isolated fixtures
-        run: node --test tests/privacy.test.mjs tests/beta-metrics.test.mjs tests/widget-contract.test.mjs tests/server-proxy.test.mjs tests/registration.test.mjs tests/push.test.mjs tests/push-worker.test.mjs
+        run: node --test tests/privacy-backup.test.mjs tests/privacy.test.mjs tests/beta-metrics.test.mjs tests/widget-contract.test.mjs tests/server-proxy.test.mjs tests/registration.test.mjs tests/push.test.mjs tests/push-worker.test.mjs
       - run: npx playwright install --with-deps chromium
       - name: Default build keeps the lab disabled and rooms interactive
         run: npm run test:e2e -- account-closure.spec.ts monstera-disabled.spec.ts online-trial.spec.ts living-rooms.spec.ts --grep-invert 'mobile room visitors'

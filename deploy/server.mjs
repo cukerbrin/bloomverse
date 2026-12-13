@@ -9,6 +9,7 @@ import { clearTimeout, setTimeout } from 'node:timers';
 import { fileURLToPath, pathToFileURL, URL, URLSearchParams } from 'node:url';
 import { createBetaRegistration, DEFAULT_PRIVATE_ENV, readServiceRoleKey } from './registration.mjs';
 import { createPrivacy, privacyRoute } from './privacy.mjs';
+import { createReplica } from './privacy-backup.mjs';
 import { provisionJournal } from './privacy-journal.mjs';
 import { createWidgetApi } from './widgets.mjs';
 import { createOnlinePhotos } from './photos.mjs';
@@ -471,9 +472,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       (command==='--recover-privacy' ? !/^[0-9a-f]{64}$/.test(tip??'') : tip!==undefined)) {
     throw new Error('Invalid server configuration or recovery arguments');
   }
+  const archive=process.env.BLOOM_PRIVACY_ARCHIVE;
+  const witness=process.env.BLOOM_PRIVACY_WITNESS;
+  if (!archive || !witness) throw new Error('Private backup and witness mounts required');
+  const publicKey=command==='--init-privacy'?readFileSync(process.env.BLOOM_PRIVACY_PUBLIC_KEY):undefined;
   if (command==='--init-privacy') provisionJournal(directory);
+  const replica=createReplica({directory,archive,witness,publicKey});
   let onlinePush;
-  const privacy=createPrivacy({directory,serviceKey,publishableKey,
+  const privacy=createPrivacy({directory,replica,serviceKey,publishableKey,
     onPause:()=>onlinePush?.stop(),onResume:()=>onlinePush?.start()});
   // Do not open a listener or run the push scheduler before deletion replay.
   if (command!=='--privacy-tip') await privacy.initialize({
